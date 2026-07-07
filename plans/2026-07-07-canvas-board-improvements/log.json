@@ -1,0 +1,69 @@
+{
+  "header": {
+    "plan_dir": "plans/2026-07-07-canvas-board-improvements",
+    "plan_type": "phased-roadmap",
+    "status": "DRAFT",
+    "date_started": "2026-07-07",
+    "date_completed": null,
+    "baseline_sha": "0b2681f"
+  },
+  "phases": [
+    {
+      "order": 1,
+      "name": "Quick wins",
+      "status": "PENDING",
+      "file": "design.md",
+      "estimated_weeks": "1-2",
+      "tasks": [
+        { "id": "1.1", "name": "Markdown rendering for card description", "status": "PENDING", "depends": null },
+        { "id": "1.2", "name": "Card-level search and filter bar", "status": "PENDING", "depends": null },
+        { "id": "1.3", "name": "Sub-task / checklist CRUD with progress", "status": "PENDING", "depends": null },
+        { "id": "1.4", "name": "Keyboard shortcuts", "status": "PENDING", "depends": null },
+        { "id": "1.5", "name": "Due-date overdue badge UX", "status": "PENDING", "depends": null }
+      ]
+    },
+    {
+      "order": 2,
+      "name": "Collaboration",
+      "status": "PENDING",
+      "file": null,
+      "estimated_weeks": "3-5",
+      "tasks": [
+        { "id": "2.1", "name": "Workspace labels (multi-color, multi-select)", "status": "PENDING", "depends": null },
+        { "id": "2.2", "name": "Comments thread (markdown, edit/delete own)", "status": "PENDING", "depends": null },
+        { "id": "2.3", "name": "@mention notifications", "status": "PENDING", "depends": "2.2" },
+        { "id": "2.4", "name": "Activity feed filter and export", "status": "PENDING", "depends": null },
+        { "id": "2.5", "name": "Multi-select cards + bulk actions", "status": "PENDING", "depends": null }
+      ]
+    },
+    {
+      "order": 3,
+      "name": "Polish & density",
+      "status": "PENDING",
+      "file": null,
+      "estimated_weeks": "6-8",
+      "tasks": [
+        { "id": "3.1", "name": "Dark mode with OKLCH token swap", "status": "PENDING", "depends": null },
+        { "id": "3.2", "name": "Empty / loading / error states polish", "status": "PENDING", "depends": null },
+        { "id": "3.3", "name": "Card cover image", "status": "PENDING", "depends": "4.1" },
+        { "id": "3.4", "name": "Mobile responsive overhaul", "status": "PENDING", "depends": null },
+        { "id": "3.5", "name": "Micro-animations polish", "status": "PENDING", "depends": null }
+      ]
+    },
+    {
+      "order": 4,
+      "name": "Backend & scale",
+      "status": "PENDING",
+      "file": null,
+      "estimated_weeks": "9+",
+      "tasks": [
+        { "id": "4.1", "name": "Attachment upload (local fs / S3)", "status": "PENDING", "depends": null },
+        { "id": "4.2", "name": "Postgres full-text search with pg_trgm", "status": "PENDING", "depends": null },
+        { "id": "4.3", "name": "Cursor-based card pagination", "status": "PENDING", "depends": null },
+        { "id": "4.4", "name": "PWA / offline support", "status": "PENDING", "depends": null },
+        { "id": "4.5", "name": "Observability (pino + OpenTelemetry)", "status": "PENDING", "depends": null },
+        { "id": "4.6", "name": "Card dependencies (blocked-by / related-to)", "status": "PENDING", "depends": null }
+      ]
+    }
+  ]
+}
