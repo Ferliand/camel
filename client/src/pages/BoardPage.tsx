@@ -17,9 +17,12 @@ import { ApiError, api } from "../api";
 import { CardBody } from "../components/CardView";
 import ColumnView from "../components/ColumnView";
 import EmptyState from "../components/EmptyState";
+import { KeyboardShortcutsHelp } from "../components/KeyboardShortcutsHelp";
+import { SearchBar, useCardFilter, type FilterState } from "../components/SearchBar";
 import TemplatePicker from "../components/TemplatePicker";
 import TrashZone from "../components/TrashZone";
 import { useBoard } from "../context/BoardContext";
+import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { WORKSPACE_TEMPLATES } from "../lib/templates";
 import type { WorkspaceTemplate } from "../lib/templates";
 import type { Card, Column } from "../types";
@@ -48,7 +51,7 @@ function StatChip({
 	);
 }
 
-function BoardToolbar({ columns }: { columns: Column[] }) {
+function BoardToolbar({ columns, filter, onFilterChange }: { columns: Column[]; filter: FilterState; onFilterChange: (filter: FilterState) => void }) {
 	const s = useMemo(() => {
 		let total = 0;
 		let active = 0;
@@ -76,7 +79,8 @@ function BoardToolbar({ columns }: { columns: Column[] }) {
 			<span className="hidden text-xs text-neutral-500 sm:inline">
 				{s.cols} column{s.cols === 1 ? "" : "s"}
 			</span>
-			<div className="ml-auto">
+			<div className="ml-auto flex items-center gap-2">
+				<SearchBar value={filter} onChange={onFilterChange} />
 				{s.over > 0 ? (
 					<span className="inline-flex items-center gap-1.5 rounded-md bg-error-100 px-2.5 py-1 text-xs font-medium text-error-900">
 						<span
@@ -195,6 +199,19 @@ export default function BoardPage() {
 	>("idle");
 	const [startBlank, setStartBlank] = useState(false);
 	const snapshotRef = useRef<Column[] | null>(null);
+
+	// Search & filter
+	const { filter, setFilter, filteredColumns } = useCardFilter();
+
+	// Keyboard shortcuts
+	const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
+	useKeyboardShortcuts({
+		onClosePanel: () => navigate("/board"),
+		onShowHelp: () => setShowShortcutsHelp(true),
+		onFocusSearch: () => {
+			document.querySelector<HTMLInputElement>("input[type=text]")?.focus();
+		},
+	});
 
 	// Card click opens the route-driven context panel (deep-linkable URL).
 	const onOpenCard = useCallback(
@@ -484,7 +501,7 @@ export default function BoardPage() {
 			{/* Board identity heading — visually carried by the toolbar/columns, but
 			    kept in the document so heading order starts at h1 (topbar is a span). */}
 			<h1 className="sr-only">Board</h1>
-			{columns && columns.length > 0 && <BoardToolbar columns={columns} />}
+			{columns && columns.length > 0 && <BoardToolbar columns={columns} filter={filter} onFilterChange={setFilter} />}
 
 			<div className="board-canvas relative flex-1 overflow-x-auto p-6">
 				{loadError && (
@@ -508,7 +525,7 @@ export default function BoardPage() {
 							revert();
 						}}
 					>
-						{columns.length === 0 ? (
+						{filteredColumns.length === 0 ? (
 							<div className="flex h-full items-center justify-center">
 								{startBlank ? (
 									<EmptyState
@@ -528,7 +545,7 @@ export default function BoardPage() {
 							</div>
 						) : (
 							<div className="flex h-full items-start gap-5 pb-2">
-								{columns.map((column, i) => (
+								{filteredColumns.map((column, i) => (
 									<div
 										key={column.id}
 										className="animate-rise-in shrink-0"
@@ -559,6 +576,12 @@ export default function BoardPage() {
 
 			{/* Context panel route (/board/card/:id) renders here. */}
 			<Outlet />
+
+			{/* Keyboard shortcuts help dialog */}
+			<KeyboardShortcutsHelp
+				open={showShortcutsHelp}
+				onClose={() => setShowShortcutsHelp(false)}
+			/>
 		</div>
 	);
 }

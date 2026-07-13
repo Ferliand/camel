@@ -3,6 +3,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Calendar, Check } from "lucide-react";
 import { memo } from "react";
 import type { Card } from "../types";
+import { MarkdownRenderer } from "./MarkdownRenderer";
 
 interface Props {
 	card: Card;
@@ -50,6 +51,7 @@ export function CardBody({ card }: { card: Card }) {
 	const done = card.doneAt !== null;
 	// Date-only string compare is valid because ISO "YYYY-MM-DD" sorts lexically.
 	const overdue = card.dueDate !== null && !done && card.dueDate < todayISO();
+	const dueToday = card.dueDate !== null && !done && card.dueDate === todayISO();
 	return (
 		<>
 			<div className="flex items-start gap-2">
@@ -71,24 +73,32 @@ export function CardBody({ card }: { card: Card }) {
 				)}
 			</div>
 			{card.description.trim() && (
-				<pre
-					className={`mt-1.5 line-clamp-3 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-neutral-200 bg-neutral-100/70 px-2 py-1.5 font-mono text-[11px] leading-relaxed tracking-tight ${
+				<div
+					className={`mt-1.5 line-clamp-3 overflow-hidden rounded-md border border-neutral-200 bg-neutral-100/70 px-2 py-1.5 text-[11px] leading-relaxed ${
 						done ? "text-neutral-500" : "text-neutral-700"
 					}`}
 				>
-					{card.description}
-				</pre>
+					<MarkdownRenderer content={card.description} />
+				</div>
 			)}
 			{(card.dueDate || card.assignees.length > 0) && (
 				<div className="mt-2 flex items-center gap-2">
 					{card.dueDate && (
 						<span
-							className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${
+							className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium transition-colors ${
 								overdue
-									? "bg-error-100 text-error-900"
-									: "bg-neutral-100 text-neutral-600"
+									? "bg-error-100 text-error-900 ring-1 ring-error-200"
+									: dueToday
+										? "bg-warning-100 text-warning-900 ring-1 ring-warning-200"
+										: "bg-neutral-100 text-neutral-600"
 							}`}
-							title={overdue ? "Overdue" : "Due date"}
+							title={
+								overdue
+									? `Overdue since ${formatDue(card.dueDate)}`
+									: dueToday
+										? "Due today"
+										: `Due ${formatDue(card.dueDate)}`
+							}
 						>
 							<Calendar size={11} aria-hidden />
 							{formatDue(card.dueDate)}

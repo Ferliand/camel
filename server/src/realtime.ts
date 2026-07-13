@@ -54,9 +54,14 @@ export interface BoardEvent {
 		| "agent.tool.started"
 		| "agent.tool.result"
 		| "agent.tool.failed"
-		| "ticket_intake.submit_result";
+		| "ticket_intake.submit_result"
+		// Checklist events (Phase 1.3)
+		| "card.checklist.added"
+		| "card.checklist.updated"
+		| "card.checklist.deleted";
 	actor?: AuthUser;
 	cardId?: number;
+	itemId?: number;
 	userId?: number;
 	workspaceId?: number;
 	workspaceName?: string;

@@ -13,6 +13,7 @@ import {
 import type { ActivityEvent, Card, WorkspaceMember } from "../types";
 import { formatRelativeTime } from "../types";
 import { AssigneePicker } from "./AssigneePicker";
+import { Checklist, type ChecklistItem } from "./Checklist";
 import { TicketIntakeChatOverlay } from "./ticketIntake/TicketIntakeChatOverlay";
 
 const inputClass =
@@ -446,12 +447,28 @@ function ActivitySection({ cardId }: { cardId: number }) {
 export default function ContextPanel() {
 	const { cardId: cardIdParam } = useParams();
 	const navigate = useNavigate();
-	const { columns, saveCard, deleteCard, showToast } = useBoard();
+	const { columns, saveCard, deleteCard, showToast, activeWorkspaceId } = useBoard();
 
 	const cardId = parseCardId(cardIdParam);
 	const card = findCardInColumns(columns, cardId);
 	const hadCardRef = useRef(false);
 	const selfDeleteRef = useRef(false);
+	const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
+
+	// Fetch checklist items when card is opened
+	useEffect(() => {
+		if (activeWorkspaceId === null || cardId === null) return;
+		let active = true;
+		api
+			.getChecklist(activeWorkspaceId, cardId)
+			.then(({ items }) => {
+				if (active) setChecklistItems(items);
+			})
+			.catch((err: unknown) => console.warn("checklist fetch failed", err));
+		return () => {
+			active = false;
+		};
+	}, [activeWorkspaceId, cardId]);
 
 	// Single close rule: once the board is loaded, a panel whose card is not in
 	// columns closes. Covers invalid ids (R1.3), teammate deletes (R4.3), and
@@ -536,6 +553,13 @@ export default function ContextPanel() {
 						onDelete={onDelete}
 						onClose={close}
 					/>
+					<section className="border-t border-neutral-200 px-4 py-4">
+						<Checklist
+							cardId={card.id}
+							items={checklistItems}
+							onUpdate={setChecklistItems}
+						/>
+					</section>
 					<ActivitySection cardId={card.id} />
 					<TicketHistorySection cardId={card.id} />
 				</div>

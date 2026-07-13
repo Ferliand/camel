@@ -297,6 +297,23 @@ CREATE TABLE IF NOT EXISTS card_assignees (
 );
 CREATE INDEX IF NOT EXISTS idx_card_assignees_user ON card_assignees(user_id);
 
+-- Sub-tasks / checklist items (Fase 1.3)
+CREATE TABLE IF NOT EXISTS checklist_items (
+  id          SERIAL PRIMARY KEY,
+  card_id     INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  text        TEXT NOT NULL,
+  done        BOOLEAN NOT NULL DEFAULT false,
+  position    DOUBLE PRECISION NOT NULL,
+  assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  due_date    DATE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  done_at     TIMESTAMPTZ,
+  version     INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS idx_checklist_card ON checklist_items(card_id);
+CREATE INDEX IF NOT EXISTS idx_checklist_position ON checklist_items(card_id, position);
+
 DO $$
 BEGIN
   IF EXISTS (

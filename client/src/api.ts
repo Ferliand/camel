@@ -218,6 +218,69 @@ export const api = {
 			body: JSON.stringify(patch),
 		}),
 
+	// ---- Checklist ----
+	getChecklist: (workspaceId: number, cardId: number) =>
+		request<{ items: Array<{
+			id: number;
+			cardId: number;
+			text: string;
+			done: boolean;
+			position: number;
+			assigneeId: number | null;
+			dueDate: string | null;
+			createdAt: string;
+			doneAt: string | null;
+			version: number;
+		}> }>(`/workspaces/${workspaceId}/cards/${cardId}/checklist`),
+	createChecklistItem: (workspaceId: number, cardId: number, text: string) =>
+		request<{
+			id: number;
+			cardId: number;
+			text: string;
+			done: boolean;
+			position: number;
+			assigneeId: number | null;
+			dueDate: string | null;
+			createdAt: string;
+			doneAt: string | null;
+			version: number;
+		}>(
+			`/workspaces/${workspaceId}/cards/${cardId}/checklist`,
+			{
+				method: "POST",
+				body: JSON.stringify({ text }),
+			},
+		),
+	updateChecklistItem: (
+		workspaceId: number,
+		cardId: number,
+		itemId: number,
+		patch: { text?: string; done?: boolean; version?: number },
+	) =>
+		request<{
+			id: number;
+			cardId: number;
+			text: string;
+			done: boolean;
+			position: number;
+			assigneeId: number | null;
+			dueDate: string | null;
+			createdAt: string;
+			doneAt: string | null;
+			version: number;
+		}>(
+			`/workspaces/${workspaceId}/cards/${cardId}/checklist/${itemId}`,
+			{
+				method: "PATCH",
+				body: JSON.stringify(patch),
+			},
+		),
+	deleteChecklistItem: (workspaceId: number, cardId: number, itemId: number) =>
+		request<void>(
+			`/workspaces/${workspaceId}/cards/${cardId}/checklist/${itemId}`,
+			{ method: "DELETE" },
+		),
+
 	// ---- Auth ----
 	register: (username: string, password: string, displayName: string) =>
 		request<{ user: User }>("/auth/register", {
