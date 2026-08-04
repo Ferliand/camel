@@ -3,59 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sidebar - Spatial UI Preview</title>
+  <title>Sidebar — Liquid Glass</title>
   <style>
-    /* ===== CSS Variables ===== */
-    :root {
-      /* Glass */
-      --glass-bg: rgba(255,255,255,0.2);
-      --glass-blur: 40px;
-      --glass-saturate: 180%;
-      --glass-border: rgba(255,255,255,0.3);
-      
-      /* Surface */
-      --surface-primary: #FFFFFF;
-      --surface-elevated: rgba(255,255,255,0.85);
-      --surface-sidebar: rgba(255,255,255,0.72);
-      
-      /* Text */
-      --text-primary: rgba(0,0,0,0.85);
-      --text-secondary: rgba(0,0,0,0.6);
-      --text-tertiary: rgba(0,0,0,0.4);
-      
-      /* Accent */
-      --accent-primary: #007AFF;
-      --accent-hover: #005EC4;
-      --accent-bg: rgba(0,122,255,0.08);
-      
-      /* Border */
-      --border-subtle: rgba(0,0,0,0.08);
-      --border-active: rgba(0,122,255,0.3);
-      
-      /* Radius */
-      --radius-sm: 12px;
-      --radius-md: 16px;
-      --radius-lg: 24px;
-      
-      /* Shadow */
-      --shadow-depth: 0 8px 32px rgba(0,0,0,0.08);
-      --shadow-hover: 0 4px 12px rgba(0,0,0,0.06);
-      
-      /* Spacing */
-      --space-1: 4px;
-      --space-2: 8px;
-      --space-3: 12px;
-      --space-4: 16px;
-      --space-5: 20px;
-      --space-6: 24px;
-      --space-8: 32px;
-      
-      /* Sidebar */
-      --sidebar-width-expanded: 224px;
-      --sidebar-width-collapsed: 56px;
+    /* ===== Custom Properties ===== */
+    @property --gradient-angle {
+      syntax: '<angle>';
+      initial-value: 135deg;
+      inherits: false;
+    }
+    @property --gradient-opacity {
+      syntax: '<number>';
+      initial-value: 0.08;
+      inherits: false;
+    }
+    @property --glow-opacity {
+      syntax: '<number>';
+      initial-value: 0;
+      inherits: false;
     }
 
-    /* ===== Reset ===== */
+    :root {
+      /* Colors */
+      --primary: #1A1A1A;
+      --secondary: #4A4A4A;
+      --tertiary: #0066FF;
+      --tertiary-dark: #0052CC;
+      --neutral: #FFFFFF;
+      
+      /* Glass */
+      --glass-bg: rgba(255,255,255,0.08);
+      --glass-bg-elevated: rgba(255,255,255,0.12);
+      --glass-bg-hover: rgba(255,255,255,0.14);
+      --glass-border: rgba(255,255,255,0.12);
+      --glass-border-strong: rgba(255,255,255,0.2);
+      --glass-blur: 24px;
+      --glass-saturate: 180%;
+      
+      /* Text */
+      --text-primary: rgba(255,255,255,0.95);
+      --text-secondary: rgba(255,255,255,0.7);
+      --text-tertiary: rgba(255,255,255,0.45);
+      
+      /* Radius */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      
+      /* Shadows */
+      --shadow-glass: 
+        0 0 0 1px rgba(255,255,255,0.05),
+        0 4px 16px rgba(0,0,0,0.2),
+        0 12px 40px rgba(0,0,0,0.15);
+      --shadow-elevated: 
+        0 0 0 1px rgba(255,255,255,0.08),
+        0 8px 32px rgba(0,0,0,0.25);
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -64,74 +68,165 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
-      background: linear-gradient(135deg, #E8F4FD 0%, #F0E6FF 50%, #FFE8F0 100%);
+      background: #0A0A0F;
       min-height: 100dvh;
       display: flex;
       color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
+      overflow: hidden;
     }
 
-    /* ===== Sidebar Container ===== */
+    /* ===== Animated Background ===== */
+    .bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(100px);
+      animation: orb-float 20s ease-in-out infinite;
+    }
+
+    .bg-orb-1 {
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(0,102,255,0.4) 0%, transparent 70%);
+      top: -200px;
+      left: -100px;
+      animation-delay: 0s;
+    }
+
+    .bg-orb-2 {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(147,51,234,0.35) 0%, transparent 70%);
+      top: 50%;
+      right: -150px;
+      animation-delay: -7s;
+    }
+
+    .bg-orb-3 {
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(236,72,153,0.3) 0%, transparent 70%);
+      bottom: -100px;
+      left: 30%;
+      animation-delay: -14s;
+    }
+
+    @keyframes orb-float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(30px, -40px) scale(1.05); }
+      50% { transform: translate(-20px, 20px) scale(0.95); }
+      75% { transform: translate(40px, 30px) scale(1.02); }
+    }
+
+    /* ===== Sidebar ===== */
     .sidebar {
-      width: var(--sidebar-width-expanded);
+      width: 240px;
       height: 100dvh;
-      background: var(--surface-sidebar);
+      background: linear-gradient(
+        180deg,
+        rgba(20,20,30,0.85) 0%,
+        rgba(15,15,25,0.92) 100%
+      );
       backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
       -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-      border-right: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column;
-      transition: width 200ms ease;
-      position: fixed;
-      left: 0;
-      top: 0;
+      position: relative;
       z-index: 100;
+      animation: sidebar-enter 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    @keyframes sidebar-enter {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+    }
+
+    /* Liquid highlight on sidebar */
+    .sidebar::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        var(--gradient-angle),
+        rgba(255,255,255, var(--gradient-opacity)),
+        transparent 50%
+      );
+      pointer-events: none;
+      animation: liquid-shimmer 8s ease-in-out infinite;
+    }
+
+    @keyframes liquid-shimmer {
+      0%, 100% { --gradient-angle: 135deg; --gradient-opacity: 0.04; }
+      50% { --gradient-angle: 225deg; --gradient-opacity: 0.08; }
     }
 
     /* ===== Sidebar Header ===== */
     .sidebar-header {
-      height: 56px;
+      height: 64px;
       display: flex;
       align-items: center;
-      gap: var(--space-3);
-      padding: 0 var(--space-4);
-      border-bottom: 1px solid var(--border-subtle);
+      gap: 12px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--glass-border);
+      position: relative;
     }
 
-    .sidebar-logo {
-      width: 28px;
-      height: 28px;
-      background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+    .logo-mark {
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(135deg, #0066FF 0%, #9333EA 50%, #EC4899 100%);
       border-radius: var(--radius-sm);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: white;
       font-weight: 700;
       font-size: 14px;
-      flex-shrink: 0;
+      color: white;
+      position: relative;
+      overflow: hidden;
     }
 
-    .sidebar-title {
-      font-size: 14px;
+    .logo-mark::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%);
+      animation: logo-shine 4s ease-in-out infinite;
+    }
+
+    @keyframes logo-shine {
+      0%, 100% { transform: translateX(-100%); }
+      50% { transform: translateX(100%); }
+    }
+
+    .logo-text {
+      font-size: 15px;
       font-weight: 600;
       color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
     }
 
     /* ===== Mode Switcher ===== */
     .mode-switcher {
-      padding: var(--space-3) var(--space-3);
-      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 12px 8px;
     }
 
     .mode-tabs {
       display: flex;
-      background: rgba(0,0,0,0.04);
+      background: rgba(255,255,255,0.04);
       border-radius: var(--radius-sm);
       padding: 3px;
+      border: 1px solid rgba(255,255,255,0.06);
     }
 
     .mode-tab {
@@ -142,61 +237,65 @@
       border-radius: calc(var(--radius-sm) - 2px);
       font-size: 13px;
       font-weight: 500;
-      color: var(--text-secondary);
+      color: var(--text-tertiary);
       cursor: pointer;
-      transition: all 150ms ease;
+      transition: all 200ms ease;
     }
 
     .mode-tab:hover {
-      color: var(--text-primary);
+      color: var(--text-secondary);
     }
 
     .mode-tab.active {
-      background: var(--surface-primary);
+      background: rgba(255,255,255,0.1);
       color: var(--text-primary);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
 
     /* ===== Navigation ===== */
     .sidebar-nav {
       flex: 1;
-      padding: var(--space-3);
+      padding: 8px;
       overflow-y: auto;
     }
 
-    .nav-section-label {
+    .nav-section {
+      margin-bottom: 8px;
+    }
+
+    .nav-label {
       font-size: 11px;
       font-weight: 600;
       color: var(--text-tertiary);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: var(--space-2) var(--space-3);
-      margin-top: var(--space-2);
+      letter-spacing: 0.06em;
+      padding: 12px 12px 8px;
     }
 
     .nav-item {
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: 12px;
       padding: 10px 12px;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       font-size: 14px;
       font-weight: 500;
       color: var(--text-secondary);
       text-decoration: none;
       cursor: pointer;
-      transition: all 150ms ease;
+      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
       position: relative;
     }
 
     .nav-item:hover {
-      background: rgba(0,0,0,0.04);
+      background: rgba(255,255,255,0.06);
       color: var(--text-primary);
     }
 
     .nav-item.active {
-      background: var(--accent-bg);
-      color: var(--accent-primary);
+      background: rgba(255,255,255,0.1);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
     }
 
     .nav-item.active::before {
@@ -206,67 +305,73 @@
       top: 50%;
       transform: translateY(-50%);
       width: 3px;
-      height: 16px;
-      background: var(--accent-primary);
-      border-radius: 0 3px 3px 0;
+      height: 20px;
+      background: var(--tertiary);
+      border-radius: 0 4px 4px 0;
+      box-shadow: 0 0 12px rgba(0,102,255,0.5);
     }
 
     .nav-icon {
       width: 18px;
       height: 18px;
       flex-shrink: 0;
-      opacity: 0.7;
+      opacity: 0.6;
+      transition: opacity 200ms ease;
     }
 
+    .nav-item:hover .nav-icon,
     .nav-item.active .nav-icon {
       opacity: 1;
     }
 
     .nav-badge {
       margin-left: auto;
-      background: #FF3B30;
+      background: #FF453A;
       color: white;
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 6px;
+      padding: 2px 7px;
       border-radius: 10px;
-      min-width: 18px;
+      min-width: 20px;
       text-align: center;
+      box-shadow: 0 2px 8px rgba(255,69,58,0.4);
     }
 
     /* ===== Workspace Switcher ===== */
-    .workspace-switcher {
-      padding: var(--space-3);
-      border-top: 1px solid var(--border-subtle);
+    .workspace-section {
+      padding: 8px;
+      border-top: 1px solid var(--glass-border);
     }
 
-    .workspace-button {
+    .workspace-btn {
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: 12px;
       width: 100%;
       padding: 10px 12px;
       border: none;
-      background: rgba(0,0,0,0.03);
-      border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.04);
+      border-radius: var(--radius-md);
       cursor: pointer;
-      transition: all 150ms ease;
+      transition: all 200ms ease;
+      border: 1px solid transparent;
     }
 
-    .workspace-button:hover {
-      background: rgba(0,0,0,0.06);
+    .workspace-btn:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(255,255,255,0.08);
     }
 
     .workspace-avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #0066FF 0%, #9333EA 100%);
       display: flex;
       align-items: center;
       justify-content: center;
       color: white;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
     }
 
@@ -294,36 +399,41 @@
       width: 16px;
       height: 16px;
       color: var(--text-tertiary);
+      transition: transform 200ms ease;
+    }
+
+    .workspace-btn:hover .workspace-chevron {
+      transform: rotate(180deg);
     }
 
     /* ===== Sidebar Footer ===== */
     .sidebar-footer {
-      padding: var(--space-3);
-      border-top: 1px solid var(--border-subtle);
+      padding: 8px;
+      border-top: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column;
-      gap: var(--space-1);
+      gap: 2px;
     }
 
-    .footer-item {
+    .footer-btn {
       display: flex;
       align-items: center;
-      gap: var(--space-3);
+      gap: 12px;
       padding: 10px 12px;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       font-size: 14px;
       font-weight: 500;
       color: var(--text-secondary);
       cursor: pointer;
-      transition: all 150ms ease;
+      transition: all 200ms ease;
       border: none;
       background: none;
       width: 100%;
       text-align: left;
     }
 
-    .footer-item:hover {
-      background: rgba(0,0,0,0.04);
+    .footer-btn:hover {
+      background: rgba(255,255,255,0.06);
       color: var(--text-primary);
     }
 
@@ -331,95 +441,123 @@
       width: 18px;
       height: 18px;
       flex-shrink: 0;
+      opacity: 0.6;
     }
 
-    /* ===== Preview Label ===== */
+    .footer-btn:hover .footer-icon {
+      opacity: 1;
+    }
+
+    /* ===== Preview Badge ===== */
     .preview-badge {
       position: fixed;
       top: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(12px);
       color: white;
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 12px;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 13px;
       font-weight: 500;
       z-index: 1000;
-      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+      animation: badge-enter 600ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards;
+    }
+
+    @keyframes badge-enter {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-10px);
+      }
     }
 
     /* ===== Main Content (Mock) ===== */
     .main-content {
-      margin-left: var(--sidebar-width-expanded);
+      margin-left: 240px;
       flex: 1;
-      padding: var(--space-8);
+      padding: 32px;
+      position: relative;
     }
 
     .mock-header {
-      height: 24px;
+      height: 28px;
       width: 200px;
-      background: rgba(0,0,0,0.06);
-      border-radius: 6px;
-      margin-bottom: var(--space-6);
+      background: linear-gradient(90deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+      border-radius: 8px;
+      margin-bottom: 32px;
+      border: 1px solid rgba(255,255,255,0.08);
     }
 
     .mock-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: var(--space-6);
+      gap: 24px;
     }
 
     .mock-column {
-      background: rgba(255,255,255,0.4);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.08);
       border-radius: var(--radius-lg);
-      padding: var(--space-4);
-      min-height: 300px;
+      padding: 16px;
+      min-height: 280px;
     }
 
     .mock-column-header {
-      height: 16px;
-      width: 100px;
-      background: rgba(0,0,0,0.08);
+      height: 14px;
+      width: 80px;
+      background: rgba(255,255,255,0.08);
       border-radius: 4px;
-      margin-bottom: var(--space-4);
+      margin-bottom: 16px;
     }
 
     .mock-card {
-      background: rgba(255,255,255,0.6);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: var(--space-3);
-      margin-bottom: var(--space-2);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 8px;
+      transition: all 200ms ease;
     }
 
-    .mock-card-line {
-      height: 10px;
-      background: rgba(0,0,0,0.06);
-      border-radius: 3px;
-      margin-bottom: var(--space-2);
+    .mock-card:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.12);
+      transform: translateY(-1px);
     }
 
-    .mock-card-line:last-child {
+    .mock-line {
+      height: 8px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .mock-line:last-child {
       width: 60%;
       margin-bottom: 0;
     }
   </style>
 </head>
 <body>
-  <div class="preview-badge">Sidebar Preview — Spatial UI</div>
+  <!-- Animated Background -->
+  <div class="bg-canvas">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+  </div>
+
+  <div class="preview-badge">Sidebar — Liquid Glass</div>
 
   <!-- Sidebar -->
   <aside class="sidebar">
-    <!-- Header -->
     <div class="sidebar-header">
-      <div class="sidebar-logo">C</div>
-      <span class="sidebar-title">Camel Board</span>
+      <div class="logo-mark">C</div>
+      <span class="logo-text">Camel</span>
     </div>
 
-    <!-- Mode Switcher -->
     <div class="mode-switcher">
       <div class="mode-tabs">
         <button class="mode-tab active">Board</button>
@@ -427,147 +565,122 @@
       </div>
     </div>
 
-    <!-- Navigation -->
     <nav class="sidebar-nav">
-      <div class="nav-section-label">Workspace</div>
-      
-      <a class="nav-item active" href="#">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7" rx="1"/>
-          <rect x="14" y="3" width="7" height="7" rx="1"/>
-          <rect x="3" y="14" width="7" height="7" rx="1"/>
-          <rect x="14" y="14" width="7" height="7" rx="1"/>
-        </svg>
-        Board
-      </a>
+      <div class="nav-section">
+        <div class="nav-label">Workspace</div>
+        
+        <a class="nav-item active" href="#">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          Board
+        </a>
 
-      <a class="nav-item" href="#">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-          <polyline points="22,6 12,13 2,6"/>
-        </svg>
-        Inbox
-        <span class="nav-badge">3</span>
-      </a>
+        <a class="nav-item" href="#">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+          Inbox
+          <span class="nav-badge">3</span>
+        </a>
 
-      <a class="nav-item" href="#">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-          <path d="M2 17l10 5 10-5"/>
-          <path d="M2 12l10 5 10-5"/>
-        </svg>
-        Dashboard
-      </a>
+        <a class="nav-item" href="#">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+          Dashboard
+        </a>
 
-      <a class="nav-item" href="#">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M12 1v6m0 6v6m8.66-15l-5.2 3m-6.92 4l-5.2 3m0-10l5.2 3m6.92 4l5.2 3"/>
-        </svg>
-        History
-      </a>
+        <a class="nav-item" href="#">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          History
+        </a>
+      </div>
 
-      <div class="nav-section-label">Management</div>
+      <div class="nav-section">
+        <div class="nav-label">Management</div>
 
-      <a class="nav-item" href="#">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-          <circle cx="9" cy="7" r="4"/>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-        </svg>
-        Team
-      </a>
+        <a class="nav-item" href="#">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Team
+        </a>
 
-      <a class="nav-item" href="#">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 20V10"/>
-          <path d="M18 20V4"/>
-          <path d="M6 20v-4"/>
-        </svg>
-        Analytics
-      </a>
+        <a class="nav-item" href="#">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 20V10"/>
+            <path d="M12 20V4"/>
+            <path d="M6 20v-6"/>
+          </svg>
+          Analytics
+        </a>
+      </div>
     </nav>
 
-    <!-- Workspace Switcher -->
-    <div class="workspace-switcher">
-      <button class="workspace-button">
+    <div class="workspace-section">
+      <button class="workspace-btn">
         <div class="workspace-avatar">C</div>
         <div class="workspace-info">
           <div class="workspace-name">Camel Project</div>
           <div class="workspace-plan">Pro Plan</div>
         </div>
-        <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
     </div>
 
-    <!-- Footer -->
     <div class="sidebar-footer">
-      <a class="footer-item" href="#">
-        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button class="footer-btn">
+        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
         Settings
-      </a>
+      </button>
 
-      <button class="footer-item">
-        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button class="footer-btn">
+        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
           <polyline points="16 17 21 12 16 7"/>
           <line x1="21" y1="12" x2="9" y2="12"/>
         </svg>
         Sign out
       </button>
-
-      <button class="footer-item">
-        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-          <line x1="9" y1="3" x2="9" y2="21"/>
-        </svg>
-        Collapse
-      </button>
     </div>
   </aside>
 
-  <!-- Main Content (Mock) -->
+  <!-- Main Content -->
   <main class="main-content">
     <div class="mock-header"></div>
     <div class="mock-grid">
       <div class="mock-column">
         <div class="mock-column-header"></div>
-        <div class="mock-card">
-          <div class="mock-card-line"></div>
-          <div class="mock-card-line"></div>
-        </div>
-        <div class="mock-card">
-          <div class="mock-card-line"></div>
-          <div class="mock-card-line"></div>
-        </div>
-        <div class="mock-card">
-          <div class="mock-card-line"></div>
-          <div class="mock-card-line"></div>
-        </div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
       </div>
       <div class="mock-column">
         <div class="mock-column-header"></div>
-        <div class="mock-card">
-          <div class="mock-card-line"></div>
-          <div class="mock-card-line"></div>
-        </div>
-        <div class="mock-card">
-          <div class="mock-card-line"></div>
-          <div class="mock-card-line"></div>
-        </div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
       </div>
       <div class="mock-column">
         <div class="mock-column-header"></div>
-        <div class="mock-card">
-          <div class="mock-card-line"></div>
-          <div class="mock-card-line"></div>
-        </div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
       </div>
     </div>
   </main>
