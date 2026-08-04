@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Board Page - Spatial UI Preview</title>
+  <style>
+    /* ===== CSS Variables ===== */
+    :root {
+      /* Glass */
+      --glass-bg: rgba(255,255,255,0.2);
+      --glass-blur: 40px;
+      --glass-saturate: 180%;
+      --glass-border: rgba(255,255,255,0.3);
+      
+      /* Surface */
+      --surface-primary: #FFFFFF;
+      --surface-elevated: rgba(255,255,255,0.85);
+      --surface-column: rgba(255,255,255,0.35);
+      --surface-card: rgba(255,255,255,0.6);
+      
+      /* Text */
+      --text-primary: rgba(0,0,0,0.85);
+      --text-secondary: rgba(0,0,0,0.6);
+      --text-tertiary: rgba(0,0,0,0.4);
+      
+      /* Accent */
+      --accent-primary: #007AFF;
+      --accent-hover: #005EC4;
+      --accent-bg: rgba(0,122,255,0.08);
+      
+      /* Border */
+      --border-subtle: rgba(0,0,0,0.08);
+      --border-card: rgba(255,255,255,0.4);
+      
+      /* Radius */
+      --radius-sm: 12px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-xl: 32px;
+      
+      /* Shadow */
+      --shadow-column: 0 4px 24px rgba(0,0,0,0.06);
+      --shadow-card: 0 2px 12px rgba(0,0,0,0.06);
+      --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.1);
+      --shadow-elevated: 0 12px 40px rgba(0,0,0,0.12);
+      
+      /* Spacing */
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      
+      /* Status Colors */
+      --status-todo: rgba(0,0,0,0.4);
+      --status-progress: #007AFF;
+      --status-review: #FF9500;
+      --status-done: #34C759;
+    }
+
+    /* ===== Reset ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
+      background: linear-gradient(135deg, #E8F4FD 0%, #F0E6FF 50%, #FFE8F0 100%);
+      min-height: 100dvh;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== Board Layout ===== */
+    .board-container {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding-left: 56px; /* Collapsed sidebar */
+    }
+
+    /* ===== Board Header ===== */
+    .board-header {
+      background: var(--surface-elevated);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: var(--space-4) var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .board-title-section {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .board-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .board-breadcrumb {
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .board-breadcrumb span {
+      color: var(--text-secondary);
+    }
+
+    .board-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 150ms ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--surface-primary);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1.5px solid var(--border-subtle);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(0,0,0,0.04);
+      color: var(--text-primary);
+    }
+
+    .btn-icon {
+      padding: 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-icon:hover {
+      background: rgba(0,0,0,0.04);
+      color: var(--text-primary);
+    }
+
+    /* ===== Board Toolbar ===== */
+    .board-toolbar {
+      padding: var(--space-3) var(--space-6);
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(255,255,255,0.3);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(255,255,255,0.5);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .stat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .stat-value {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border-subtle);
+    }
+
+    .toolbar-status {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-healthy {
+      background: rgba(52,199,89,0.1);
+      color: #248A3D;
+    }
+
+    .status-warning {
+      background: rgba(255,149,0,0.1);
+      color: #C93400;
+    }
+
+    /* ===== Board Content ===== */
+    .board-content {
+      flex: 1;
+      padding: var(--space-6);
+      display: flex;
+      gap: var(--space-6);
+      overflow-x: auto;
+    }
+
+    /* ===== Column ===== */
+    .column {
+      flex: 0 0 320px;
+      background: var(--surface-column);
+      backdrop-filter: blur(30px) saturate(160%);
+      -webkit-backdrop-filter: blur(30px) saturate(160%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-column);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 180px);
+    }
+
+    .column-header {
+      padding: var(--space-4) var(--space-4) var(--space-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .column-title-section {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .column-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .column-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .column-count {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      background: rgba(0,0,0,0.04);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    .column-actions {
+      display: flex;
+      gap: var(--space-1);
+    }
+
+    .column-action {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .column-action:hover {
+      background: rgba(0,0,0,0.04);
+      color: var(--text-secondary);
+    }
+
+    .column-cards {
+      flex: 1;
+      padding: 0 var(--space-3) var(--space-3);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    /* ===== Card ===== */
+    .card {
+      background: var(--surface-card);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      cursor: grab;
+      transition: all 200ms ease;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: var(--shadow-card-hover);
+      border-color: rgba(0,122,255,0.2);
+    }
+
+    .card:active {
+      cursor: grabbing;
+      transform: scale(1.02);
+      box-shadow: var(--shadow-elevated);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: var(--space-2);
+    }
+
+    .card-id {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      font-family: 'SF Mono', Monaco, monospace;
+    }
+
+    .card-menu {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      opacity: 0;
+      transition: all 150ms ease;
+    }
+
+    .card:hover .card-menu {
+      opacity: 1;
+    }
+
+    .card-menu:hover {
+      background: rgba(0,0,0,0.06);
+      color: var(--text-secondary);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.4;
+      margin-bottom: var(--space-3);
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: var(--space-3);
+    }
+
+    .card-tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0,0,0,0.04);
+      color: var(--text-secondary);
+    }
+
+    .card-tag.feature {
+      background: rgba(0,122,255,0.1);
+      color: #007AFF;
+    }
+
+    .card-tag.bug {
+      background: rgba(255,59,48,0.1);
+      color: #FF3B30;
+    }
+
+    .card-tag.enhancement {
+      background: rgba(52,199,89,0.1);
+      color: #248A3D;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .card-assignee {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .assignee-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .assignee-name {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta-icon {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* ===== Add Card Button ===== */
+    .add-card-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      width: 100%;
+      padding: var(--space-3);
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-tertiary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .add-card-btn:hover {
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+      background: var(--accent-bg);
+    }
+
+    .add-card-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* ===== Empty State ===== */
+    .empty-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-8) var(--space-4);
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: var(--space-4);
+      color: var(--text-tertiary);
+      opacity: 0.5;
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-2);
+    }
+
+    .empty-desc {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    /* ===== Preview Label ===== */
+    .preview-badge {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.7);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+
+    /* ===== Animations ===== */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card {
+      animation: fadeInUp 540ms ease-out backwards;
+    }
+
+    .card:nth-child(1) { animation-delay: 0ms; }
+    .card:nth-child(2) { animation-delay: 120ms; }
+    .card:nth-child(3) { animation-delay: 240ms; }
+    .card:nth-child(4) { animation-delay: 360ms; }
+  </style>
+</head>
+<body>
+  <div class="preview-badge">Board Page Preview — Spatial UI</div>
+
+  <div class="board-container">
+    <!-- Board Header -->
+    <header class="board-header">
+      <div class="board-title-section">
+        <h1 class="board-title">Sprint Board</h1>
+        <span class="board-breadcrumb">/ <span>Q3 2026</span></span>
+      </div>
+      <div class="board-actions">
+        <button class="btn btn-ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+          Filter
+        </button>
+        <button class="btn btn-ghost">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3v18m-6-6l6 6 6-6"/>
+          </svg>
+          Sort
+        </button>
+        <button class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Add Card
+        </button>
+      </div>
+    </header>
+
+    <!-- Board Toolbar -->
+    <div class="board-toolbar">
+      <div class="stat-chip">
+        <span class="stat-dot" style="background: var(--text-tertiary)"></span>
+        <span class="stat-value">12</span>
+        cards
+      </div>
+      <div class="stat-chip">
+        <span class="stat-dot" style="background: var(--status-progress)"></span>
+        <span class="stat-value">4</span>
+        in progress
+      </div>
+      <div class="stat-chip">
+        <span class="stat-dot" style="background: var(--status-done)"></span>
+        <span class="stat-value">3</span>
+        done
+      </div>
+      <div class="stat-divider"></div>
+      <span style="font-size: 12px; color: var(--text-tertiary)">4 columns</span>
+      
+      <div class="toolbar-status status-healthy">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+        Flow healthy
+      </div>
+    </div>
+
+    <!-- Board Content -->
+    <div class="board-content">
+      <!-- Todo Column -->
+      <div class="column">
+        <div class="column-header">
+          <div class="column-title-section">
+            <span class="column-status-dot" style="background: var(--status-todo)"></span>
+            <span class="column-title">Backlog</span>
+            <span class="column-count">3</span>
+          </div>
+          <div class="column-actions">
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="5" r="1"/>
+                <circle cx="12" cy="12" r="1"/>
+                <circle cx="12" cy="19" r="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="column-cards">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-142</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Implement dark mode toggle in settings</div>
+            <div class="card-tags">
+              <span class="card-tag feature">feature</span>
+              <span class="card-tag enhancement">ui</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar">JD</div>
+                <span class="assignee-name">John D.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  3
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-141</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Add keyboard shortcuts for card operations</div>
+            <div class="card-tags">
+              <span class="card-tag enhancement">enhancement</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%)">AS</div>
+                <span class="assignee-name">Alice S.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  1
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-140</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Update onboarding flow with new illustrations</div>
+            <div class="card-tags">
+              <span class="card-tag">design</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #4ECDC4 0%, #44CF6C 100%)">MK</div>
+                <span class="assignee-name">Mike K.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  5
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- In Progress Column -->
+      <div class="column">
+        <div class="column-header">
+          <div class="column-title-section">
+            <span class="column-status-dot" style="background: var(--status-progress)"></span>
+            <span class="column-title">In Progress</span>
+            <span class="column-count">4</span>
+          </div>
+          <div class="column-actions">
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="5" r="1"/>
+                <circle cx="12" cy="12" r="1"/>
+                <circle cx="12" cy="19" r="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="column-cards">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-138</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Fix drag-and-drop position persistence on mobile</div>
+            <div class="card-tags">
+              <span class="card-tag bug">bug</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar">JD</div>
+                <span class="assignee-name">John D.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  7
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-137</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Implement real-time presence indicators</div>
+            <div class="card-tags">
+              <span class="card-tag feature">feature</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #A78BFA 0%, #818CF8 100%)">LS</div>
+                <span class="assignee-name">Lisa S.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  4
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-136</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Add column WIP limits with visual warnings</div>
+            <div class="card-tags">
+              <span class="card-tag feature">feature</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%)">RW</div>
+                <span class="assignee-name">Ryan W.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  2
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-135</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Optimize card rendering for large boards</div>
+            <div class="card-tags">
+              <span class="card-tag enhancement">performance</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #10B981 0%, #34D399 100%)">AS</div>
+                <span class="assignee-name">Alice S.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  0
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review Column -->
+      <div class="column">
+        <div class="column-header">
+          <div class="column-title-section">
+            <span class="column-status-dot" style="background: var(--status-review)"></span>
+            <span class="column-title">Review</span>
+            <span class="column-count">2</span>
+          </div>
+          <div class="column-actions">
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="5" r="1"/>
+                <circle cx="12" cy="12" r="1"/>
+                <circle cx="12" cy="19" r="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="column-cards">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-133</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Update API rate limiting configuration</div>
+            <div class="card-tags">
+              <span class="card-tag">backend</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #EC4899 0%, #F472B6 100%)">MK</div>
+                <span class="assignee-name">Mike K.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  9
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-id">#CML-132</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title">Refactor notification system for better performance</div>
+            <div class="card-tags">
+              <span class="card-tag enhancement">refactor</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)">LS</div>
+                <span class="assignee-name">Lisa S.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  6
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Done Column -->
+      <div class="column">
+        <div class="column-header">
+          <div class="column-title-section">
+            <span class="column-status-dot" style="background: var(--status-done)"></span>
+            <span class="column-title">Done</span>
+            <span class="column-count">3</span>
+          </div>
+          <div class="column-actions">
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+            <button class="column-action">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="5" r="1"/>
+                <circle cx="12" cy="12" r="1"/>
+                <circle cx="12" cy="19" r="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="column-cards">
+          <div class="card" style="opacity: 0.7;">
+            <div class="card-header">
+              <span class="card-id">#CML-130</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title" style="text-decoration: line-through;">Setup CI/CD pipeline for staging</div>
+            <div class="card-tags">
+              <span class="card-tag">devops</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #14B8A6 0%, #2DD4BF 100%)">RW</div>
+                <span class="assignee-name">Ryan W.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="opacity: 0.7;">
+            <div class="card-header">
+              <span class="card-id">#CML-129</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title" style="text-decoration: line-through;">Implement user authentication flow</div>
+            <div class="card-tags">
+              <span class="card-tag feature">feature</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar">JD</div>
+                <span class="assignee-name">John D.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="opacity: 0.7;">
+            <div class="card-header">
+              <span class="card-id">#CML-128</span>
+              <button class="card-menu">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1"/>
+                  <circle cx="12" cy="12" r="1"/>
+                  <circle cx="12" cy="19" r="1"/>
+                </svg>
+              </button>
+            </div>
+            <div class="card-title" style="text-decoration: line-through;">Design initial wireframes for board view</div>
+            <div class="card-tags">
+              <span class="card-tag">design</span>
+            </div>
+            <div class="card-footer">
+              <div class="card-assignee">
+                <div class="assignee-avatar" style="background: linear-gradient(135deg, #F97316 0%, #FB923C 100%)">AS</div>
+                <span class="assignee-name">Alice S.</span>
+              </div>
+              <div class="card-meta">
+                <span class="meta-item">
+                  <svg class="meta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
