@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sidebar — Liquid Glass</title>
   <style>
-    /* ===== Custom Properties ===== */
     @property --gradient-angle {
       syntax: '<angle>';
       initial-value: 135deg;
@@ -13,61 +12,36 @@
     }
     @property --gradient-opacity {
       syntax: '<number>';
-      initial-value: 0.08;
-      inherits: false;
-    }
-    @property --glow-opacity {
-      syntax: '<number>';
-      initial-value: 0;
+      initial-value: 0.06;
       inherits: false;
     }
 
     :root {
-      /* Colors */
+      /* Real dimensions from codebase */
+      --sidebar-collapsed: 56px;
+      --sidebar-expanded: 224px;
+      --header-height: 56px;
+      --column-width: 288px;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      /* Liquid Glass tokens */
       --primary: #1A1A1A;
       --secondary: #4A4A4A;
       --tertiary: #0066FF;
-      --tertiary-dark: #0052CC;
-      --neutral: #FFFFFF;
-      
-      /* Glass */
-      --glass-bg: rgba(255,255,255,0.08);
-      --glass-bg-elevated: rgba(255,255,255,0.12);
-      --glass-bg-hover: rgba(255,255,255,0.14);
-      --glass-border: rgba(255,255,255,0.12);
-      --glass-border-strong: rgba(255,255,255,0.2);
-      --glass-blur: 24px;
-      --glass-saturate: 180%;
-      
-      /* Text */
-      --text-primary: rgba(255,255,255,0.95);
-      --text-secondary: rgba(255,255,255,0.7);
-      --text-tertiary: rgba(255,255,255,0.45);
-      
-      /* Radius */
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-xl: 24px;
-      
-      /* Shadows */
-      --shadow-glass: 
-        0 0 0 1px rgba(255,255,255,0.05),
-        0 4px 16px rgba(0,0,0,0.2),
-        0 12px 40px rgba(0,0,0,0.15);
-      --shadow-elevated: 
-        0 0 0 1px rgba(255,255,255,0.08),
-        0 8px 32px rgba(0,0,0,0.25);
+      --glass-bg: rgba(255,255,255,0.06);
+      --glass-border: rgba(255,255,255,0.1);
+      --glass-border-strong: rgba(255,255,255,0.18);
+      --text-primary: rgba(255,255,255,0.92);
+      --text-secondary: rgba(255,255,255,0.65);
+      --text-tertiary: rgba(255,255,255,0.4);
     }
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
       background: #0A0A0F;
       min-height: 100dvh;
       display: flex;
@@ -83,475 +57,296 @@
       z-index: -1;
       overflow: hidden;
     }
-
     .bg-orb {
       position: absolute;
       border-radius: 50%;
       filter: blur(100px);
       animation: orb-float 20s ease-in-out infinite;
     }
-
     .bg-orb-1 {
-      width: 600px;
-      height: 600px;
-      background: radial-gradient(circle, rgba(0,102,255,0.4) 0%, transparent 70%);
-      top: -200px;
-      left: -100px;
-      animation-delay: 0s;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,102,255,0.3) 0%, transparent 70%);
+      top: -200px; left: -100px;
     }
-
     .bg-orb-2 {
-      width: 500px;
-      height: 500px;
-      background: radial-gradient(circle, rgba(147,51,234,0.35) 0%, transparent 70%);
-      top: 50%;
-      right: -150px;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(147,51,234,0.25) 0%, transparent 70%);
+      top: 50%; right: -100px;
       animation-delay: -7s;
     }
-
-    .bg-orb-3 {
-      width: 400px;
-      height: 400px;
-      background: radial-gradient(circle, rgba(236,72,153,0.3) 0%, transparent 70%);
-      bottom: -100px;
-      left: 30%;
-      animation-delay: -14s;
-    }
-
     @keyframes orb-float {
       0%, 100% { transform: translate(0, 0) scale(1); }
-      25% { transform: translate(30px, -40px) scale(1.05); }
-      50% { transform: translate(-20px, 20px) scale(0.95); }
-      75% { transform: translate(40px, 30px) scale(1.02); }
+      50% { transform: translate(30px, -30px) scale(1.05); }
     }
 
-    /* ===== Sidebar ===== */
+    /* ===== Sidebar (224px expanded) ===== */
     .sidebar {
-      width: 240px;
+      width: var(--sidebar-expanded);
       height: 100dvh;
-      background: linear-gradient(
-        180deg,
-        rgba(20,20,30,0.85) 0%,
-        rgba(15,15,25,0.92) 100%
-      );
-      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      background: linear-gradient(180deg, rgba(18,18,28,0.88) 0%, rgba(12,12,22,0.94) 100%);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
       border-right: 1px solid var(--glass-border);
       display: flex;
       flex-direction: column;
       position: relative;
       z-index: 100;
-      animation: sidebar-enter 500ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
     }
 
-    @keyframes sidebar-enter {
-      from {
-        opacity: 0;
-        transform: translateX(-20px);
-      }
-    }
-
-    /* Liquid highlight on sidebar */
     .sidebar::before {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        var(--gradient-angle),
-        rgba(255,255,255, var(--gradient-opacity)),
-        transparent 50%
-      );
+      background: linear-gradient(var(--gradient-angle), rgba(255,255,255,var(--gradient-opacity)), transparent 50%);
       pointer-events: none;
-      animation: liquid-shimmer 8s ease-in-out infinite;
+      animation: shimmer 8s ease-in-out infinite;
+    }
+    @keyframes shimmer {
+      0%, 100% { --gradient-angle: 135deg; --gradient-opacity: 0.03; }
+      50% { --gradient-angle: 225deg; --gradient-opacity: 0.06; }
     }
 
-    @keyframes liquid-shimmer {
-      0%, 100% { --gradient-angle: 135deg; --gradient-opacity: 0.04; }
-      50% { --gradient-angle: 225deg; --gradient-opacity: 0.08; }
-    }
-
-    /* ===== Sidebar Header ===== */
+    /* Header (56px) */
     .sidebar-header {
-      height: 64px;
+      height: var(--header-height);
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 0 16px;
+      gap: 10px;
+      padding: 0 12px;
       border-bottom: 1px solid var(--glass-border);
       position: relative;
     }
 
     .logo-mark {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, #0066FF 0%, #9333EA 50%, #EC4899 100%);
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, #0066FF, #9333EA, #EC4899);
       border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 14px;
-      color: white;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .logo-mark::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%);
-      animation: logo-shine 4s ease-in-out infinite;
-    }
-
-    @keyframes logo-shine {
-      0%, 100% { transform: translateX(-100%); }
-      50% { transform: translateX(100%); }
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px; color: white;
+      flex-shrink: 0;
     }
 
     .logo-text {
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 14px; font-weight: 600;
       color: var(--text-primary);
       letter-spacing: -0.01em;
     }
 
-    /* ===== Mode Switcher ===== */
+    /* Mode switcher */
     .mode-switcher {
-      padding: 12px 12px 8px;
+      padding: 8px 8px 4px;
     }
-
     .mode-tabs {
       display: flex;
       background: rgba(255,255,255,0.04);
       border-radius: var(--radius-sm);
-      padding: 3px;
-      border: 1px solid rgba(255,255,255,0.06);
+      padding: 2px;
+      border: 1px solid rgba(255,255,255,0.05);
     }
-
     .mode-tab {
       flex: 1;
-      padding: 8px 12px;
+      padding: 6px 10px;
       border: none;
       background: transparent;
-      border-radius: calc(var(--radius-sm) - 2px);
-      font-size: 13px;
+      border-radius: calc(var(--radius-sm) - 1px);
+      font-size: 12px;
       font-weight: 500;
       color: var(--text-tertiary);
       cursor: pointer;
-      transition: all 200ms ease;
+      transition: all 150ms ease;
     }
-
-    .mode-tab:hover {
-      color: var(--text-secondary);
-    }
-
+    .mode-tab:hover { color: var(--text-secondary); }
     .mode-tab.active {
-      background: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.08);
       color: var(--text-primary);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
 
-    /* ===== Navigation ===== */
+    /* Navigation */
     .sidebar-nav {
       flex: 1;
-      padding: 8px;
+      padding: 4px 6px;
       overflow-y: auto;
     }
-
-    .nav-section {
-      margin-bottom: 8px;
-    }
-
     .nav-label {
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 10px; font-weight: 600;
       color: var(--text-tertiary);
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      padding: 12px 12px 8px;
+      padding: 12px 8px 6px;
     }
-
     .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
       border-radius: var(--radius-md);
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 13px; font-weight: 500;
       color: var(--text-secondary);
       text-decoration: none;
       cursor: pointer;
-      transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+      transition: all 150ms ease;
       position: relative;
     }
-
     .nav-item:hover {
-      background: rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.05);
       color: var(--text-primary);
     }
-
     .nav-item.active {
-      background: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.08);
       color: var(--text-primary);
-      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
     }
-
     .nav-item.active::before {
       content: '';
-      position: absolute;
-      left: 0;
-      top: 50%;
+      position: absolute; left: 0; top: 50%;
       transform: translateY(-50%);
-      width: 3px;
-      height: 20px;
+      width: 3px; height: 16px;
       background: var(--tertiary);
-      border-radius: 0 4px 4px 0;
-      box-shadow: 0 0 12px rgba(0,102,255,0.5);
+      border-radius: 0 3px 3px 0;
+      box-shadow: 0 0 8px rgba(0,102,255,0.4);
     }
-
     .nav-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      opacity: 0.6;
-      transition: opacity 200ms ease;
+      width: 16px; height: 16px; flex-shrink: 0;
+      opacity: 0.5;
     }
-
-    .nav-item:hover .nav-icon,
-    .nav-item.active .nav-icon {
-      opacity: 1;
-    }
-
+    .nav-item:hover .nav-icon, .nav-item.active .nav-icon { opacity: 1; }
     .nav-badge {
       margin-left: auto;
       background: #FF453A;
       color: white;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 7px;
+      font-size: 9px; font-weight: 700;
+      padding: 2px 6px;
       border-radius: 10px;
-      min-width: 20px;
-      text-align: center;
-      box-shadow: 0 2px 8px rgba(255,69,58,0.4);
+      min-width: 16px; text-align: center;
     }
 
-    /* ===== Workspace Switcher ===== */
+    /* Workspace */
     .workspace-section {
-      padding: 8px;
+      padding: 6px;
       border-top: 1px solid var(--glass-border);
     }
-
     .workspace-btn {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 8px 10px;
       border: none;
-      background: rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.03);
       border-radius: var(--radius-md);
       cursor: pointer;
-      transition: all 200ms ease;
-      border: 1px solid transparent;
+      transition: all 150ms ease;
     }
-
-    .workspace-btn:hover {
-      background: rgba(255,255,255,0.08);
-      border-color: rgba(255,255,255,0.08);
-    }
-
+    .workspace-btn:hover { background: rgba(255,255,255,0.06); }
     .workspace-avatar {
-      width: 32px;
-      height: 32px;
+      width: 28px; height: 28px;
       border-radius: var(--radius-sm);
-      background: linear-gradient(135deg, #0066FF 0%, #9333EA 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-size: 13px;
-      font-weight: 600;
+      background: linear-gradient(135deg, #0066FF, #9333EA);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 11px; font-weight: 600;
     }
-
-    .workspace-info {
-      flex: 1;
-      text-align: left;
-      min-width: 0;
-    }
-
+    .workspace-info { flex: 1; text-align: left; min-width: 0; }
     .workspace-name {
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px; font-weight: 600;
       color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-
-    .workspace-plan {
-      font-size: 11px;
-      color: var(--text-tertiary);
-    }
-
+    .workspace-plan { font-size: 10px; color: var(--text-tertiary); }
     .workspace-chevron {
-      width: 16px;
-      height: 16px;
+      width: 14px; height: 14px;
       color: var(--text-tertiary);
-      transition: transform 200ms ease;
     }
 
-    .workspace-btn:hover .workspace-chevron {
-      transform: rotate(180deg);
-    }
-
-    /* ===== Sidebar Footer ===== */
+    /* Footer */
     .sidebar-footer {
-      padding: 8px;
+      padding: 6px;
       border-top: 1px solid var(--glass-border);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
     }
-
     .footer-btn {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 10px;
       border-radius: var(--radius-md);
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 13px; font-weight: 500;
       color: var(--text-secondary);
       cursor: pointer;
-      transition: all 200ms ease;
-      border: none;
-      background: none;
-      width: 100%;
-      text-align: left;
+      transition: all 150ms ease;
+      border: none; background: none;
+      width: 100%; text-align: left;
     }
-
     .footer-btn:hover {
-      background: rgba(255,255,255,0.06);
+      background: rgba(255,255,255,0.05);
       color: var(--text-primary);
     }
-
     .footer-icon {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      opacity: 0.6;
+      width: 16px; height: 16px; flex-shrink: 0; opacity: 0.5;
     }
+    .footer-btn:hover .footer-icon { opacity: 1; }
 
-    .footer-btn:hover .footer-icon {
-      opacity: 1;
-    }
-
-    /* ===== Preview Badge ===== */
-    .preview-badge {
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0,0,0,0.6);
-      backdrop-filter: blur(12px);
-      color: white;
-      padding: 10px 20px;
-      border-radius: 24px;
-      font-size: 13px;
-      font-weight: 500;
-      z-index: 1000;
-      border: 1px solid rgba(255,255,255,0.1);
-      animation: badge-enter 600ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards;
-    }
-
-    @keyframes badge-enter {
-      from {
-        opacity: 0;
-        transform: translateX(-50%) translateY(-10px);
-      }
-    }
-
-    /* ===== Main Content (Mock) ===== */
+    /* ===== Main Content ===== */
     .main-content {
-      margin-left: 240px;
+      margin-left: var(--sidebar-expanded);
       flex: 1;
-      padding: 32px;
-      position: relative;
+      padding: 24px;
     }
 
     .mock-header {
-      height: 28px;
-      width: 200px;
-      background: linear-gradient(90deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-      border-radius: 8px;
-      margin-bottom: 32px;
-      border: 1px solid rgba(255,255,255,0.08);
+      height: 24px; width: 180px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 6px;
+      margin-bottom: 24px;
+      border: 1px solid rgba(255,255,255,0.06);
     }
-
     .mock-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
+      grid-template-columns: repeat(3, var(--column-width));
+      gap: 16px;
     }
-
     .mock-column {
-      background: rgba(255,255,255,0.04);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
       border-radius: var(--radius-lg);
-      padding: 16px;
-      min-height: 280px;
-    }
-
-    .mock-column-header {
-      height: 14px;
-      width: 80px;
-      background: rgba(255,255,255,0.08);
-      border-radius: 4px;
-      margin-bottom: 16px;
-    }
-
-    .mock-card {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: var(--radius-md);
       padding: 12px;
+      min-height: 260px;
+    }
+    .mock-col-header {
+      height: 12px; width: 80px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 3px;
+      margin-bottom: 12px;
+    }
+    .mock-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px 10px 14px;
       margin-bottom: 8px;
-      transition: all 200ms ease;
     }
-
-    .mock-card:hover {
-      background: rgba(255,255,255,0.1);
-      border-color: rgba(255,255,255,0.12);
-      transform: translateY(-1px);
-    }
-
     .mock-line {
       height: 8px;
-      background: rgba(255,255,255,0.08);
-      border-radius: 4px;
-      margin-bottom: 8px;
+      background: rgba(255,255,255,0.06);
+      border-radius: 3px;
+      margin-bottom: 6px;
     }
+    .mock-line:last-child { width: 60%; margin-bottom: 0; }
 
-    .mock-line:last-child {
-      width: 60%;
-      margin-bottom: 0;
+    /* Badge */
+    .preview-badge {
+      position: fixed; top: 16px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px; font-weight: 500;
+      z-index: 1000;
+      border: 1px solid rgba(255,255,255,0.08);
     }
   </style>
 </head>
 <body>
-  <!-- Animated Background -->
   <div class="bg-canvas">
     <div class="bg-orb bg-orb-1"></div>
     <div class="bg-orb bg-orb-2"></div>
-    <div class="bg-orb bg-orb-3"></div>
   </div>
 
-  <div class="preview-badge">Sidebar — Liquid Glass</div>
+  <div class="preview-badge">Sidebar — 224px expanded / 56px collapsed</div>
 
-  <!-- Sidebar -->
+  <!-- Sidebar: 224px -->
   <aside class="sidebar">
     <div class="sidebar-header">
       <div class="logo-mark">C</div>
@@ -566,68 +361,34 @@
     </div>
 
     <nav class="sidebar-nav">
-      <div class="nav-section">
-        <div class="nav-label">Workspace</div>
-        
-        <a class="nav-item active" href="#">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="3" y="14" width="7" height="7" rx="1"/>
-            <rect x="14" y="14" width="7" height="7" rx="1"/>
-          </svg>
-          Board
-        </a>
+      <div class="nav-label">Workspace</div>
+      <a class="nav-item active" href="#">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Board
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Inbox
+        <span class="nav-badge">3</span>
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        History
+      </a>
 
-        <a class="nav-item" href="#">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-            <polyline points="22,6 12,13 2,6"/>
-          </svg>
-          Inbox
-          <span class="nav-badge">3</span>
-        </a>
-
-        <a class="nav-item" href="#">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-            <path d="M2 17l10 5 10-5"/>
-            <path d="M2 12l10 5 10-5"/>
-          </svg>
-          Dashboard
-        </a>
-
-        <a class="nav-item" href="#">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <polyline points="12 6 12 12 16 14"/>
-          </svg>
-          History
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <div class="nav-label">Management</div>
-
-        <a class="nav-item" href="#">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          Team
-        </a>
-
-        <a class="nav-item" href="#">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 20V10"/>
-            <path d="M12 20V4"/>
-            <path d="M6 20v-6"/>
-          </svg>
-          Analytics
-        </a>
-      </div>
+      <div class="nav-label">Management</div>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Team
+      </a>
+      <a class="nav-item" href="#">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        Analytics
+      </a>
     </nav>
 
     <div class="workspace-section">
@@ -637,49 +398,38 @@
           <div class="workspace-name">Camel Project</div>
           <div class="workspace-plan">Pro Plan</div>
         </div>
-        <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
+        <svg class="workspace-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
     </div>
 
     <div class="sidebar-footer">
       <button class="footer-btn">
-        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
+        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Settings
       </button>
-
       <button class="footer-btn">
-        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
+        <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         Sign out
       </button>
     </div>
   </aside>
 
-  <!-- Main Content -->
+  <!-- Mock board -->
   <main class="main-content">
     <div class="mock-header"></div>
     <div class="mock-grid">
       <div class="mock-column">
-        <div class="mock-column-header"></div>
-        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
-        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
-        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
-      </div>
-      <div class="mock-column">
-        <div class="mock-column-header"></div>
+        <div class="mock-col-header"></div>
         <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
         <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
       </div>
       <div class="mock-column">
-        <div class="mock-column-header"></div>
+        <div class="mock-col-header"></div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
+      </div>
+      <div class="mock-column">
+        <div class="mock-col-header"></div>
+        <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
         <div class="mock-card"><div class="mock-line"></div><div class="mock-line"></div></div>
       </div>
     </div>
