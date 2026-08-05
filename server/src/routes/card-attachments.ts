@@ -3,11 +3,10 @@ import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import multer from "multer";
-import { sql } from "kysely";
-import { type DBExecutor, db } from "../db/kysely.js";
+import { db } from "../db/kysely.js";
 import { requireWorkspaceMember } from "../middleware/workspace.js";
 import { publishEvent } from "../realtime.js";
-import { parseWorkspaceId, recordActivity } from "./helpers.js";
+import { recordActivity } from "./helpers.js";
 
 const UPLOADS_DIR = resolve(import.meta.dirname, "../../../uploads");
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -72,7 +71,22 @@ cardAttachmentsRouter.get(
 cardAttachmentsRouter.post(
 	"/cards/:cardId/attachments",
 	requireWorkspaceMember,
-	upload.single("file"),
+	(req, res, next) => {
+		upload.single("file")(req, res, (err: unknown) => {
+			if (err) {
+				const uploadErr = err as Error & { code?: string };
+				if (uploadErr.code === "LIMIT_FILE_SIZE") {
+					return res
+						.status(413)
+						.json({ error: "File size must be under 10MB" });
+				}
+				return res
+					.status(400)
+					.json({ error: uploadErr.message || "Upload error" });
+			}
+			next();
+		});
+	},
 	async (req, res) => {
 		const { workspaceId } = req.workspace!;
 		const cardId = Number(req.params.cardId);
