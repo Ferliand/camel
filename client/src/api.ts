@@ -7,9 +7,11 @@ import type {
 	AgentCardOutput,
 	Board,
 	Card,
+	CardAttachment,
 	ChatMessage,
 	ChatThread,
 	Column,
+	Comment,
 	FlowMetrics,
 	MetricsHistoryBucket,
 	NotificationsResponse,
@@ -263,6 +265,137 @@ export const api = {
 			method: "PATCH",
 			body: JSON.stringify(patch),
 		}),
+
+	// ---- Card Comments ----
+	getCardComments: (workspaceId: number, cardId: number) =>
+		request<Comment[]>(
+			`/workspaces/${workspaceId}/cards/${cardId}/comments`,
+		),
+	createCardComment: (
+		workspaceId: number,
+		cardId: number,
+		body: { content: string },
+	) =>
+		request<Comment>(
+			`/workspaces/${workspaceId}/cards/${cardId}/comments`,
+			{
+				method: "POST",
+				body: JSON.stringify(body),
+			},
+			{ userInitiated: true, userAction: "submit" },
+		),
+	updateCardComment: (
+		workspaceId: number,
+		cardId: number,
+		commentId: number,
+		body: { content: string; version?: number },
+	) =>
+		request<Comment>(
+			`/workspaces/${workspaceId}/cards/${cardId}/comments/${commentId}`,
+			{
+				method: "PATCH",
+				body: JSON.stringify(body),
+			},
+			{ userInitiated: true, userAction: "Save" },
+		),
+	deleteCardComment: (
+		workspaceId: number,
+		cardId: number,
+		commentId: number,
+	) =>
+		request<void>(
+			`/workspaces/${workspaceId}/cards/${cardId}/comments/${commentId}`,
+			{ method: "DELETE" },
+			{ userInitiated: true, userAction: "Delete" },
+		),
+
+	// ---- Card Attachments ----
+	listCardAttachments: (workspaceId: number, cardId: number) =>
+		request<{ attachments: CardAttachment[] }>(
+			`/workspaces/${workspaceId}/cards/${cardId}/attachments`,
+		),
+	uploadCardAttachment: async (
+		workspaceId: number,
+		cardId: number,
+		file: File,
+		onProgress?: (pct: number) => void,
+	): Promise<CardAttachment> => {
+		const formData = new FormData();
+		formData.append("file", file);
+		const headers = new Headers();
+		const csrf = readCookie("csrf_token");
+		if (csrf) headers.set("X-CSRF-Token", csrf);
+
+		const xhr = new XMLHttpRequest();
+		return new Promise<CardAttachment>((resolve, reject) => {
+		xhr.upload.addEventListener("progress", (e) => {
+			if (e.lengthComputable && onProgress) {
+				onProgress(Math.round((e.loaded / e.total) * 100));
+			}
+		});
+		xhr.addEventListener("load", () => {
+			if (xhr.status >= 200 && xhr.status < 300) {
+				resolve(JSON.parse(xhr.responseText) as CardAttachment);
+			} else {
+				let message = `Upload failed (${xhr.status})`;
+				try {
+					const body = JSON.parse(xhr.responseText);
+					if (body.error) message = body.error;
+				} catch {
+					// non-JSON
+				}
+				reject(new ApiError(message, xhr.status));
+			}
+		});
+		xhr.addEventListener("error", () => reject(new ApiError("Network error", 0)));
+		xhr.open(
+			"POST",
+			`/api/workspaces/${workspaceId}/cards/${cardId}/attachments`,
+		);
+		for (const [key, value] of headers.entries()) {
+			xhr.setRequestHeader(key, value);
+		}
+		xhr.send(formData);
+	});
+	},
+	downloadCardAttachment: async (
+		workspaceId: number,
+		cardId: number,
+		attachmentId: number,
+		filename: string,
+	): Promise<void> => {
+		const res = await fetch(
+			`/api/workspaces/${workspaceId}/cards/${cardId}/attachments/${attachmentId}`,
+			{ credentials: "include" },
+		);
+		if (!res.ok) {
+			let message = `Download failed (${res.status})`;
+			try {
+				const body = await res.json();
+				if (body.error) message = body.error;
+			} catch {
+				// non-JSON
+			}
+			throw new ApiError(message, res.status);
+		}
+		const blob = await res.blob();
+		const url = URL.createObjectURL(blob);
+		const anchor = document.createElement("a");
+		anchor.href = url;
+		anchor.download = filename;
+		anchor.click();
+		URL.revokeObjectURL(url);
+	},
+	deleteCardAttachment: (
+		workspaceId: number,
+		cardId: number,
+		attachmentId: number,
+	) =>
+		request<void>(
+			`/workspaces/${workspaceId}/cards/${cardId}/attachments/${attachmentId}`,
+			{ method: "DELETE" },
+			{ userInitiated: true, userAction: "Delete" },
+		),
 
 	// ---- Auth ----
 	register: (username: string, password: string, displayName: string) =>

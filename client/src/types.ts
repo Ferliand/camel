@@ -1,3 +1,12 @@
+export interface Comment {
+	id: number;
+	authorId: number;
+	authorName: string;
+	content: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
 export interface CardAssignee {
 	id: number;
 	username: string;
@@ -18,6 +27,15 @@ export interface Card {
 	dueDate: string | null;
 	assignees: CardAssignee[];
 	workspaceId?: number;
+}
+
+export interface CardAttachment {
+	id: number;
+	filename: string;
+	mimeType: string;
+	size: number;
+	uploadedBy: number;
+	createdAt: string;
 }
 
 export interface User {

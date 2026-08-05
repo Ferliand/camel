@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Paperclip, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, type TicketHistoryEntry } from "../api";
@@ -10,9 +10,12 @@ import {
 	getMissingCardRedirect,
 	parseCardId,
 } from "../lib/cardPanel";
-import type { ActivityEvent, Card, WorkspaceMember } from "../types";
+import type { ActivityEvent, Card, CardAttachment, WorkspaceMember } from "../types";
 import { formatRelativeTime } from "../types";
+import { AttachmentList } from "./card/AttachmentList";
+import { AttachmentUpload } from "./card/AttachmentUpload";
 import { AssigneePicker } from "./AssigneePicker";
+import { CommentList } from "./card/CommentList";
 import { TicketIntakeChatOverlay } from "./ticketIntake/TicketIntakeChatOverlay";
 
 const inputClass =
@@ -437,6 +440,91 @@ function ActivitySection({ cardId }: { cardId: number }) {
 	);
 }
 
+function AttachmentsSection({
+	cardId,
+	onAttachmentCount,
+}: {
+	cardId: number;
+	onAttachmentCount: (count: number) => void;
+}) {
+	const { activeWorkspaceId, user } = useBoard();
+	const [attachments, setAttachments] = useState<CardAttachment[]>([]);
+	const [loading, setLoading] = useState(true);
+
+	useEffect(() => {
+		if (activeWorkspaceId === null) return;
+		let active = true;
+		api
+			.listCardAttachments(activeWorkspaceId, cardId)
+			.then(({ attachments: list }) => {
+				if (active) {
+					setAttachments(list);
+					onAttachmentCount(list.length);
+				}
+			})
+			.catch((err) => console.warn("attachments fetch failed", err))
+			.finally(() => {
+				if (active) setLoading(false);
+			});
+		return () => {
+			active = false;
+		};
+	}, [activeWorkspaceId, cardId, onAttachmentCount]);
+
+	const handleUploaded = useCallback(
+		(a: CardAttachment) => {
+			setAttachments((prev) => {
+				const next = [...prev, a];
+				onAttachmentCount(next.length);
+				return next;
+			});
+		},
+		[onAttachmentCount],
+	);
+
+	const handleDeleted = useCallback(
+		(id: number) => {
+			setAttachments((prev) => {
+				const next = prev.filter((a) => a.id !== id);
+				onAttachmentCount(next.length);
+				return next;
+			});
+		},
+		[onAttachmentCount],
+	);
+
+	if (loading) return null;
+
+	return (
+		<section
+			aria-label="Attachments"
+			className="border-t border-neutral-200 px-4 py-4"
+		>
+			<div className="flex items-center justify-between">
+				<h3 className="text-sm font-semibold uppercase tracking-wide text-neutral-600">
+					Attachments
+				</h3>
+				{activeWorkspaceId !== null && user && (
+					<AttachmentUpload
+						workspaceId={activeWorkspaceId}
+						cardId={cardId}
+						onUploaded={handleUploaded}
+					/>
+				)}
+			</div>
+			<div className="mt-3">
+				<AttachmentList
+					attachments={attachments}
+					workspaceId={activeWorkspaceId ?? 0}
+					cardId={cardId}
+					currentUserId={user?.id ?? 0}
+					onDeleted={handleDeleted}
+				/>
+			</div>
+		</section>
+	);
+}
+
 /**
  * Route-driven card context panel (/board/card/:id). Slides in from the right
  * over the board on desktop; full-screen below 768px. The card itself is
@@ -446,7 +534,8 @@ function ActivitySection({ cardId }: { cardId: number }) {
 export default function ContextPanel() {
 	const { cardId: cardIdParam } = useParams();
 	const navigate = useNavigate();
-	const { columns, saveCard, deleteCard, showToast } = useBoard();
+	const { columns, saveCard, deleteCard, showToast, user, activeWorkspaceId } = useBoard();
+	const [attachmentCount, setAttachmentCount] = useState(0);
 
 	const cardId = parseCardId(cardIdParam);
 	const card = findCardInColumns(columns, cardId);
@@ -517,9 +606,17 @@ export default function ContextPanel() {
 				className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-neutral-200 bg-white shadow-lg animate-panel-in motion-reduce:animate-none md:w-104"
 			>
 				<header className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3">
-					<h2 className="min-w-0 truncate text-md font-semibold text-neutral-900">
-						{card.title}
-					</h2>
+					<div className="flex items-center gap-2 min-w-0">
+						<h2 className="min-w-0 truncate text-md font-semibold text-neutral-900">
+							{card.title}
+						</h2>
+						{attachmentCount > 0 && (
+							<span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">
+								<Paperclip size={12} aria-hidden />
+								{attachmentCount}
+							</span>
+						)}
+					</div>
 					<button
 						onClick={close}
 						aria-label="Close panel"
@@ -536,7 +633,15 @@ export default function ContextPanel() {
 						onDelete={onDelete}
 						onClose={close}
 					/>
+					<AttachmentsSection cardId={card.id} onAttachmentCount={setAttachmentCount} />
 					<ActivitySection cardId={card.id} />
+					{activeWorkspaceId !== null && (
+						<CommentList
+							workspaceId={activeWorkspaceId}
+							cardId={card.id}
+							currentUser={user}
+						/>
+					)}
 					<TicketHistorySection cardId={card.id} />
 				</div>
 			</aside>

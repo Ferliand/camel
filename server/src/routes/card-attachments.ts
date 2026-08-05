@@ -30,6 +30,38 @@ const upload = multer({
 
 export const cardAttachmentsRouter = Router({ mergeParams: true });
 
+// GET /:cardId/attachments — List attachments for a card
+cardAttachmentsRouter.get(
+	"/cards/:cardId/attachments",
+	requireWorkspaceMember,
+	async (req, res) => {
+		const { workspaceId } = req.workspace!;
+		const cardId = Number(req.params.cardId);
+		if (Number.isNaN(cardId)) {
+			return res.status(400).json({ error: "invalid card id" });
+		}
+
+		const attachments = await db
+			.selectFrom("card_attachments")
+			.select(["id", "original_filename", "mime_type", "size", "created_at", "uploaded_by"])
+			.where("card_id", "=", cardId)
+			.where("workspace_id", "=", workspaceId)
+			.orderBy("created_at", "asc")
+			.execute();
+
+		res.json({
+			attachments: attachments.map((a) => ({
+				id: a.id,
+				filename: a.original_filename,
+				mimeType: a.mime_type,
+				size: a.size,
+				uploadedBy: a.uploaded_by,
+				createdAt: a.created_at.toISOString(),
+			})),
+		});
+	},
+);
+
 // POST /:cardId/attachments — Upload file
 cardAttachmentsRouter.post(
 	"/cards/:cardId/attachments",
