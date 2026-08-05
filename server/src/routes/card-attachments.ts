@@ -6,6 +6,7 @@ import multer from "multer";
 import { sql } from "kysely";
 import { type DBExecutor, db } from "../db/kysely.js";
 import { requireWorkspaceMember } from "../middleware/workspace.js";
+import { publishEvent } from "../realtime.js";
 import { parseWorkspaceId, recordActivity } from "./helpers.js";
 
 const UPLOADS_DIR = resolve(import.meta.dirname, "../../../uploads");
@@ -123,6 +124,13 @@ cardAttachmentsRouter.post(
 			},
 		});
 
+		await publishEvent(workspaceId, {
+			type: "card.attachment.added",
+			actor: req.user!,
+			cardId,
+			payload: { attachmentId: inserted.id },
+		});
+
 		res.status(201).json({
 			id: inserted.id,
 			filename: inserted.filename,
@@ -233,6 +241,13 @@ cardAttachmentsRouter.delete(
 				attachmentId,
 				action: "attachment_removed",
 			},
+		});
+
+		await publishEvent(workspaceId, {
+			type: "card.attachment.deleted",
+			actor: req.user!,
+			cardId,
+			payload: { attachmentId },
 		});
 
 		res.status(204).end();

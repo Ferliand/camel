@@ -2,6 +2,7 @@ import { Router } from "express";
 import { sql } from "kysely";
 import { type DBExecutor, db } from "../db/kysely.js";
 import { requireWorkspaceMember } from "../middleware/workspace.js";
+import { publishEvent } from "../realtime.js";
 import { parseWorkspaceId, recordActivity } from "./helpers.js";
 
 export const cardCommentsRouter = Router({ mergeParams: true });
@@ -143,11 +144,11 @@ cardCommentsRouter.post(
 			.executeTakeFirstOrThrow();
 
 		// Publish event for real-time updates
-		const { publishEvent } = await import("../realtime.js");
 		await publishEvent(workspaceId, {
-			type: "card.updated",
+			type: "card.comment.added",
 			actor: req.user!,
 			cardId,
+			payload: { commentId: result.commentId },
 		});
 
 		res.status(201).json(comment);
@@ -276,6 +277,13 @@ cardCommentsRouter.patch(
 			.where("cc.id", "=", commentId)
 			.executeTakeFirstOrThrow();
 
+		await publishEvent(workspaceId, {
+			type: "card.comment.updated",
+			actor: req.user!,
+			cardId,
+			payload: { commentId },
+		});
+
 		res.json(comment);
 	},
 );
@@ -373,11 +381,11 @@ cardCommentsRouter.delete(
 		}
 
 		// Publish event for real-time updates
-		const { publishEvent } = await import("../realtime.js");
 		await publishEvent(workspaceId, {
-			type: "card.updated",
+			type: "card.comment.deleted",
 			actor: req.user!,
 			cardId,
+			payload: { commentId },
 		});
 
 		res.status(204).end();

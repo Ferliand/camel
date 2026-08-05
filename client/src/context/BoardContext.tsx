@@ -574,6 +574,17 @@ export function BoardProvider({ user, onSignedOut, children }: Props) {
 					}
 					return;
 				}
+				// Card attachment & comment real-time events — trigger board refresh
+				if (
+					data.type === "card.attachment.added" ||
+					data.type === "card.attachment.deleted" ||
+					data.type === "card.comment.added" ||
+					data.type === "card.comment.updated" ||
+					data.type === "card.comment.deleted"
+				) {
+					scheduleRefresh();
+					return;
+				}
 			} catch {
 				// non-JSON keep-alive comment
 			}

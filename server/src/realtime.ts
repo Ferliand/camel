@@ -58,7 +58,13 @@ export interface BoardEvent {
 		| "tracker.created"
 		| "tracker.updated"
 		| "tracker.deleted"
-		| "tracker.vocabulary.created";
+		| "tracker.vocabulary.created"
+		// Card attachments & comments
+		| "card.attachment.added"
+		| "card.attachment.deleted"
+		| "card.comment.added"
+		| "card.comment.updated"
+		| "card.comment.deleted";
 	actor?: AuthUser;
 	cardId?: number;
 	trackerItemId?: number;
