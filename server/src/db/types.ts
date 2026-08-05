@@ -147,6 +147,29 @@ export interface ChatThreads {
 	user_id: number;
 }
 
+export interface CardAttachments {
+	card_id: number;
+	created_at: Generated<Timestamp>;
+	filename: string;
+	id: Generated<number>;
+	mime_type: string;
+	original_filename: string;
+	size: number;
+	uploaded_by: number;
+	workspace_id: number;
+}
+
+export interface CardComments {
+	author_id: number | null;
+	card_id: number;
+	content: string;
+	created_at: Generated<Timestamp>;
+	id: Generated<number>;
+	updated_at: Generated<Timestamp>;
+	version: Generated<number>;
+	workspace_id: number;
+}
+
 export interface CardAssignees {
 	card_id: number;
 	user_id: number;
@@ -328,7 +351,9 @@ export interface DB {
 	chat_attachments: ChatAttachments;
 	chat_messages: ChatMessages;
 	chat_threads: ChatThreads;
+	card_attachments: CardAttachments;
 	card_assignees: CardAssignees;
+	card_comments: CardComments;
 	card_events: CardEvents;
 	cards: Cards;
 	columns: Columns;

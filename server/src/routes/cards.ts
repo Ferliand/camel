@@ -23,6 +23,8 @@ import {
 	loadCardAssigneesForCards,
 	syncCardAssignees,
 } from "./card-assignees.js";
+import { cardAttachmentsRouter } from "./card-attachments.js";
+import { cardCommentsRouter } from "./card-comments.js";
 import {
 	createScopedBoardService,
 	lookupMembership,
@@ -31,6 +33,10 @@ import {
 } from "./helpers.js";
 
 export const cardsRouter = Router({ mergeParams: true });
+cardsRouter.use("/", cardAttachmentsRouter);
+
+// Mount card comments router
+cardsRouter.use("/", cardCommentsRouter);
 
 function selectFullCard(dbExec: DBExecutor) {
 	return dbExec
