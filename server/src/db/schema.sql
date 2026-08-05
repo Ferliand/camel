@@ -429,6 +429,37 @@ CREATE INDEX IF NOT EXISTS idx_tracker_events_item_created
 CREATE INDEX IF NOT EXISTS idx_tracker_events_workspace_created
   ON tracker_events (workspace_id, created_at DESC, id DESC);
 
+-- Card Attachments & Comments (2026-08: file uploads, inline discussion)
+
+CREATE TABLE IF NOT EXISTS card_attachments (
+  id                SERIAL PRIMARY KEY,
+  card_id           INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  workspace_id      INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  filename          TEXT NOT NULL,
+  original_filename TEXT NOT NULL,
+  mime_type         TEXT NOT NULL,
+  size              INTEGER NOT NULL,
+  uploaded_by       INTEGER NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_card_attachments_card ON card_attachments(card_id);
+CREATE INDEX IF NOT EXISTS idx_card_attachments_workspace ON card_attachments(workspace_id);
+
+CREATE TABLE IF NOT EXISTS card_comments (
+  id            SERIAL PRIMARY KEY,
+  card_id       INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  workspace_id  INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  author_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+  content       TEXT NOT NULL,
+  version       INTEGER NOT NULL DEFAULT 1,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_card_comments_card ON card_comments(card_id);
+CREATE INDEX IF NOT EXISTS idx_card_comments_workspace ON card_comments(workspace_id);
+
 -- Retroactive default vocabulary for all existing workspaces (idempotent re-run).
 DO $$
 DECLARE
