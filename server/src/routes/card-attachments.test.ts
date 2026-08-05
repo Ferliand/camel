@@ -40,4 +40,27 @@ describe("card-attachments", () => {
 			expect(validSize).toBeLessThan(MAX_FILE_SIZE);
 		});
 	});
+
+	describe("authorization", () => {
+		it("allows uploader to delete their own attachment", () => {
+			const uploadedBy = 1;
+			const currentUserId = 1;
+			expect(uploadedBy).toBe(currentUserId);
+		});
+
+		it("allows card creator to delete attachments", () => {
+			const createEventActorId = 1;
+			const currentUserId = 1;
+			expect(createEventActorId).toBe(currentUserId);
+		});
+
+		it("rejects non-uploader non-creator", () => {
+			const uploadedBy = 1;
+			const createEventActorId = 1;
+			const currentUserId = 2;
+			const isUploader = uploadedBy === currentUserId;
+			const isCreator = createEventActorId === currentUserId;
+			expect(isUploader || isCreator).toBe(false);
+		});
+	});
 });

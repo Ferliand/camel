@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { existsSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import multer from "multer";
@@ -11,6 +11,11 @@ import { parseWorkspaceId, recordActivity } from "./helpers.js";
 
 const UPLOADS_DIR = resolve(import.meta.dirname, "../../../uploads");
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+// Ensure uploads directory exists
+if (!existsSync(UPLOADS_DIR)) {
+	mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 const storage = multer.diskStorage({
 	destination: (_req, _file, cb) => {
@@ -208,18 +213,19 @@ cardAttachmentsRouter.delete(
 		// Check authorization: uploader or card creator
 		const isUploader = attachment.uploaded_by === req.user!.id;
 		if (!isUploader) {
-			// Check if user is card creator
-			const card = await db
-				.selectFrom("cards")
-				.select("id")
-				.where("id", "=", cardId)
+			// Check if user is card creator (first 'create' event for this card)
+			const createEvent = await db
+				.selectFrom("card_events")
+				.select("actor_id")
+				.where("card_id", "=", cardId)
 				.where("workspace_id", "=", workspaceId)
+				.where("event_type", "=", "create")
+				.orderBy("created_at", "asc")
 				.executeTakeFirst();
-			if (!card) {
-				return res.status(404).json({ error: "card not found" });
+			const isCreator = createEvent?.actor_id === req.user!.id;
+			if (!isCreator) {
+				return res.status(403).json({ error: "only uploader or card creator can delete attachments" });
 			}
-			// Allow if workspace member (card creator check would need card_events, but per spec: workspace member + uploader OR card creator)
-			// Simplified: workspace membership + uploader check is sufficient per spec
 		}
 
 		// Delete file from disk
