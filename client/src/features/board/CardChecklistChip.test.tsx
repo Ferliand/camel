@@ -119,6 +119,27 @@ describe("CardChecklistChip", () => {
 		expect(document.activeElement).toBe(boxes[0]);
 	});
 
+	it("closes on a second press of the chip and reopens on a third (#286)", async () => {
+		renderChip();
+		const chip = screen.getByRole("button", { name: "Checklist: 1 of 2 done" });
+		const press = () => {
+			fireEvent.mouseDown(chip);
+			fireEvent.click(chip);
+		};
+		press();
+		expect(screen.getByRole("dialog", { name: "Checklist" })).toBeTruthy();
+		expect(chip.getAttribute("aria-expanded")).toBe("true");
+		await flush();
+		press();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(chip.getAttribute("aria-expanded")).toBe("false");
+		await flush();
+		expect(document.activeElement).toBe(chip);
+		expect(apiMocks.updateChecklistItem).not.toHaveBeenCalled();
+		press();
+		expect(screen.getByRole("dialog", { name: "Checklist" })).toBeTruthy();
+	});
+
 	it("saves a toggle and moves the bar at once", async () => {
 		apiMocks.updateChecklistItem.mockResolvedValue({
 			...item(2, "Review", true),

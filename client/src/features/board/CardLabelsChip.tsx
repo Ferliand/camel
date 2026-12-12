@@ -96,7 +96,7 @@ function InteractiveLabelsChip({ labels, onChange }: Required<Props>) {
 				aria-busy={queue.busy || undefined}
 				aria-haspopup="dialog"
 				aria-expanded={open}
-				onClick={() => setOpen(true)}
+				onClick={() => (open ? handleClose("done") : setOpen(true))}
 				className="max-w-full min-w-0 cursor-pointer rounded-full text-left transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 aria-busy:opacity-80"
 			>
 				{labels.length > 0 ? (

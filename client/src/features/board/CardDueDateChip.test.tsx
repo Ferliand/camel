@@ -177,15 +177,56 @@ describe("CardDueDateChip", () => {
 		expect(screen.queryByRole("button", { name: "Clear due date" })).toBeNull();
 	});
 
-	it("keeps the draft when the open chip is pressed again", () => {
-		renderChip();
-		const chip = screen.getByRole("button", { name: "Due date: not set" });
-		fireEvent.click(chip);
-		fireEvent.change(dateInput(), { target: { value: "2026-12-20" } });
-		fireEvent.mouseDown(chip);
-		fireEvent.click(chip);
-		expect(screen.getByRole("dialog", { name: "Due date" })).toBeTruthy();
-		expect(dateInput().value).toBe("2026-12-20");
+	describe("pressing the open chip again (#286)", () => {
+		function pressChip(chip: HTMLElement) {
+			fireEvent.mouseDown(chip);
+			fireEvent.click(chip);
+		}
+
+		it("toggles closed without a save, then reopens", async () => {
+			const { onChange } = renderChip({ dueDate: "2026-12-20" });
+			const chip = screen.getByRole("button", { name: /^Due date: Dec 20/ });
+			pressChip(chip);
+			expect(screen.getByRole("dialog", { name: "Due date" })).toBeTruthy();
+			expect(chip.getAttribute("aria-expanded")).toBe("true");
+			pressChip(chip);
+			expect(screen.queryByRole("dialog")).toBeNull();
+			expect(chip.getAttribute("aria-expanded")).toBe("false");
+			await flushFrames();
+			expect(document.activeElement).toBe(chip);
+			expect(onChange).not.toHaveBeenCalled();
+			pressChip(chip);
+			expect(screen.getByRole("dialog", { name: "Due date" })).toBeTruthy();
+		});
+
+		it("saves a valid changed draft and returns focus to the chip", async () => {
+			const { onChange } = renderChip();
+			const chip = screen.getByRole("button", { name: "Due date: not set" });
+			pressChip(chip);
+			fireEvent.change(dateInput(), { target: { value: "2026-12-20" } });
+			await act(async () => {
+				pressChip(chip);
+			});
+			expect(screen.queryByRole("dialog")).toBeNull();
+			expect(onChange).toHaveBeenCalledTimes(1);
+			expect(onChange).toHaveBeenCalledWith("2026-12-20");
+			await flushFrames();
+			expect(document.activeElement).toBe(chip);
+		});
+
+		it("discards a half-typed draft without a save", async () => {
+			const { onChange } = renderChip();
+			const chip = screen.getByRole("button", { name: "Due date: not set" });
+			pressChip(chip);
+			fireEvent.change(dateInput(), { target: { value: "2026-12-3" } });
+			pressChip(chip);
+			expect(screen.queryByRole("dialog")).toBeNull();
+			await flushFrames();
+			expect(document.activeElement).toBe(chip);
+			expect(onChange).not.toHaveBeenCalled();
+			pressChip(chip);
+			expect(dateInput().value).toBe("");
+		});
 	});
 
 	it("ignores clicks while a save is in flight", async () => {

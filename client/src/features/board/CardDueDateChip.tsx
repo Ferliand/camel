@@ -103,8 +103,18 @@ function InteractiveDueDateChip({
 		requestAnimationFrame(() => chipRef.current?.focus());
 	};
 
-	const openPicker = () => {
-		if (saving || open) return;
+	// The chip toggles its own popover (#286). Closing keeps a valid changed
+	// draft, like a press elsewhere; a half-typed one is dropped.
+	const togglePicker = () => {
+		if (open) {
+			if (draftChanged) void commit(draft);
+			else {
+				setOpen(false);
+				focusChip();
+			}
+			return;
+		}
+		if (saving) return;
 		setDraft(dueDate ?? "");
 		setAttempted(false);
 		setOpen(true);
@@ -157,7 +167,7 @@ function InteractiveDueDateChip({
 				aria-haspopup="dialog"
 				aria-expanded={open}
 				title={title}
-				onClick={openPicker}
+				onClick={togglePicker}
 				className={`${chipBase} ${tone} cursor-pointer transition-colors hover:border-neutral-500 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 aria-disabled:cursor-wait aria-disabled:opacity-60`}
 			>
 				<Calendar size={11} aria-hidden />

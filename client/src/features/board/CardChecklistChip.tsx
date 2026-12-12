@@ -148,7 +148,7 @@ function InteractiveChecklistChip({
 				aria-label={summaryLabel(shown)}
 				aria-haspopup="dialog"
 				aria-expanded={open}
-				onClick={() => setOpen(true)}
+				onClick={() => (open ? handleClose("done") : setOpen(true))}
 				className={`flex min-w-0 cursor-pointer items-center rounded-full px-1 py-0.5 text-neutral-600 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 any-pointer-coarse:min-h-11 ${
 					shown.total === 0 ? "" : "w-full"
 				}`}
