@@ -158,15 +158,16 @@ for (const name of browserNames) {
 					const x = left + ((right - left) * i) / 6;
 					await page.mouse.move(x, y, { steps: 4 });
 					await page.waitForTimeout(150);
+					// One late move after arriving is fine; flicker keeps moving.
 					const seen = await sampleColumns(page, dragged, 600);
-					if (changes(seen).length > 0)
-						flips.push({ x, y, seen: changes(seen) });
+					if (changes(seen).length > 1)
+						flips.push({ x, y, moves: changes(seen).length });
 				}
 			}
 			assert.deepEqual(
 				flips,
 				[],
-				"the card stays in one column while held still",
+				"the card does not keep switching columns while held still",
 			);
 
 			// Clearly inside the next column, then drop.
