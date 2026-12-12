@@ -1,0 +1,135 @@
+// End-to-end check of #279: a click on a board card's body slides the
+// "Open details" row out at once (no one-second hover wait), the row's button
+// opens the detail panel, and a drag that drops in place leaves the row shut.
+//
+// Needs a running Camel (client + server) with the seeded demo account able to
+// sign in, as the UI screenshots workflow sets up.
+// Usage: BASE_URL=http://127.0.0.1:5173 npm run test:e2e
+
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+
+const BASE_URL = process.env.BASE_URL ?? "http://127.0.0.1:5173";
+const USERNAME = process.env.DEMO_USERNAME ?? "demo";
+const PASSWORD = process.env.DEMO_PASSWORD ?? "password";
+
+const CARD_TITLE = `E2E click reveal ${Date.now()}`;
+// Well under the 1s hover reveal (CARD_DETAILS_HOVER_MS), so only the click
+// can have opened the row.
+const CLICK_REVEAL_MS = 600;
+
+let browser;
+let context;
+let page;
+let workspaceId;
+let cardId;
+
+async function csrfHeaders() {
+	const cookies = await context.cookies(BASE_URL);
+	const token = cookies.find((cookie) => cookie.name === "csrf_token")?.value;
+	return token ? { "X-CSRF-Token": decodeURIComponent(token) } : {};
+}
+
+const wsApi = (path) => `${BASE_URL}/api/workspaces/${workspaceId}${path}`;
+
+async function pickWorkspace() {
+	const saved = await page.evaluate(() =>
+		localStorage.getItem("activeWorkspaceId"),
+	);
+	if (saved && /^\d+$/.test(saved)) return Number(saved);
+	const res = await page.request.get(`${BASE_URL}/api/workspaces`);
+	assert.equal(res.status(), 200);
+	const { workspaces } = await res.json();
+	return workspaces[0].id;
+}
+
+before(async () => {
+	browser = await chromium.launch();
+	context = await browser.newContext({
+		viewport: { width: 1280, height: 800 },
+	});
+	page = await context.newPage();
+	await page.goto(`${BASE_URL}/login`);
+	await page.getByPlaceholder("Username").fill(USERNAME);
+	await page.getByPlaceholder("Password").fill(PASSWORD);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
+	await page.waitForURL((url) => url.pathname.startsWith("/board"), {
+		timeout: 30_000,
+	});
+	await page.getByRole("navigation", { name: "Main" }).first().waitFor();
+	workspaceId = await pickWorkspace();
+
+	const board = await page.request.get(wsApi("/board"));
+	assert.equal(board.status(), 200);
+	const columnId = (await board.json()).columns[0]?.id;
+	assert.ok(Number.isInteger(columnId), "the board should have a column");
+
+	const card = await page.request.post(wsApi("/cards"), {
+		headers: await csrfHeaders(),
+		data: { columnId, title: CARD_TITLE },
+	});
+	assert.equal(card.status(), 201, "creating the test card should succeed");
+	cardId = (await card.json()).id;
+});
+
+after(async () => {
+	if (page && cardId) {
+		const headers = await csrfHeaders().catch(() => ({}));
+		await page.request
+			.delete(wsApi(`/cards/${cardId}`), { headers })
+			.catch(() => undefined);
+	}
+	await browser?.close();
+});
+
+function findCard() {
+	const openDetails = page.getByRole("button", {
+		name: `Open details for ${CARD_TITLE}`,
+		exact: true,
+	});
+	const card = page
+		.locator('[aria-roledescription="sortable"]', { has: openDetails })
+		.first();
+	return { card, openDetails, revealed: card.locator("[data-revealed]") };
+}
+
+test("a click on the card body reveals Open details at once, and the button opens the panel", async () => {
+	await page.goto(`${BASE_URL}/board`);
+	const { card, openDetails, revealed } = findCard();
+	await card.waitFor();
+
+	await card.getByText(CARD_TITLE, { exact: true }).click();
+	await revealed.waitFor({ state: "attached", timeout: CLICK_REVEAL_MS });
+
+	const panel = page.getByRole("dialog", {
+		name: `Card details: ${CARD_TITLE}`,
+	});
+	assert.equal(await panel.count(), 0, "a body click only reveals the row");
+
+	await openDetails.click();
+	await panel.waitFor();
+	await panel.getByRole("button", { name: "Close panel" }).click();
+	await panel.waitFor({ state: "detached" });
+});
+
+test("a drag that drops in place keeps the row shut", async () => {
+	await page.goto(`${BASE_URL}/board`);
+	const { card, revealed } = findCard();
+	await card.waitFor();
+
+	const box = await card.boundingBox();
+	assert.ok(box, "the card should be on screen");
+	const x = box.x + box.width / 2;
+	const y = box.y + 12;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x, y + 40, { steps: 5 });
+	await page.mouse.move(x, y, { steps: 5 });
+	await page.mouse.up();
+
+	// After the drop the pointer is back over the card, which starts the 1s
+	// hover timer, so look before that could reveal the row.
+	await page.waitForTimeout(250);
+	assert.equal(await revealed.count(), 0, "dropping must not reveal the row");
+});
