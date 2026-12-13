@@ -2,7 +2,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+// Temporary bridge: TypeScript 7 ships no JS compiler API yet (typescript-go
+// README, "API: not ready"; https://github.com/microsoft/typescript-go). This
+// AST-only guard keeps an exact 5.9.3 parser via an npm alias. Remove the alias
+// once TS7 ships a stable JS API or the guard moves to another parser. Bump
+// the version assertion in check-inline-400.test.mjs together with the alias.
+import ts from "typescript-5";
 
 // AST-only detector for literal 400 method calls. Dynamic codes such as
 // res.status(code) are intentionally NOT flagged; no constant evaluation occurs.
