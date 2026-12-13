@@ -63,16 +63,34 @@ export function MyWorkStatusPicker({
 		fallbackHeight: PANEL_HEIGHT,
 	});
 
-	// Open on the current status when it is a choice, else the first enabled one.
+	// Focus the current status when it is a choice, else the first enabled one,
+	// else the menu itself so keys still reach it while choices load. Re-runs as
+	// choices become available, but never moves focus off a choice.
+	const availability = choices
+		.map((c) => `${c.id}:${c.disabled ? 0 : 1}${c.checked ? 1 : 0}`)
+		.join();
 	useEffect(() => {
-		const enabled = enabledItems(panelRef.current);
+		void availability;
+		const panel = panelRef.current;
+		if (!panel) return;
+		const active = document.activeElement;
+		if (
+			active?.getAttribute("role") === "menuitemradio" &&
+			panel.contains(active)
+		)
+			return;
+		const enabled = enabledItems(panel);
 		const checked = enabled.find(
 			(el) => el.getAttribute("aria-checked") === "true",
 		);
-		(checked ?? enabled[0])?.focus();
-	}, []);
+		(checked ?? enabled[0] ?? panel).focus();
+	}, [availability]);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (event.key === "Tab") {
+			onClose(false);
+			return;
+		}
 		const enabled = enabledItems(panelRef.current);
 		if (enabled.length === 0) return;
 		const index = enabled.indexOf(document.activeElement as HTMLButtonElement);
@@ -82,7 +100,6 @@ export function MyWorkStatusPicker({
 			next = (index - 1 + enabled.length) % enabled.length;
 		else if (event.key === "Home") next = 0;
 		else if (event.key === "End") next = enabled.length - 1;
-		else if (event.key === "Tab") onClose(false);
 		if (next === null) return;
 		event.preventDefault();
 		enabled[next]?.focus();

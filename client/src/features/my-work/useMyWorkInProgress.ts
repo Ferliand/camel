@@ -2,7 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { api } from "../../api";
 import type { MyWorkItem } from "../../shared/myWorkTypes";
 import { sortStatusesByPosition } from "../../shared/trackerUtils";
-import { updateWorkItemStatus } from "../../shared/workItemMutations";
+import {
+	myWorkMutationIdentity,
+	updateWorkItemStatus,
+} from "../../shared/workItemMutations";
 import type { TrackerVocabulary } from "../../types";
 import {
 	errorMessage,
@@ -60,6 +63,18 @@ function failureFeedback(error: unknown): MyWorkDoneFeedback {
 	};
 }
 
+/**
+ * Failed In Progress moves by item identity, so the explanation survives the
+ * refresh rebuilding the row. Like Done's failure snapshot, an entry stays
+ * until the next status choice on that item.
+ */
+const inProgressFailures = new Map<string, MyWorkDoneFeedback>();
+
+/** Test-only reset for the process-local In Progress failures. */
+export function resetMyWorkInProgressFailuresForTests(): void {
+	inProgressFailures.clear();
+}
+
 /** The row's In Progress choice: the shared status mutation, then a refresh. */
 export function useMyWorkInProgress({
 	item,
@@ -70,9 +85,16 @@ export function useMyWorkInProgress({
 }): MyWorkInProgressController {
 	const [load, setLoad] = useState<StatusLoad>({ status: "idle" });
 	const [inFlight, setInFlight] = useState(false);
-	const [message, setMessage] = useState<MyWorkDoneFeedback | null>(null);
+	const identity = myWorkMutationIdentity(item);
+	const [message, setMessage] = useState<MyWorkDoneFeedback | null>(
+		() => inProgressFailures.get(identity) ?? null,
+	);
 	const loading = useRef(false);
 	const { workspaceId } = item;
+	const clearMessage = () => {
+		inProgressFailures.delete(identity);
+		setMessage(null);
+	};
 
 	const startLoad = useCallback(() => {
 		if (loading.current) return;
@@ -93,11 +115,14 @@ export function useMyWorkInProgress({
 	const choose = async () => {
 		if (statusId === null || inFlight) return;
 		setInFlight(true);
-		setMessage(null);
+		clearMessage();
 		try {
 			await updateWorkItemStatus(workspaceId, item, statusId, item.version);
 		} catch (error) {
-			setMessage(failureFeedback(error));
+			const feedback = failureFeedback(error);
+			// Saved before the refresh, which may unmount this row.
+			inProgressFailures.set(identity, feedback);
+			setMessage(feedback);
 		}
 		try {
 			await onRefresh?.();
@@ -113,7 +138,7 @@ export function useMyWorkInProgress({
 		statusId,
 		inFlight,
 		message,
-		clearMessage: () => setMessage(null),
+		clearMessage,
 		choose,
 	};
 }

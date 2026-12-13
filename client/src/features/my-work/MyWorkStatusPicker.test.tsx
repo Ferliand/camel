@@ -17,6 +17,7 @@ import type { TrackerVocabulary } from "../../types";
 import MyWorkRow from "./MyWorkRow";
 import { resetMyWorkCelebrationsForTests } from "./myWorkCelebration";
 import { sourceItem } from "./myWorkTestSupport";
+import { resetMyWorkInProgressFailuresForTests } from "./useMyWorkInProgress";
 
 const STATUSES: TrackerVocabulary[] = [
 	{
@@ -113,6 +114,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	resetMyWorkMutationsForTests();
 	resetMyWorkCelebrationsForTests();
+	resetMyWorkInProgressFailuresForTests();
 });
 
 describe("My Work status picker", () => {
@@ -347,5 +349,82 @@ describe("My Work status picker", () => {
 		expect(
 			await screen.findByText("WIP limit reached for this column"),
 		).toBeTruthy();
+	});
+
+	describe("when choices become available after opening", () => {
+		function heldStatuses() {
+			let resolve: (value: TrackerVocabulary[]) => void = () => {};
+			listStatuses.mockReturnValue(
+				new Promise<TrackerVocabulary[]>((r) => {
+					resolve = r;
+				}),
+			);
+			return (value: TrackerVocabulary[]) =>
+				act(async () => {
+					resolve(value);
+				});
+		}
+
+		const doneUnavailable = () =>
+			backlogItem({
+				canMarkDone: false,
+				markDoneReason: "missing_done_mapping",
+			});
+
+		it("moves keyboard focus to In Progress once it loads", async () => {
+			const finish = heldStatuses();
+			renderRow(doneUnavailable());
+			fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+			const menu = await screen.findByRole("menu", { name: "Change status" });
+			expect(document.activeElement).toBe(menu);
+			await finish(STATUSES);
+			await waitFor(() =>
+				expect(document.activeElement).toBe(choice("In Progress")),
+			);
+		});
+
+		it("closes on Tab while nothing in the menu is available yet", async () => {
+			heldStatuses();
+			renderRow(doneUnavailable());
+			fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+			const menu = await screen.findByRole("menu", { name: "Change status" });
+			fireEvent.keyDown(menu, { key: "Tab" });
+			await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+		});
+
+		it("keeps focus on the choice the user is already on", async () => {
+			const finish = heldStatuses();
+			renderRow(backlogItem());
+			fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+			await screen.findByRole("menu", { name: "Change status" });
+			expect(document.activeElement).toBe(choice("Done"));
+			await finish(STATUSES);
+			expect(choice("In Progress").getAttribute("aria-disabled")).toBeNull();
+			expect(document.activeElement).toBe(choice("Done"));
+		});
+	});
+
+	it("keeps a failed move's explanation when the row is rebuilt by the refresh", async () => {
+		updateWorkItem.mockRejectedValueOnce(
+			new ApiError("WIP limit reached for this column", 409),
+		);
+		const first = renderRow(backlogItem());
+		await openMenu();
+		await waitForStatuses();
+		fireEvent.click(choice("In Progress"));
+		await screen.findByText("WIP limit reached for this column");
+
+		first.unmount();
+		renderRow(backlogItem());
+		expect(screen.getByText("WIP limit reached for this column")).toBeTruthy();
+
+		await openMenu();
+		await waitForStatuses();
+		fireEvent.click(choice("In Progress"));
+		await waitFor(() =>
+			expect(
+				screen.queryByText("WIP limit reached for this column"),
+			).toBeNull(),
+		);
 	});
 });
