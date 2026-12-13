@@ -37,6 +37,8 @@ build-uncached: ## Build server and client with npm, no cache (explicit uncached
 # Turbo local cache pilot (#308). The cache is local-only and shared by every
 # worktree under the git common dir. Limit: node_modules content is not hashed,
 # only the lockfile-resolved dependencies, so run `npm ci` after lockfile changes.
+# --summarize writes ~55 KB per run to the gitignored .turbo/runs/ of each
+# worktree (never pruned) so scripts/bench/turbo-stats.mjs can report hit rates.
 TURBO_GIT_DIR = $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
 build-cached: build-server-cached ## Build server through the Turbo local cache pilot, then client with npm
@@ -48,7 +50,7 @@ build-server-cached: ## Build only the server through the Turbo local cache pilo
 	@TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 TURBO_NO_UPDATE_NOTIFIER=1 \
 		CAMEL_NODE_VERSION="$$(node --version)" \
 		$(NPM) exec --no -- turbo run build --filter=@camel/server \
-		--cache=local:rw --cache-dir="$(TURBO_GIT_DIR)/turbo-cache"
+		--cache=local:rw --cache-dir="$(TURBO_GIT_DIR)/turbo-cache" --summarize
 
 test: ## Run the default server, client, and guard test suites
 	@$(NPM) run test
