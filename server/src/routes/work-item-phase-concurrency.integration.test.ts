@@ -98,20 +98,6 @@ async function cleanupWorkspace(workspaceId: number): Promise<void> {
 	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [workspaceId]);
 	await pool.query(
-		"DELETE FROM tracker_item_assignees WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query(
-		"DELETE FROM tracker_item_labels WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query(
 		"DELETE FROM tracker_phases WHERE project_id IN (SELECT id FROM tracker_projects WHERE workspace_id = $1)",
 		[workspaceId],
 	);
@@ -260,19 +246,6 @@ async function assertNoBoardArtifacts(workspaceId: number): Promise<void> {
 	).toHaveLength(0);
 }
 
-async function _assertNoTrackerArtifacts(workspaceId: number): Promise<void> {
-	expect(
-		await query("SELECT id FROM tracker_items WHERE workspace_id = $1", [
-			workspaceId,
-		]),
-	).toHaveLength(0);
-	expect(
-		await query("SELECT id FROM tracker_events WHERE workspace_id = $1", [
-			workspaceId,
-		]),
-	).toHaveLength(0);
-}
-
 async function assertCompleteBoardPhaseOutcome(
 	workspaceId: number,
 	projectId: number,
@@ -319,13 +292,20 @@ async function assertNoTrackerCreateArtifacts(
 	workspaceId: number,
 ): Promise<void> {
 	expect(
-		await query("SELECT id FROM tracker_items WHERE workspace_id = $1", [
-			workspaceId,
-		]),
+		await query(
+			"SELECT id FROM cards WHERE workspace_id = $1 AND column_id IS NULL",
+			[workspaceId],
+		),
 	).toHaveLength(0);
 	expect(
 		await query(
-			"SELECT tia.* FROM tracker_item_assignees AS tia JOIN tracker_items AS ti ON ti.id = tia.tracker_item_id WHERE ti.workspace_id = $1",
+			"SELECT ca.* FROM card_assignees AS ca JOIN cards AS c ON c.id = ca.card_id WHERE c.workspace_id = $1 AND c.column_id IS NULL",
+			[workspaceId],
+		),
+	).toHaveLength(0);
+	expect(
+		await query(
+			"SELECT ce.id FROM card_events AS ce JOIN cards AS c ON c.id = ce.card_id WHERE c.workspace_id = $1 AND c.column_id IS NULL",
 			[workspaceId],
 		),
 	).toHaveLength(0);
@@ -335,19 +315,20 @@ async function assertCompleteTrackerPhaseOutcome(
 	workspaceId: number,
 	projectId: number,
 	phaseId: number,
+	createStatus: number,
 ): Promise<void> {
+	if (createStatus !== 201) {
+		await assertNoTrackerCreateArtifacts(workspaceId);
+		return;
+	}
 	const items = await query<{
 		id: number;
 		project_id: number | null;
 		phase_id: number | null;
 	}>(
-		"SELECT id, project_id, phase_id FROM tracker_items WHERE workspace_id = $1",
+		"SELECT id, project_id, phase_id FROM cards WHERE workspace_id = $1 AND column_id IS NULL",
 		[workspaceId],
 	);
-	if (items.length === 0) {
-		await assertNoTrackerCreateArtifacts(workspaceId);
-		return;
-	}
 	expect(items).toHaveLength(1);
 	const item = items[0]!;
 	if (item.phase_id != null) {
@@ -366,11 +347,11 @@ async function assertCompleteTrackerPhaseOutcome(
 		);
 		expect(project).toHaveLength(1);
 	}
-	const events = await query(
-		"SELECT id FROM tracker_events WHERE tracker_item_id = $1",
+	const events = await query<{ event_type: string }>(
+		"SELECT event_type FROM card_events WHERE card_id = $1 ORDER BY id",
 		[item.id],
 	);
-	expect(events).toHaveLength(1);
+	expect(events.map((e) => e.event_type)).toEqual(["tracker_item_created"]);
 }
 
 async function waitForPeerWaitingOnWorkspaceLock(
@@ -499,6 +480,7 @@ integration("phase removal concurrency", () => {
 			TRACKER_WORKSPACE_ID,
 			fixtures.projectId,
 			fixtures.phaseId,
+			createResponse.status,
 		);
 	}, 30000);
 

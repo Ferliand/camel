@@ -34,7 +34,6 @@ vi.mock("../../middleware/workspace.js", () => ({
 	},
 }));
 vi.mock("../../lib/tracker-assignees.js", () => ({
-	loadTrackerAssigneesForItems: vi.fn().mockResolvedValue(new Map()),
 	syncTrackerItemAssignees: vi.fn(),
 }));
 vi.mock("../../realtime.js", () => ({
@@ -48,9 +47,6 @@ vi.mock("../../realtime.js", () => ({
 	workspaceEventChannel: vi.fn(),
 	workspacePresenceKey: vi.fn(),
 	workspacePresencePattern: vi.fn(),
-}));
-vi.mock("../../lib/tracker-activity.js", () => ({
-	recordTrackerActivity: vi.fn(),
 }));
 
 import { trackerItemsRouter } from "./tracker-items.js";

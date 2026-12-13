@@ -257,13 +257,7 @@ async function setupExisting(client: Client): Promise<Fixture> {
 		board.rows[0].id,
 		agentColumns,
 	);
-	const done = await statusId(client, workspaceId, "done");
 	const todo = await statusId(client, workspaceId, "todo");
-	await client.query(
-		`INSERT INTO tracker_items (workspace_id, key_number, title, status_id)
-		 VALUES ($1, 9, 'existing tracker key', $2)`,
-		[workspaceId, done],
-	);
 	await addCards(
 		client,
 		workspaceId,
@@ -373,13 +367,6 @@ describe.skipIf(!runIntegration)(
 				assertMigration(first, fixture);
 				const firstCounter = await counter(client, fixture.workspaceId);
 				expect(firstCounter).toBe(15);
-				const tracker = await row<{ key_number: number }>(
-					client,
-					`SELECT key_number FROM tracker_items
-					 WHERE workspace_id = $1 AND title = 'existing tracker key'`,
-					[fixture.workspaceId],
-				);
-				expect(tracker.key_number).toBe(9);
 				await assertRerun(client, fixture, first, firstCounter);
 			}, existingQuotedSchema);
 		});

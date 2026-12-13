@@ -8,9 +8,6 @@ const mockFindBoardCard = vi.fn();
 vi.mock("../../db/kysely.js", () => ({ db: {} }));
 vi.mock("../../realtime.js", () => ({ publishEvent: vi.fn() }));
 vi.mock("../../lib/helpers.js", () => ({ recordActivity: vi.fn() }));
-vi.mock("../../lib/tracker-activity.js", () => ({
-	recordTrackerActivity: vi.fn(),
-}));
 vi.mock("../../middleware/workspace.js", () => ({
 	requireWorkspaceMember: (
 		req: express.Request,

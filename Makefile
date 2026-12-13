@@ -59,13 +59,12 @@ test-focused: export FOCUSED_TEST_NAME := $(value TEST_NAME)
 test-focused: ## Run one test file with WORKSPACE=server|client FILE=src/...test.ts[x] [TEST_NAME=regex]
 	@node scripts/test-focused.mjs
 
-check: ## Lint + architecture guards (+ key collision if DATABASE_URL set)
+check: ## Lint + architecture guards
 	@$(NPM) run lint
 	@$(NPM) run check:mutation-routing
 	@$(NPM) run check:event-write-routing
 	@$(NPM) run check:feature-modules
 	@$(NPM) run check:inline-400
-	@if [ -n "$$DATABASE_URL" ]; then $(NPM) run check:key-collisions --workspace=server; fi
 
 test-gate: ## Full test suite behind a cross-worktree lock (use once, right before a PR)
 	@./scripts/test-gate.sh

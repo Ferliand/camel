@@ -9,7 +9,7 @@ export const SCENARIOS = {
 	lint: { steps: [{ label: "lint", argv: npmRun("lint") }] },
 	check: {
 		steps: [{ label: "check", argv: ["make", "check"] }],
-		note: "Includes lint. DATABASE_URL stripped, so key-collisions is excluded.",
+		note: "Includes lint and architecture guards.",
 	},
 	"typecheck:server": {
 		steps: [{ label: "tsc", argv: npmRun("typecheck", "--workspace=server") }],

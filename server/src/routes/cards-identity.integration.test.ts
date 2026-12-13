@@ -205,8 +205,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			]);
 			expect(results.every((result) => result.status === 201)).toBe(true);
 			const keys = await pool.query<{ key_number: number }>(
-				`SELECT key_number FROM cards WHERE workspace_id = $1
-			 UNION ALL SELECT key_number FROM tracker_items WHERE workspace_id = $1`,
+				"SELECT key_number FROM cards WHERE workspace_id = $1",
 				[WORKSPACE_ID],
 			);
 			expect(new Set(keys.rows.map((row) => row.key_number)).size).toBe(8);

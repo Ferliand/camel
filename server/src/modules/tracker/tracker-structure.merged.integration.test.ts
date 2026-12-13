@@ -6,15 +6,7 @@ import "dotenv/config";
 import cookieParser from "cookie-parser";
 import express from "express";
 import request from "supertest";
-import {
-	afterAll,
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockCurrentUser } = vi.hoisted(() => ({
 	mockCurrentUser: { id: 7111, username: "t11-user", displayName: "T11 User" },
@@ -74,7 +66,6 @@ async function q<T = any>(text: string, params: unknown[] = []): Promise<T[]> {
 
 async function cleanupWorkspace() {
 	await q("DELETE FROM card_events WHERE workspace_id = $1", [WORKSPACE_ID]);
-	await q("DELETE FROM tracker_events WHERE workspace_id = $1", [WORKSPACE_ID]);
 	await q(
 		"DELETE FROM card_assignees WHERE card_id IN (SELECT id FROM cards WHERE workspace_id = $1)",
 		[WORKSPACE_ID],
@@ -208,15 +199,6 @@ async function structureEvents(type: string) {
 	);
 }
 
-async function legacyCount(table: string): Promise<number> {
-	return (
-		await q<{ n: number }>(
-			`SELECT count(*)::int AS n FROM ${table} WHERE workspace_id = $1`,
-			[WORKSPACE_ID],
-		)
-	)[0].n;
-}
-
 beforeEach(async () => {
 	keyCounter = 0;
 	fx = await setupFixtures();
@@ -288,7 +270,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				{ itemId: itemA, projectId: project, phaseId: phase },
 				{ itemId: itemB, projectId: project, phaseId: null },
 			]);
-			expect(await legacyCount("tracker_events")).toBe(0);
 		});
 
 		it("phase deletion releases items to the no-phase bucket", async () => {
@@ -342,7 +323,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				{ itemId: itemA, projectId: project, phaseId: phase },
 				{ itemId: itemB, projectId: project, phaseId: phase },
 			]);
-			expect(await legacyCount("tracker_events")).toBe(0);
 		});
 
 		it("creating a vocabulary entry records one workspace-scoped event", async () => {
@@ -361,39 +341,9 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				kind: "label",
 				name: "Chore",
 			});
-			expect(await legacyCount("tracker_events")).toBe(0);
 		});
 
 		describe("member removal", () => {
-			const sqlLog: string[] = [];
-
-			/** Records every statement sent through the shared pg pool. */
-			function captureSql() {
-				const originalConnect = pool.connect.bind(pool) as any;
-				vi.spyOn(pool, "connect").mockImplementation((async (
-					...args: any[]
-				) => {
-					const client = await originalConnect(...args);
-					if (!client.__sqlLogged) {
-						const query = client.query.bind(client);
-						client.query = (...qArgs: any[]) => {
-							const first = qArgs[0];
-							sqlLog.push(
-								typeof first === "string" ? first : (first?.text ?? ""),
-							);
-							return query(...qArgs);
-						};
-						client.__sqlLogged = true;
-					}
-					return client;
-				}) as any);
-			}
-
-			afterEach(() => {
-				vi.restoreAllMocks();
-				sqlLog.length = 0;
-			});
-
 			async function assignees(cardId: number): Promise<number[]> {
 				const rows = await q<{ user_id: number }>(
 					"SELECT user_id FROM card_assignees WHERE card_id = $1 ORDER BY user_id",
@@ -414,17 +364,12 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 						[cardId, MEMBER_ID, mockCurrentUser.id],
 					);
 				}
-				captureSql();
 
 				const res = await request(app).delete(`${BASE}/members/${MEMBER_ID}`);
 				expect(res.status).toBe(204);
 
 				expect(await assignees(item)).toEqual([mockCurrentUser.id]);
 				expect(await assignees(boardCard)).toEqual([mockCurrentUser.id]);
-				const touchesTrackerTables = sqlLog.filter((text) =>
-					/tracker_item_assignees|tracker_items/.test(text),
-				);
-				expect(touchesTrackerTables).toEqual([]);
 			});
 		});
 	},

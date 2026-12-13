@@ -1,6 +1,6 @@
 // Requires PostgreSQL. Gated behind RUN_INTEGRATION=1.
 // Run: RUN_INTEGRATION=1 npm run test --workspace=server -- src/modules/tracker/work-item-merged-workspace.integration.test.ts
-// A workspace created after the merge works end to end and never touches the old tracker tables.
+// A brand-new workspace works end to end on the single work-item table.
 import "dotenv/config";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -49,12 +49,7 @@ import {
 	createScratchSchema,
 	type ScratchSchema,
 } from "../../db/scratch-schema-test-support.js";
-import {
-	rows,
-	seedEvents,
-	seedItem,
-	seedWorkspace,
-} from "../../db/work-item-merge.test-support.js";
+import { rows } from "../../db/work-item-merge.test-support.js";
 import {
 	createMergedApp,
 	createWorkspaceThroughRoutes,
@@ -63,44 +58,14 @@ import {
 
 const app = createMergedApp();
 
-const OLD_TABLES = [
-	"tracker_items",
-	"tracker_item_labels",
-	"tracker_item_assignees",
-	"tracker_events",
-] as const;
-
 describe.skipIf(!process.env.RUN_INTEGRATION)(
-	"brand-new workspace after the merge",
+	"brand-new workspace on the single work-item table",
 	() => {
 		let s: ScratchSchema;
-
-		const oldTableCounts = async () => {
-			const counts: Record<string, number> = {};
-			for (const table of OLD_TABLES) {
-				counts[table] = (
-					await rows(s, `SELECT count(*)::int AS n FROM ${table}`)
-				)[0].n;
-			}
-			return counts;
-		};
 
 		beforeAll(async () => {
 			s = await createScratchSchema("wim_ws", { schema: SCHEMA });
 			await applySchema(s.client);
-			// Pre-merge tracker rows make the migration create the late-write trigger.
-			const legacy = await seedWorkspace(s, "legacy");
-			const itemId = await seedItem(s, legacy, 1);
-			await seedEvents(s, legacy, itemId, 2);
-			await s.client.query(
-				"INSERT INTO tracker_item_assignees (tracker_item_id, user_id) VALUES ($1, $2)",
-				[itemId, legacy.userId],
-			);
-			await s.client.query(
-				"INSERT INTO tracker_item_labels (tracker_item_id, vocabulary_id) VALUES ($1, $2)",
-				[itemId, legacy.labelId],
-			);
-			await applySchema(s.client, { workItemMerge: true });
 			mockCurrentUser.id = await insertUser(s, "ws-owner");
 		});
 
@@ -109,14 +74,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			await pool.end();
 		});
 
-		it("creates a workspace, a first Tracker item and a first card without touching the old tables", async () => {
-			const trigger = await rows(
-				s,
-				"SELECT 1 FROM pg_trigger WHERE tgname = 'trg_tracker_items_block_insert'",
-			);
-			expect(trigger).toHaveLength(1);
-			const before = await oldTableCounts();
-
+		it("creates a workspace, a first Tracker item and a first card with one key sequence", async () => {
 			const ws = await createWorkspaceThroughRoutes(app, "Fresh Workspace");
 			const base = `/api/workspaces/${ws.id}`;
 			const [label] = await rows(
@@ -159,9 +117,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				[ws.id],
 			);
 			expect(newRows).toEqual({ tracker_rows: 1, board_rows: 1 });
-
-			// No row reached any old table, for any workspace.
-			expect(await oldTableCounts()).toEqual(before);
 		});
 	},
 );

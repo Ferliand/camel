@@ -1,5 +1,5 @@
 // Work item read layer over the merged `cards` table (column_id NULL = Tracker item).
-// ADR: docs/pocket/adr/2026-09-board-tracker-dual-table.md (#103).
+// ADR: docs/pocket/adr/2026-12-work-items-single-table.md.
 import { sql } from "kysely";
 import type { DBExecutor } from "../db/kysely.js";
 import { loadCardAssigneesForCards } from "./card-assignees.js";

@@ -60,15 +60,12 @@ describe("Cycle 1 — allowed board module (unit)", () => {
 	});
 });
 
-describe("T16 — required cutover scripts (unit)", () => {
-	it("allows the required scripts but rejects other new server scripts", () => {
-		for (const path of [
-			"server/src/scripts/cutover-snapshot.ts",
+describe("no server script is exempt from placement (unit)", () => {
+	it("rejects new server scripts, including the removed cutover scripts", () => {
+		expectPlacementViolation("server/src/scripts/cutover-snapshot.ts");
+		expectPlacementViolation(
 			"server/src/scripts/cutover-snapshot.integration.test.ts",
-		]) {
-			assert.deepEqual(checkPlacement({ path, status: "new", map }), []);
-		}
-
+		);
 		expectPlacementViolation("server/src/scripts/unrelated.ts");
 	});
 });

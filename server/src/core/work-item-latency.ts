@@ -1,5 +1,3 @@
-import { logger } from "../lib/logger.js";
-
 const MAX_SAMPLES = 200;
 export const WORK_ITEMS_LIST_THRESHOLD_MS = 100;
 
@@ -40,20 +38,4 @@ export function getListLatencySnapshot(): WorkItemListLatencySnapshot {
 		max: sorted[sorted.length - 1] ?? 0,
 		thresholdMs: WORK_ITEMS_LIST_THRESHOLD_MS,
 	};
-}
-
-export function isOverThreshold(): boolean {
-	const { p95, thresholdMs, count } = getListLatencySnapshot();
-	return count > 0 && p95 > thresholdMs;
-}
-
-export function startWorkItemLatencyReporter(): ReturnType<typeof setInterval> {
-	return setInterval(
-		() => {
-			if (!isOverThreshold()) return;
-			const snapshot = getListLatencySnapshot();
-			logger.warn(snapshot, "work_items_list_latency_threshold");
-		},
-		15 * 60 * 1000,
-	);
 }

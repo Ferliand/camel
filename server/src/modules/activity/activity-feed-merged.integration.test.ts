@@ -2,8 +2,8 @@
 // (card_id -> column-less card) and item-less project/phase/vocabulary events.
 // GET /activity (board feed) must hide every tracker_* type and keep board output.
 //
-// The rows are seeded with raw SQL shaped exactly like the copy output instead of
-// running applySchema(workItemMerge) against the shared dev DB (which would migrate it).
+// The rows are seeded with raw SQL shaped exactly like the copy output, so the
+// test needs no migration run.
 //
 // Requires PostgreSQL. Gated behind RUN_INTEGRATION=1.
 // Run: RUN_INTEGRATION=1 npm run test --workspace=server -- src/modules/activity/activity-feed-merged.integration.test.ts
