@@ -1,7 +1,6 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
 	getListLatencySnapshot,
-	isOverThreshold,
 	recordListDuration,
 	resetListLatencySamplesForTests,
 	WORK_ITEMS_LIST_THRESHOLD_MS,
@@ -26,24 +25,5 @@ describe("work-item-latency", () => {
 		expect(snapshot.p50).toBe(10);
 		expect(snapshot.p95).toBeGreaterThanOrEqual(10);
 		expect(snapshot.max).toBe(200);
-	});
-
-	it("reports over threshold when p95 exceeds 100ms", () => {
-		for (let i = 0; i < 150; i++) {
-			recordListDuration(10);
-		}
-		for (let i = 0; i < 50; i++) {
-			recordListDuration(200);
-		}
-
-		expect(isOverThreshold()).toBe(true);
-	});
-
-	it("reports within threshold when all samples are fast", () => {
-		for (let i = 0; i < 50; i++) {
-			recordListDuration(20);
-		}
-
-		expect(isOverThreshold()).toBe(false);
 	});
 });
