@@ -298,8 +298,9 @@ test("scenario argv stays faithful to package scripts and the pre-push hook", ()
 	const hookCommands = hook
 		.split("\n")
 		.map((l) => l.trim())
-		.filter((l) => l.startsWith("npm run "));
+		.filter((l) => l.startsWith("make "));
 	const prepushCommands = SCENARIOS.prepush.steps.map((s) => s.argv.join(" "));
+	assert.deepEqual(hookCommands, ["make lint", "make build"]);
 	assert.deepEqual(prepushCommands, hookCommands);
 	for (const name of ["test:focused-server", "test:focused-client"]) {
 		const { file, workspace } = SCENARIOS[name];
@@ -487,8 +488,8 @@ test("pre-push rejects mismatched refs and stops on lint or compiler failure", (
 		);
 		for (const [ref, fail, status, output] of [
 			["bad", "", 1, []],
-			[sha, "lint", 7, ["run lint"]],
-			[sha, "build", 7, ["run lint", "run build"]],
+			[sha, "lint", 2, ["run lint"]],
+			[sha, "build", 2, ["run lint", "run build"]],
 			[sha, "", 0, ["run lint", "run build"]],
 		]) {
 			const r = spawnSync("sh", [hook], {

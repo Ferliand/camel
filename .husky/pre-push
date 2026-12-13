@@ -18,10 +18,10 @@ while IFS=' ' read -r LOCAL_REF LOCAL_SHA REMOTE_REF REMOTE_SHA; do
 done
 
 echo "🔎 Running lint..."
-npm run lint
+make lint
 
 # Both workspace builds run TypeScript before the push can proceed.
 echo "🔨 Running build..."
-npm run build
+make build
 
 echo "✓ Pre-push passed"

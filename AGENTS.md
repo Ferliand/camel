@@ -23,8 +23,9 @@
 - Use one task, branch, and agent per worktree. For feature work, use `make wt-new SLUG=<slug> [BRANCH=<branch>]` from the main checkout. Keep the main checkout untouched while worktrees are active. Each worktree needs its own ports. Main uses API 3001 and client 5173.
 - For UI work, start `make wt-dev SLUG=<slug>` at the beginning and report the client URL. Use `make wt-list` and `make wt-stop SLUG=<slug>` to manage the stack. Avoid plain `npm run dev` inside worktrees and keep dev servers out of hooks.
 - Worktrees share PostgreSQL and Redis by default. Run migrations, resets, destructive seeds, and integration tests only against an isolated worktree database. Use `make wt-new SLUG=<slug> OWN_DB=1` for schema changes. An own-DB browser session needs a separate profile or private window because cookies are shared across ports. Redis events may still cross worktrees.
-- Check `node --version` against `.nvmrc`. Run focused tests from the root with `npm run test --workspace=<server|client> -- <workspace-relative-path>`. Never run `npx vitest` directly or a root `npm run test -- <path>` (it does not filter). Never use `-t "multi word"`: npm drops the quotes and vitest can skip everything at exit 0; use a regex dot (`-t no.preference`). See the [test runner guide](.agents/skills/test-runner/SKILL.md) for flags. Run the full suite once before opening a PR with `make test-gate`. If the gate exits 75, wait for the other worktree and retry through the gate.
-- Use `make check` for lint, mutation routing, and feature-module guards. It checks key collisions when `DATABASE_URL` is set. Use `npm run typecheck` as needed. The feature-module guard needs an `origin/main` merge base.
+- Match `node --version` to `.nvmrc`. From the root, run `make test-focused WORKSPACE=server FILE=src/core/position.test.ts`. Choose server or client and a workspace-relative path. Use a space-free regex such as `TEST_NAME=base.gap`. Avoid direct runner calls and root test scripts with path arguments. See the [test runner guide](.agents/skills/test-runner/SKILL.md).
+- Run `make test-gate` once before a PR. If another worktree holds the lock (gate script exit 75, which Make may report as Error 75), wait and retry through the gate.
+- Use `make lint` for lint alone or `make check` for lint, mutation and event-write routing, feature-module and inline-400 guards. It checks key collisions when `DATABASE_URL` is set. The feature-module guard needs an `origin/main` merge base. Use `make typecheck` for an incremental type check.
 - Never use shared `git stash`/`git stash pop`, `git reset --hard`, or forced worktree removal. Work only in your worktree and preserve other agents' branches. After merge, use `make wt-rm SLUG=<slug>`. Add `DROP_DB=1` only to drop that worktree's own database.
 
 <!-- pocket-init:start -->
@@ -32,7 +33,7 @@
 
 - npm workspaces for `client/` (React, Vite, Tailwind) and `server/` (Express, TypeScript, Kysely). PostgreSQL and Redis run in Docker.
 - Use Biome. React hooks rules apply only under `client/src/`. Tests allow explicit `any` and empty blocks. Root lint excludes the standalone `camel-lottie/` project. Commit messages follow Conventional Commits.
-- Husky formats and checks fully staged files on commit. Pre-push requires the ref's local SHA to match checked-out HEAD and runs lint, typecheck, and build. Tests and architecture guards run in CI. The build runs in pre-push. Avoid concurrent pushes from multiple worktrees.
+- Husky formats and checks fully staged files on commit. Pre-push requires the ref's local SHA to match checked-out HEAD and runs `make lint` followed by `make build`. Both workspace builds run TypeScript. Tests and architecture guards run in CI. Avoid concurrent pushes from multiple worktrees.
 - Git tracks the Pocket and Superpowers docs. Legacy docs are archived remotely. Preserve needed ignored local docs in access-controlled backups.
 <!-- pocket-init:end -->
 

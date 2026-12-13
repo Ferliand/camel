@@ -1,0 +1,37 @@
+--- a/.agents/skills/agent-pipeline/SKILL.md
++++ b/.agents/skills/agent-pipeline/SKILL.md
+@@ -118,4 +118,4 @@
+ ```bash
+-# Run agent unit tests
+-npm run test --workspace=server -- --grep "agent"
++# Run the mocked LLM suite
++make test-focused WORKSPACE=server FILE=src/modules/agent/llm.test.ts
+ ```
+@@ -125,4 +125,4 @@
+ ```bash
+-# Requires running DB and ANTHROPIC_API_KEY
+-RUN_LLM_IT=1 npm run test:integration --workspace=server
++# Only for intended live calls with an isolated worktree DB and ANTHROPIC_API_KEY
++make test-llm-integration
+ ```
+--- a/.agents/skills/realtime-debug/SKILL.md
++++ b/.agents/skills/realtime-debug/SKILL.md
+@@ -178,5 +178,4 @@
+ ```bash
+-# Real-time tests require running Redis
+-make services-up
+-npm run test:integration --workspace=server -- --grep "realtime"
++# Use a migrated, isolated worktree database and running Redis
++RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/realtime/card-editing.integration.test.ts
+ ```
+--- a/.claude/rules/testing-conventions.md
++++ b/.claude/rules/testing-conventions.md
+@@ -65,5 +65,5 @@
+
+-- **Single test execution**: `npm run test -- server/src/core/position.test.ts`
+-- **Integration tests**: Require `RUN_LLM_IT=1` env var
++- **Single test execution**: `make test-focused WORKSPACE=server FILE=src/core/position.test.ts`
++- **Integration tests**: Use an isolated worktree database. Use `make test-integration` for routes and `make test-llm-integration` only for live provider calls.
+ - **Watch mode**: `make test-watch`
+-- **Coverage**: `npm run test -- --coverage`
++- Run `make test-gate` once before a PR.

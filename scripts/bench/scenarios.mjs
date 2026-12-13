@@ -87,8 +87,8 @@ export const SCENARIOS = {
 	prepush: {
 		cold: true,
 		steps: [
-			{ label: "lint", argv: npmRun("lint") },
-			{ label: "build", argv: npmRun("build") },
+			{ label: "lint", argv: ["make", "lint"] },
+			{ label: "build", argv: ["make", "build"] },
 		],
 		note: "Same commands as .husky/pre-push, without its ref/HEAD SHA check.",
 	},
