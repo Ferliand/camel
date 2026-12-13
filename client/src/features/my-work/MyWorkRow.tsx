@@ -19,6 +19,7 @@ import {
 import { useCelebrateOnce } from "./myWorkCelebration";
 import { MARKED_DONE_FEEDBACK } from "./myWorkDoneActionState";
 import { useMyWorkDoneAction } from "./useMyWorkDoneAction";
+import { useMyWorkInProgress } from "./useMyWorkInProgress";
 
 function useRowMutationSnapshot(
 	item: MyWorkItem,
@@ -118,6 +119,10 @@ function MyWorkRowBody({
 	actionProps: Partial<Omit<MyWorkDoneActionProps, "item" | "className">>;
 }) {
 	const controller = useMyWorkDoneAction({ item, ...actionProps });
+	const inProgress = useMyWorkInProgress({
+		item,
+		onRefresh: actionProps.onRefresh,
+	});
 	const celebrating = useCelebrateOnce(myWorkMutationIdentity(item));
 	// The in-flight reason stays screen-reader only; a visible line would flash.
 	const visibleReason =
@@ -128,18 +133,23 @@ function MyWorkRowBody({
 		<ActionReason
 			reasonId={controller.reasonId}
 			disabledReason={visibleReason}
+			description="Sets this work item In Progress or Done."
 		/>
 	);
 	// A row remounted after the click (All scope regroups it into Done) has
 	// no local feedback; it announces once while its celebration plays.
+	// Choosing Done clears an In Progress error, so this shows the latest one.
 	const message =
-		controller.message ?? (celebrating ? MARKED_DONE_FEEDBACK : null);
+		inProgress.message ??
+		controller.message ??
+		(celebrating ? MARKED_DONE_FEEDBACK : null);
 	const showStrip = visibleReason !== null || message !== null;
 	return (
 		<>
 			<div className="flex min-w-0 items-center gap-3 pl-3">
 				<MyWorkDoneToggle
 					controller={controller}
+					inProgress={inProgress}
 					group={view.group}
 					celebrating={celebrating}
 				/>

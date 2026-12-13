@@ -23,8 +23,10 @@ export function ActionMessage({
 export function ActionReason({
 	reasonId,
 	disabledReason,
+	description = "Marks this work item done.",
 	className = "",
 }: Pick<MyWorkDoneActionController, "reasonId" | "disabledReason"> & {
+	description?: string;
 	className?: string;
 }) {
 	return (
@@ -33,7 +35,7 @@ export function ActionReason({
 			role={disabledReason ? "note" : undefined}
 			className={`text-[11px] leading-snug ${disabledReason ? "text-neutral-600" : "sr-only"} ${className}`}
 		>
-			{disabledReason ?? "Marks this work item done."}
+			{disabledReason ?? description}
 		</span>
 	);
 }

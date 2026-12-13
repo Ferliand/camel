@@ -16,6 +16,7 @@ import {
 } from "../../shared/workItemMutations";
 import MyWorkDoneAction from "./MyWorkDoneAction";
 import MyWorkRow from "./MyWorkRow";
+import { chooseDoneFromRow } from "./myWorkStatusPicker.test-support";
 import { sourceItem } from "./myWorkTestSupport";
 
 function makeItem(overrides: Partial<MyWorkItem> = {}): MyWorkItem {
@@ -181,7 +182,7 @@ describe("MyWorkDoneAction", () => {
 		const mutation = vi.fn().mockRejectedValue(error);
 		render(<MyWorkRow item={item} scope="active" mutation={mutation} />);
 
-		fireEvent.click(screen.getByRole("button", { name: /mark done/i }));
+		chooseDoneFromRow();
 		await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
 		expect(screen.getByRole("alert").textContent).toMatch(
 			/someone else updated this item first/i,
@@ -243,7 +244,7 @@ describe("MyWorkDoneAction", () => {
 			<MyWorkRow item={item} scope="active" mutation={mutation} />,
 		);
 
-		fireEvent.click(screen.getByRole("button", { name: /mark done/i }));
+		chooseDoneFromRow();
 		await waitFor(() =>
 			expect(screen.queryByTestId("my-work-row-7-board-AT-20")).toBeNull(),
 		);
@@ -273,14 +274,14 @@ describe("MyWorkDoneAction", () => {
 		const mutation = vi.fn().mockResolvedValue(completed);
 		render(<MyWorkRow item={item} scope="all" mutation={mutation} />);
 
-		fireEvent.click(screen.getByRole("button", { name: /mark done/i }));
+		chooseDoneFromRow();
 		await waitFor(() =>
 			expect(screen.queryByTestId("my-work-status-7-board-AT-21")).toBeNull(),
 		);
 		const row = screen.getByTestId("my-work-row-7-board-AT-21");
 		expect(row).toBeTruthy();
 		expect(
-			within(row).queryByRole("button", { name: /mark done/i }),
+			within(row).queryByRole("button", { name: "Change status" }),
 		).toBeNull();
 		expect(within(row).queryByRole("note")).toBeNull();
 		expect(within(row).getByRole("status").textContent).toMatch(/marked done/i);

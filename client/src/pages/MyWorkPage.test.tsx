@@ -550,6 +550,7 @@ describe("MyWorkPage", () => {
 
 		await waitFor(() => expect(screen.getByText(item.title)).toBeTruthy());
 		fireEvent.click(screen.getByTestId("my-work-done-action-7-tracker-" + key));
+		fireEvent.click(screen.getByRole("menuitemradio", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(mockListActiveMyWorkCandidates).toHaveBeenCalledTimes(2),

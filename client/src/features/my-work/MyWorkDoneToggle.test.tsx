@@ -3,6 +3,17 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MyWorkDoneToggle, TOGGLE_SLOT } from "./MyWorkDoneToggle";
 import type { MyWorkDoneActionController } from "./useMyWorkDoneAction";
+import type { MyWorkInProgressController } from "./useMyWorkInProgress";
+
+const inProgress: MyWorkInProgressController = {
+	load: () => {},
+	statuses: null,
+	statusId: null,
+	inFlight: false,
+	message: null,
+	clearMessage: () => {},
+	choose: async () => {},
+};
 
 afterEach(() => cleanup());
 
@@ -23,9 +34,15 @@ function controller(
 }
 
 describe("MyWorkDoneToggle", () => {
-	it("is a round Mark done button in the group tone", () => {
-		render(<MyWorkDoneToggle controller={controller()} group="started" />);
-		const button = screen.getByRole("button", { name: "Mark done" });
+	it("is a round status button in the group tone", () => {
+		render(
+			<MyWorkDoneToggle
+				inProgress={inProgress}
+				controller={controller()}
+				group="backlog"
+			/>,
+		);
+		const button = screen.getByRole("button", { name: "Change status" });
 		expect(button.getAttribute("data-testid")).toBe(
 			"my-work-done-action-7-board-AT-17",
 		);
@@ -33,7 +50,7 @@ describe("MyWorkDoneToggle", () => {
 		expect(button.className).toContain("rounded-full");
 		expect(button.className).toContain("motion-safe:active:scale-[0.97]");
 		expect(button.className).toContain("any-pointer-coarse:h-11");
-		expect(button.className).toContain("text-cat-butter-700");
+		expect(button.className).toContain("text-cat-lavender-700");
 		// The hit target is large; the visible circle stays small.
 		expect(button.className).not.toContain("border-2");
 		const circle = button.querySelector("[data-testid='my-work-done-circle']");
@@ -42,33 +59,36 @@ describe("MyWorkDoneToggle", () => {
 		expect(button.parentElement?.className).toBe(TOGGLE_SLOT);
 	});
 
-	it("disables the button with the reason as a title", () => {
+	it("stays enabled when only Done is unavailable", () => {
 		render(
 			<MyWorkDoneToggle
+				inProgress={inProgress}
 				controller={controller({ disabledReason: "Not mapped." })}
 				group="backlog"
 			/>,
 		);
-		const button = screen.getByRole("button", { name: "Mark done" });
-		expect((button as HTMLButtonElement).disabled).toBe(true);
-		expect(button.getAttribute("title")).toBe("Not mapped.");
+		const button = screen.getByRole("button", { name: "Change status" });
+		expect((button as HTMLButtonElement).disabled).toBe(false);
 	});
 
 	it("shows a spinner while in flight", () => {
 		render(
 			<MyWorkDoneToggle
+				inProgress={inProgress}
 				controller={controller({ inFlight: true })}
 				group="started"
 			/>,
 		);
-		const button = screen.getByRole("button", { name: "Mark done" });
+		const button = screen.getByRole("button", { name: "Change status" });
 		expect(button.getAttribute("aria-busy")).toBe("true");
+		expect((button as HTMLButtonElement).disabled).toBe(true);
 		expect(button.querySelector(".animate-spin")).toBeTruthy();
 	});
 
 	it("draws the check only while celebrating", () => {
 		const { rerender } = render(
 			<MyWorkDoneToggle
+				inProgress={inProgress}
 				controller={controller({ completed: true, hideButton: true })}
 				group="completed"
 				celebrating
@@ -81,10 +101,11 @@ describe("MyWorkDoneToggle", () => {
 			"motion-reduce:animate-check-fade",
 		);
 		const mark = check.parentElement?.parentElement;
-		expect(mark?.className).toContain("bg-cat-mint-200");
+		expect(mark?.className).toContain("bg-primary-600");
 		expect(mark?.className).toContain("h-5 w-5");
 		rerender(
 			<MyWorkDoneToggle
+				inProgress={inProgress}
 				controller={controller({ completed: true, hideButton: true })}
 				group="completed"
 			/>,
@@ -97,13 +118,14 @@ describe("MyWorkDoneToggle", () => {
 	it("shows a static group mark for items terminal on load", () => {
 		render(
 			<MyWorkDoneToggle
+				inProgress={inProgress}
 				controller={controller({ hideButton: true })}
 				group="canceled"
 			/>,
 		);
 		expect(screen.queryByRole("button")).toBeNull();
 		const mark = screen.getByTestId("my-work-status-static");
-		expect(mark.parentElement?.className).toBe(TOGGLE_SLOT);
+		expect(mark.className).toBe(TOGGLE_SLOT);
 		expect(screen.queryByTestId("my-work-done-check")).toBeNull();
 	});
 });
