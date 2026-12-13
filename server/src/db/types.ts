@@ -17,10 +17,6 @@ import type {
 import type { CollabTables } from "./types-collab.js";
 import type { GithubTables } from "./types-github.js";
 import type {
-	TrackerEvents,
-	TrackerItemAssignees,
-	TrackerItemLabels,
-	TrackerItems,
 	TrackerPhases,
 	TrackerProjects,
 	TrackerVocabularies,
@@ -283,10 +279,6 @@ export interface DB extends CollabTables, GithubTables {
 	notifications: Notifications;
 	sessions: Sessions;
 	settings: Settings;
-	tracker_events: TrackerEvents;
-	tracker_item_assignees: TrackerItemAssignees;
-	tracker_item_labels: TrackerItemLabels;
-	tracker_items: TrackerItems;
 	tracker_phases: TrackerPhases;
 	tracker_projects: TrackerProjects;
 	tracker_vocabularies: TrackerVocabularies;

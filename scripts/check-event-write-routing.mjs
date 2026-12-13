@@ -11,7 +11,7 @@ const ALLOWLIST = new Set([
 	"server/src/lib/helpers.ts",
 	"server/src/db/seed.ts",
 ]);
-const TABLE = "(?:card_events|tracker_events)";
+const TABLE = "card_events";
 const FORBIDDEN = [
 	// Kysely: .insertInto("card_events"), with optional generic / whitespace.
 	new RegExp(
