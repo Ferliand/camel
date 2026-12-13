@@ -84,6 +84,7 @@ jobs:
         run: npm ci
 
       # WebKit too, for the #287 board drag e2e (closest to Safari).
+      # WebKit too: the template picker e2e (#285) also runs in Safari's engine.
       - name: Install Chromium and WebKit
         run: npx playwright install --with-deps chromium webkit
 
