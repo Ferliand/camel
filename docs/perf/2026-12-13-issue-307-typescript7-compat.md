@@ -140,6 +140,32 @@ Limits:
 - aggregate peaks are sampled lower bounds
 - Vite bundling was not measured
 
+## Compiler versions per tool
+
+This section checks the branch against Microsoft's TypeScript 7 migration guidance. Tools that only type-check or emit run on 7.0.2. The one tool that calls the compiler's JavaScript API runs on 6.0, as the guidance recommends.
+
+| Tool | Compiler | Notes |
+|---|---|---|
+| `tsc`, `tsc -b`, server emit (`npm run typecheck`, `npm run build`) | 7.0.2 | `node_modules/.bin/tsc` links to `../typescript/bin/tsc`. `tsc -v` prints 7.0.2 at the root, in `client` and in `server`. |
+| Vite, esbuild, tsx, Vitest | none | They strip types without calling `tsc`, so the compiler change does not affect them. |
+| Inline-400 guard (`scripts/check-inline-400.mjs`) | 6.0.3 | Uses the AST API through the exact alias `"typescript-6": "npm:typescript@6.0.3"`. |
+| kysely-codegen through cosmiconfig | 7.0.2, unused | cosmiconfig calls `require("typescript")` only to load a `.ts` config file. The repo has none, and no script runs kysely-codegen. A future `.ts` codegen config would fail because 7.0.2 has no `transpileModule`. Use a JSON or JS config instead. |
+| `node_modules/.bin/tsserver` | 6.0.3 | TypeScript 7 ships no `tsserver` bin, so npm links the alias's bin. For TypeScript 7 behavior, editors use the TypeScript 7 language server extension (`TypeScriptTeam.native-preview` in VS Code). |
+| `camel-lottie/` | ~5.7 | This standalone project sits outside the npm workspaces and is unchanged. It still uses `baseUrl`, which TypeScript 7 rejects, so moving it needs separate work. |
+
+The guard uses 6.0 because TypeScript 7.0 has no JavaScript compiler API. The guidance keeps API consumers on 6.0 until the TypeScript 7 API ships. That API has a different shape, so moving the guard will need a code change. Before the switch, every tracked `.ts`, `.tsx`, `.mts` and `.cts` file (1374 files) was scanned with 5.9.3 and then with 6.0.3. Both runs reported the same single finding, the allowlisted `server/src/validators/http.ts:52`. `node --test scripts/check-inline-400.test.mjs scripts/check-inline-400.wiring.test.mjs` passed 21 of 21.
+
+Do not use Microsoft's compatibility package `@typescript/typescript6` here. In a probe, `@typescript/typescript6@6.0.2` installed beside `typescript@7.0.2` pulled in `@typescript/old` (`npm:typescript@^6`). npm then linked `node_modules/.bin/tsc` to 6.0.3, so every `tsc` script would have run the old compiler. The plain alias `typescript-6` left `.bin/tsc` on 7.0.2 with either key order in `package.json`.
+
+### Skipped 6.0-first step
+
+The guidance suggests adopting 6.0 first and checking declaration output under `stableTypeOrdering`. This branch went straight from 5.9.3 to 7.0.2. The direct comparison covers the risk that step guards against:
+- Diagnostics matched across the probes, apart from the intended TS2591.
+- Server emit matched across all 345 files, including declarations, on macOS and in the Linux production builder.
+- Client output was byte-identical.
+
+The repo publishes no library declarations, so declaration ordering affects no consumers.
+
 ## Rollback
 
 The rollback was rehearsed in a disposable worktree created from this branch at ea3b1ace. Revert the compiler switch first, then the client config split:
@@ -160,6 +186,6 @@ Rehearsal results:
 - `tsc -v` printed 5.9.3 at the root, in `client` and in `server`.
 - `make typecheck`, `make build` and `make check` exited 0, and `npm run test:guards` passed 79 of 79.
 
-Commit 68265689, which adds the guard alias, stays. It works on 5.9.3 and keeps the inline-400 guard independent of the workspace compiler. The perf records stay as history. The AGENTS.md worker-limit line from ea3b1ace applies only to TypeScript 7, so remove it if the rollback ships.
+The guard alias stays. It was added as `typescript-5` in 68265689 and moved to `typescript-6` (6.0.3) after this rehearsal (see [Compiler versions per tool](#compiler-versions-per-tool)). Either version keeps the inline-400 guard independent of the workspace compiler, so a rollback today leaves `package.json` and `package-lock.json` differing from main only by the `typescript-6` alias. The perf records stay as history. The AGENTS.md worker-limit line from ea3b1ace applies only to TypeScript 7, so remove it if the rollback ships.
 
 Two caches need regenerating after a rollback. Delete the compiler's `*.tsbuildinfo` files, as above. Editors that use the workspace TypeScript should also be restarted.
