@@ -145,6 +145,27 @@ describe("CardLabelsChip", () => {
 		expect(parent.onPointerDown).not.toHaveBeenCalled();
 	});
 
+	it("closes on a second press of the chip and reopens on a third (#286)", async () => {
+		const { onChange } = renderChip();
+		const chip = screen.getByRole("button", { name: "Labels: none" });
+		const press = () => {
+			fireEvent.mouseDown(chip);
+			fireEvent.click(chip);
+		};
+		press();
+		expect(screen.getByRole("dialog", { name: "Labels" })).toBeTruthy();
+		expect(chip.getAttribute("aria-expanded")).toBe("true");
+		await flushFrames();
+		press();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(chip.getAttribute("aria-expanded")).toBe("false");
+		await flushFrames();
+		expect(document.activeElement).toBe(chip);
+		expect(onChange).not.toHaveBeenCalled();
+		press();
+		expect(screen.getByRole("dialog", { name: "Labels" })).toBeTruthy();
+	});
+
 	it("lists labels by position and focuses the search", async () => {
 		renderChip([BUG]);
 		openChip("Labels: Bug");

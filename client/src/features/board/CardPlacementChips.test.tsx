@@ -124,6 +124,34 @@ describe("CardProjectChip", () => {
 		expect(parent.onPointerDown).not.toHaveBeenCalled();
 	});
 
+	it("closes on a second press of the chip and reopens on a third (#286)", async () => {
+		const onChange = vi.fn();
+		render(
+			<CardProjectChip
+				projectId={null}
+				projectName={null}
+				onChange={onChange}
+			/>,
+		);
+		const chip = screen.getByRole("button", { name: "Project: none" });
+		const press = () => {
+			fireEvent.mouseDown(chip);
+			fireEvent.click(chip);
+		};
+		press();
+		expect(screen.getByRole("dialog", { name: "Project" })).toBeTruthy();
+		expect(chip.getAttribute("aria-expanded")).toBe("true");
+		await flushFrames();
+		press();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(chip.getAttribute("aria-expanded")).toBe("false");
+		await flushFrames();
+		expect(document.activeElement).toBe(chip);
+		expect(onChange).not.toHaveBeenCalled();
+		press();
+		expect(screen.getByRole("dialog", { name: "Project" })).toBeTruthy();
+	});
+
 	it("lists No project first, then projects by position", () => {
 		render(
 			<CardProjectChip

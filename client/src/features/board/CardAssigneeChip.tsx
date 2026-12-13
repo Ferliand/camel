@@ -118,7 +118,7 @@ function InteractiveAssigneeChip({ assignees, onChange }: Required<Props>) {
 				aria-busy={queue.busy || undefined}
 				aria-haspopup="dialog"
 				aria-expanded={open}
-				onClick={() => setOpen(true)}
+				onClick={() => (open ? handleClose("done") : setOpen(true))}
 				className="cursor-pointer rounded-full transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 aria-busy:opacity-80"
 			>
 				<ChipFace assignees={assignees} />

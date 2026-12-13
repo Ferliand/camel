@@ -69,8 +69,14 @@ function InteractivePriorityChip({
 		requestAnimationFrame(() => chipRef.current?.focus());
 	};
 
-	const openPicker = () => {
-		if (saving || open) return;
+	// The chip toggles its own popover (#286).
+	const togglePicker = () => {
+		if (open) {
+			setOpen(false);
+			focusChip();
+			return;
+		}
+		if (saving) return;
 		setOpen(true);
 	};
 
@@ -101,7 +107,7 @@ function InteractivePriorityChip({
 				aria-disabled={saving || undefined}
 				aria-haspopup="dialog"
 				aria-expanded={open}
-				onClick={openPicker}
+				onClick={togglePicker}
 				className="max-w-full min-w-0 cursor-pointer rounded-full transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 aria-disabled:cursor-wait aria-disabled:opacity-60"
 			>
 				<ChipFace priority={priority} />
