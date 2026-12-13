@@ -26,7 +26,7 @@ dev-client: ## Start client dev server only
 
 # ---- Build & Test ----------------------------------------------------------
 
-.PHONY: build test test-integration test-llm-integration test-watch start typecheck check
+.PHONY: lint build test test-focused test-gate test-integration test-llm-integration test-watch start typecheck check
 
 build: ## Build server and client
 	@$(NPM) run build
@@ -46,12 +46,18 @@ test-watch: ## Run server tests in watch mode
 start: ## Start the built server (requires `make build` first)
 	@cd server && node dist/index.js
 
-typecheck: ## Type-check both workspaces (tsc --noEmit)
-	@echo "Checking server..."
-	@cd server && npx tsc --noEmit
-	@echo "Checking client..."
-	@cd client && npx tsc --noEmit
-	@echo "✓ All types OK"
+lint: ## Run repository lint
+	@$(NPM) run lint
+
+typecheck: ## Type-check both workspaces
+	@$(NPM) run typecheck
+
+# Preserve literal regex anchors and keep input out of the shell recipe.
+test-focused: export FOCUSED_WORKSPACE := $(value WORKSPACE)
+test-focused: export FOCUSED_FILE := $(value FILE)
+test-focused: export FOCUSED_TEST_NAME := $(value TEST_NAME)
+test-focused: ## Run one test file with WORKSPACE=server|client FILE=src/...test.ts[x] [TEST_NAME=regex]
+	@node scripts/test-focused.mjs
 
 check: ## Lint + architecture guards (+ key collision if DATABASE_URL set)
 	@$(NPM) run lint
@@ -67,7 +73,7 @@ test-gate: ## Full test suite behind a cross-worktree lock (use once, right befo
 # ---- Parallel worktrees ----------------------------------------------------
 # Usage: make wt-new SLUG=fix-123 [BRANCH=fix/123-x] [OWN_DB=1]
 
-.PHONY: wt-new wt-dev wt-stop wt-list wt-rm test-gate
+.PHONY: wt-new wt-dev wt-stop wt-list wt-rm
 
 wt-new: ## Create .worktree/$(SLUG) with own ports, server/.env, deps (OWN_DB=1 for schema work)
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
