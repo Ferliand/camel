@@ -20,6 +20,8 @@ interface Props {
 	onSaveCard?: CardSaveHandler;
 	onAddCard: (payload: BoardCreatePayload) => Promise<void>;
 	onOpenRequested?: () => void;
+	/** Shows only matching cards; WIP and the Done stack count stay honest (#283). */
+	cardFilter?: (card: Card) => boolean;
 	onUpdateColumn: (
 		id: number,
 		patch: {
@@ -81,6 +83,7 @@ function ColumnView({
 	onSaveCard,
 	onAddCard,
 	onOpenRequested,
+	cardFilter,
 	onUpdateColumn,
 	onDeleteColumn,
 }: Props) {
@@ -88,9 +91,13 @@ function ColumnView({
 	const headingId = useId();
 	const [editing, setEditing] = useState(false);
 	const [doneExpanded, setDoneExpanded] = useState(false);
-	const stackable = isDone && column.cards.length >= 2;
+	const shownCards = useMemo(
+		() => (cardFilter ? column.cards.filter(cardFilter) : column.cards),
+		[column.cards, cardFilter],
+	);
+	const stackable = isDone && shownCards.length >= 2;
 	const visibleCards =
-		stackable && !doneExpanded ? column.cards.slice(0, 1) : column.cards;
+		stackable && !doneExpanded ? shownCards.slice(0, 1) : shownCards;
 	const [addCardTriggerSlot, setAddCardTriggerSlot] =
 		useState<HTMLDivElement | null>(null);
 	const columnRef = useRef<HTMLElement>(null);
@@ -210,7 +217,7 @@ function ColumnView({
 						{stackable && (
 							<DoneColumnStack
 								title={column.title}
-								hiddenCount={column.cards.length - 1}
+								hiddenCount={shownCards.length - 1}
 								expanded={doneExpanded}
 								onToggle={() => setDoneExpanded((open) => !open)}
 							/>

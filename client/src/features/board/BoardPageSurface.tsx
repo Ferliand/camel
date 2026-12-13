@@ -4,17 +4,26 @@ import {
 	DragOverlay,
 } from "@dnd-kit/core";
 import { Columns3 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Outlet, useMatch, useNavigate } from "react-router";
 import EmptyState from "../../shared/EmptyState";
 import { TaskMetadataCatalogProvider } from "../../shared/TaskMetadataCatalogProvider";
 import { useShowToast } from "../../shared/ToastContext";
 import { useWorkspace } from "../../shared/WorkspaceContext";
+import { localDateInTimezone } from "../../shared/workspaceDates";
 import type { Card } from "../../types";
 import { AddColumn } from "./AddColumn";
 import type { useBoard } from "./BoardContext";
+import { BoardFilterControls } from "./BoardFilterControls";
 import BoardTimelinePanel from "./BoardTimelinePanel";
 import { BoardToolbar } from "./BoardToolbar";
+import {
+	type BoardCardFilters,
+	cardMatchesBoardFilters,
+	dueThisWeekWindow,
+	EMPTY_BOARD_FILTERS,
+	hasActiveBoardFilters,
+} from "./boardCardFilters";
 import { boardCollisionDetection } from "./boardCollisionDetection";
 import { cardIdFrom, findColumnOfCard } from "./boardPageUtils";
 import { CardBody, type CardSaveHandler } from "./CardView";
@@ -40,7 +49,31 @@ export function BoardPageSurface({
 		(id, patch) => saveCardRef.current(id, patch),
 		[],
 	);
-	const { activeWorkspaceId, boardViewMode, setBoardViewMode } = useWorkspace();
+	const {
+		activeWorkspaceId,
+		activeWorkspace,
+		boardViewMode,
+		setBoardViewMode,
+	} = useWorkspace();
+	// Filter ids belong to one workspace, so another workspace starts unfiltered.
+	const [filterState, setFilterState] = useState({
+		workspaceId: activeWorkspaceId,
+		filters: EMPTY_BOARD_FILTERS,
+	});
+	const filters =
+		filterState.workspaceId === activeWorkspaceId
+			? filterState.filters
+			: EMPTY_BOARD_FILTERS;
+	const setFilters = (next: BoardCardFilters) =>
+		setFilterState({ workspaceId: activeWorkspaceId, filters: next });
+	const timezone = activeWorkspace?.timezone;
+	const today = localDateInTimezone(new Date(), timezone);
+	const cardFilter = useMemo(() => {
+		if (!hasActiveBoardFilters(filters)) return undefined;
+		const week =
+			today === null ? null : dueThisWeekWindow(new Date(), timezone);
+		return (card: Card) => cardMatchesBoardFilters(card, filters, week);
+	}, [filters, timezone, today]);
 	const hasBoardColumns =
 		boardViewMode === "board" && !loadError && Boolean(columns?.length);
 	const showToast = useShowToast();
@@ -94,63 +127,70 @@ export function BoardPageSurface({
 	} = useBoardPageActions({ activeWorkspaceId, board, showToast });
 	return (
 		<div className="flex h-full flex-col">
-			{columns !== null && (
-				<BoardToolbar
-					columns={columns}
-					boardViewMode={boardViewMode}
-					setBoardViewMode={setBoardViewMode}
-					onNewTask={
-						activeWorkspaceId !== null && !cardDetailOpen && !loadError
-							? onNewTask
-							: undefined
-					}
-				/>
-			)}
-
-			<div
-				className={`relative flex-1 overflow-x-auto p-6 ${hasBoardColumns ? "min-h-0 overflow-y-hidden scrollbar-none" : ""}`}
+			<TaskMetadataCatalogProvider
+				workspaceId={boardViewMode === "board" ? activeWorkspaceId : null}
 			>
-				{loadError && (
-					<div className="mx-auto max-w-md rounded-md border border-error-500 bg-error-100 px-4 py-3 text-sm text-error-900">
-						Couldn't load the board. Check that the server is running, then
-						refresh.
-					</div>
+				{columns !== null && (
+					<BoardToolbar
+						columns={columns}
+						boardViewMode={boardViewMode}
+						setBoardViewMode={setBoardViewMode}
+						onNewTask={
+							activeWorkspaceId !== null && !cardDetailOpen && !loadError
+								? onNewTask
+								: undefined
+						}
+						filters={
+							columns.length > 0 && (
+								<BoardFilterControls filters={filters} onChange={setFilters} />
+							)
+						}
+					/>
 				)}
-				{!loadError && columns === null && (
-					<p className="text-sm text-neutral-500">Loading board...</p>
-				)}
-				{!loadError && columns && boardViewMode === "board" && (
-					<DndContext
-						sensors={sensors}
-						collisionDetection={collisionDetection}
-						onDragStart={onDragStart}
-						onDragOver={onDragOver}
-						onDragEnd={onDragEnd}
-						onDragCancel={() => {
-							setActiveCard(null);
-							revert();
-						}}
-					>
-						{columns.length === 0 ? (
-							<div className="flex h-full items-center justify-center">
-								{startBlank ? (
-									<EmptyState
-										icon={Columns3}
-										title="Start your board"
-										description="Use columns for stages like To do, In progress, and Done. Add a column to get started."
-										action={<AddColumn onAddColumn={onAddColumn} />}
-									/>
-								) : (
-									<TemplatePicker
-										templates={WORKSPACE_TEMPLATES}
-										state={pickerState}
-										onApply={onApplyTemplate}
-										onStartBlank={onStartBlank}
-									/>
-								)}
-							</div>
-						) : (
-							<TaskMetadataCatalogProvider workspaceId={activeWorkspaceId}>
+
+				<div
+					className={`relative flex-1 overflow-x-auto p-6 ${hasBoardColumns ? "min-h-0 overflow-y-hidden scrollbar-none" : ""}`}
+				>
+					{loadError && (
+						<div className="mx-auto max-w-md rounded-md border border-error-500 bg-error-100 px-4 py-3 text-sm text-error-900">
+							Couldn't load the board. Check that the server is running, then
+							refresh.
+						</div>
+					)}
+					{!loadError && columns === null && (
+						<p className="text-sm text-neutral-500">Loading board...</p>
+					)}
+					{!loadError && columns && boardViewMode === "board" && (
+						<DndContext
+							sensors={sensors}
+							collisionDetection={collisionDetection}
+							onDragStart={onDragStart}
+							onDragOver={onDragOver}
+							onDragEnd={onDragEnd}
+							onDragCancel={() => {
+								setActiveCard(null);
+								revert();
+							}}
+						>
+							{columns.length === 0 ? (
+								<div className="flex h-full items-center justify-center">
+									{startBlank ? (
+										<EmptyState
+											icon={Columns3}
+											title="Start your board"
+											description="Use columns for stages like To do, In progress, and Done. Add a column to get started."
+											action={<AddColumn onAddColumn={onAddColumn} />}
+										/>
+									) : (
+										<TemplatePicker
+											templates={WORKSPACE_TEMPLATES}
+											state={pickerState}
+											onApply={onApplyTemplate}
+											onStartBlank={onStartBlank}
+										/>
+									)}
+								</div>
+							) : (
 								<div className="flex h-full items-start gap-5 pb-2">
 									{columns.map((column, i) => (
 										<div
@@ -163,6 +203,7 @@ export function BoardPageSurface({
 												onOpenCard={onOpenCard}
 												onSaveCard={onSaveCard}
 												onAddCard={onAddCard}
+												cardFilter={cardFilter}
 												onOpenRequested={
 													createTarget?.workspaceId === activeWorkspaceId &&
 													createTarget?.columnId === column.id
@@ -176,35 +217,35 @@ export function BoardPageSurface({
 									))}
 									<AddColumn onAddColumn={onAddColumn} />
 								</div>
-							</TaskMetadataCatalogProvider>
-						)}
-						<DragOverlay>
-							{activeCard && (
-								<div className="rotate-2 cursor-grabbing rounded-lg border border-neutral-200 bg-white py-2.5 pr-3 pl-3.5 shadow-md ring-1 ring-primary-600/10">
-									<CardBody card={activeCard} />
-								</div>
 							)}
-						</DragOverlay>
-						<TrashZone visible={activeCard !== null} />
-					</DndContext>
-				)}
-				{!loadError && columns !== null && boardViewMode === "list" && (
-					<ListView
-						columns={columns}
-						onOpenCard={onOpenCard}
-						onColumnChange={(card, toColumnId) =>
-							void changeColumn(card, toColumnId)
-						}
-					/>
-				)}
-				{!loadError && columns !== null && boardViewMode === "timeline" && (
-					<BoardTimelinePanel
-						columns={columns}
-						onOpenCard={onOpenCard}
-						saveCard={onSaveCard}
-					/>
-				)}
-			</div>
+							<DragOverlay>
+								{activeCard && (
+									<div className="rotate-2 cursor-grabbing rounded-lg border border-neutral-200 bg-white py-2.5 pr-3 pl-3.5 shadow-md ring-1 ring-primary-600/10">
+										<CardBody card={activeCard} />
+									</div>
+								)}
+							</DragOverlay>
+							<TrashZone visible={activeCard !== null} />
+						</DndContext>
+					)}
+					{!loadError && columns !== null && boardViewMode === "list" && (
+						<ListView
+							columns={columns}
+							onOpenCard={onOpenCard}
+							onColumnChange={(card, toColumnId) =>
+								void changeColumn(card, toColumnId)
+							}
+						/>
+					)}
+					{!loadError && columns !== null && boardViewMode === "timeline" && (
+						<BoardTimelinePanel
+							columns={columns}
+							onOpenCard={onOpenCard}
+							saveCard={onSaveCard}
+						/>
+					)}
+				</div>
+			</TaskMetadataCatalogProvider>
 
 			{/* Context panel route (/board/card/:id) renders here. */}
 			<Outlet />

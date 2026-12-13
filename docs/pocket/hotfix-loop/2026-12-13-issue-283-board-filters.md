@@ -21,8 +21,10 @@
 | # | Scope | Completes | Advances | Status | Commit |
 |---|-------|-----------|----------|--------|--------|
 | C1 | Card filter model + shared workspace date helpers | — | AC1, AC2 | DONE | d4c831f |
-| C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | see log |
-| C3 | Board filter UI: menu, chips, clear, filtered columns, empty states | AC1, AC2, AC3, AC4 | — | TODO | — |
+| C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | 6537261 |
+| C3 | Board filter UI (SPLIT into C3a + C3b, see log) | — | — | SPLIT | — |
+| C3a | Toolbar filter controls + filtered columns (WIP and drag on full data) | AC1, AC2, AC4 | — | DONE | see log |
+| C3b | Active filter badges with ×, Clear all, column and board empty states | AC3 | — | TODO | — |
 | C4 | Playwright e2e for board filters (CI ui-screenshots job) | — | AC1, AC3 | TODO | — |
 
 ## Log
@@ -31,5 +33,8 @@
 - 2026-12-13 C1 DONE (commit "feat(board): add card filter model (refs #283)"). Verify: test red first (module missing, vitest exit 1), then `npm run test --workspace=client -- src/features/board/boardCardFilters.test.ts src/features/my-work` → Test Files 33 passed, Tests 305 passed; client typecheck clean; biome clean; check:feature-modules passed.
 - 2026-12-13 C2 plan reviewed (APPROVED round 1; W1 adopted: serializer contract test in server/src/lib/helpers.test.ts; W2 adopted: compact select keeps workspaces.ts at 300 lines): (1) tests first: serializer passes/omits timezone, new RUN_INTEGRATION test GET /api/workspaces → "UTC" without settings row, "Asia/Jakarta" with one (workspace id 93); (2) GET list leftJoins workspace_settings, coalesce UTC; serializer passes timezone when defined; (3) client Workspace.timezone optional; (4) verify; (5) one commit. Note from review: nothing in the app writes workspace_settings yet, so the window is UTC in practice until a setter ships.
 - 2026-12-13 C2 DONE (commit "feat(workspaces): include timezone in workspace list (refs #283)"). Verify: red first (helpers 1 failed; integration "expected undefined to be 'UTC'"), then `npx vitest run src/lib/helpers.test.ts src/workspaces.test.ts` → 16 passed; `RUN_INTEGRATION=1 npx vitest run src/modules/workspaces/workspaces.list.integration.test.ts` → 2 passed; typecheck clean; biome clean; check:inline-400 and check:feature-modules passed.
+- 2026-12-13 C3 SPLIT into C3a (controls + filtering) and C3b (active filter row + empty states) to keep each commit small.
+- 2026-12-13 C3a plan reviewed (APPROVED round 1, warnings adopted): (1) tests first: ColumnView with cardFilter shows only matching cards, sortable ids, WIP badge/sr text on full count, Done stack counts shown cards; BoardFilterControls renders label/assignee/project selects from catalogs + Due this week toggle (aria-pressed); BoardPageSurface.filters test: picking a label hides others while toolbar WIP warning stays, switching workspace resets filters; (2) ColumnView `cardFilter` prop, Done stack uses shown cards; (3) BoardFilterControls with classes from shared/atomClasses (no my-work import); (4) BoardPageSurface: filters keyed to workspace id, cardFilter memo keyed on filters/timezone/today, TaskMetadataCatalogProvider lifted to wrap toolbar + body only in board mode with Outlet outside; filter slot only when the board has columns; (5) verify; (6) one commit.
+- 2026-12-13 C3a DONE (commit "feat(board): filter board cards by label, assignee, project, due week (refs #283)"). Verify: red first (4 failed: ColumnView filter tests, no "Filter cards" group, BoardFilterControls missing), then focused 3 files → 24 passed. Full client suite surfaced 3 failures in src/pages/BoardPage.test.tsx: its pickFieldValue helper counted every role=option on the page, which now includes the filter selects; scoped the helper to the composer listboxes. Then `vitest run src/pages/BoardPage.test.tsx src/features/board` → 62 files, 593 passed (rest of full suite: 234 files passed before the fix); typecheck clean; biome clean; check:feature-modules and check:inline-400 passed.
 
 ## Amendments

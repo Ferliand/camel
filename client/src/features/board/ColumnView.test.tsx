@@ -589,3 +589,60 @@ describe("ColumnSettings saved color and clear", () => {
 		);
 	});
 });
+
+describe("Filtered column (#283)", () => {
+	function renderFiltered(column: Column, cardFilter: (card: Card) => boolean) {
+		render(
+			<TaskMetadataCatalogProvider workspaceId={7}>
+				<ColumnView
+					column={column}
+					cardFilter={cardFilter}
+					onOpenCard={vi.fn()}
+					onAddCard={vi.fn().mockResolvedValue(undefined)}
+					onUpdateColumn={vi.fn().mockResolvedValue(undefined)}
+					onDeleteColumn={vi.fn().mockResolvedValue(undefined)}
+				/>
+			</TaskMetadataCatalogProvider>,
+		);
+		return screen
+			.getByRole("heading", { name: column.title })
+			.closest("section")!;
+	}
+
+	it("shows only matching cards in order and keeps the full WIP count", () => {
+		const section = renderFiltered(
+			makeColumn({
+				wipLimit: 3,
+				cards: [makeCard(1), makeCard(2), makeCard(3)],
+			}),
+			(card) => card.id !== 2,
+		);
+
+		expect(within(section).getByText("Task 1")).toBeTruthy();
+		expect(within(section).queryByText("Task 2")).toBeNull();
+		expect(within(section).getByText("Task 3")).toBeTruthy();
+		expect(recordSortableItems.mock.calls.at(-1)?.[0]).toEqual([
+			"card-1",
+			"card-3",
+		]);
+		expect(within(section).getByText("WIP limit reached:")).toBeTruthy();
+		expect(section.textContent).toContain("3 / 3");
+	});
+
+	it("stacks a Done column by its matching cards only", () => {
+		const section = renderFiltered(
+			makeColumn({
+				title: "Done",
+				isDone: true,
+				cards: [makeCard(1), makeCard(2), makeCard(3)],
+			}),
+			(card) => card.id !== 1,
+		);
+
+		expect(within(section).queryByText("Task 1")).toBeNull();
+		expect(within(section).getByText("Task 2")).toBeTruthy();
+		expect(
+			within(section).getByRole("button", { name: "Show 1 more in Done" }),
+		).toBeTruthy();
+	});
+});
