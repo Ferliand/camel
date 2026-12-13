@@ -1,94 +1,39 @@
 # AGENTS.md
 
-This file provides guidance to agents when working with code in this repository.
+## Code and data
 
-## Non-Obvious Patterns
+- Server imports use `.js` extensions under NodeNext. Client imports use bundler resolution, and unused locals/imports fail typecheck.
+- Use fractional card positions. Rebalance at `MIN_SPACING = 1e-9`. Card writes use `version` for optimistic locking and return HTTP 409 on stale versions. Every mutation must call `recordActivity()` to write `card_events`. Only `recordActivity`/`recordTrackerActivity` may insert into `card_events`/`tracker_events` (`check:event-write-routing`).
+- Validate route input with zod via `server/src/validators/http.ts` (`parseWith`, `sendValidationError`). 400 bodies are `{ error, fieldErrors? }`. Inline `res.status(400)` fails `check:inline-400`.
+- No per-user workspace limit (removed in `2e5371af`). Do not reintroduce one without a product decision.
+- Follow the [feature-module ADR](docs/pocket/adr/2026-09-16-feature-module-convention.md) and [module map](scripts/feature-modules/map.mjs). Put product code in `client/src/features/<name>/` or `server/src/modules/<name>/`. Import cross-module APIs through `index.ts` and respect the direction and kernel allowlist in the ADR. New TypeScript files are capped at 300 lines. Extract code on non-trivial edits to oversized files. Tests and generated files are exempt. Keep the work-item merge adapter in the kernel.
+- All work items live in `cards` (PR #204); tracker items use `column_id NULL`. `tracker_items` is closed to new rows by `server/src/db/work-item-merge-guard.sql` until the contract phase drops it. Never write new code against `tracker_items`. The [dual-table ADR](docs/pocket/adr/2026-09-board-tracker-dual-table.md) is historical context only. Route tracker and unified edits through `client/src/shared/workItemMutations.ts`. `BoardContext.tsx` may use direct APIs for board-native edits. Board field edits use `PATCH /cards` and reverse status edits use `PATCH /work-items`. Verify mutation routing with `make check` and run `npm run check:key-collisions --workspace=server` against a local database. See [debt checks](deploy/DEBT-CHECKS.md).
+- Load the [creative brief](docs/pocket/rule/creative-brief.md) before making UI decisions.
+- Use the `db-migration` skill for schema changes. `make db-migrate` applies the base, work-item, agent, and chat schemas in one transaction through the [migration entry point](server/src/db/migrate.ts).
 
-**Module system**: Server uses `NodeNext` (ESM) — MUST use `.js` extensions in imports even for `.ts` files. Client uses bundler resolution (no extensions).
+## Investigation
 
-**Fractional positioning**: `MIN_SPACING = 1e-9` triggers rebalance. Don't use integer positions.
+- Verify Graphify paths and historical guidance against this checkout. Ask before regenerating the graph.
+- For API failures, capture method, path, and status. Trace the client request through `server/src/index.ts` and `server/src/routes.ts`. Reproduce middleware and mount-order failures through the composed router.
+- Match the live deployment to the reported hostname. The `camel-server` skill covers `camel.web.id` and `api.camel.web.id`.
+- Redis Pub/Sub backs SSE. If Redis is unreachable, real-time events fall back to in-process fan-out.
 
-**Database migrations**: `make db-migrate` runs the migration entry point in [`server/src/db/migrate.ts`](server/src/db/migrate.ts), which applies the base, work-item, agent, and chat schemas in one transaction.
+## Worktrees and verification
 
-**Running tests**: Check `node --version` first and select the major version in [`.nvmrc`](.nvmrc), which CI also uses. Run the full default suite (`npm run test`) only once, at the closing gate before a PR, via `make test-gate` (see Parallel Development). For a single file, run `npm run test --workspace=<server|client> -- <workspace-relative-path>` from the root. The root script cannot forward file filters to the correct workspace. Use the npm scripts instead of invoking Vitest directly. See [`test-runner`](.agents/skills/test-runner/SKILL.md) for integration flags, environment checks, and examples.
-
-**Client typecheck**: `noUnusedLocals` and `noUnusedParameters` enabled — unused imports WILL fail typecheck.
-
-**Biome overrides**: Test files can use `noExplicitAny` and empty blocks. React hooks rules (`useExhaustiveDependencies`, `useHookAtTopLevel`) enforced ONLY in `client/src/`.
-
-**Real-time degradation**: Redis Pub/Sub → SSE. Gracefully degrades to in-process fan-out if Redis unreachable (not an error state).
-
-**Optimistic locking**: Cards have `version` field. Stale writes return HTTP 409 (not 500).
-
-**Activity logging**: Every mutation MUST call `recordActivity()` to write `card_events` (not automatic).
-
-**UI design authority**: `docs/pocket/rule/creative-brief.md` is the source of truth for colors (OKLCH), typography (Work Sans), spacing. Load before making UI decisions.
-
-**Subproject isolation**: `camel-lottie/` excluded from monorepo lint, has own `package.json`. Don't apply root lint rules there.
-
-**Work items single table**: All work items live in `cards`; a Tracker item is a row with `column_id NULL`, and `uq_cards_workspace_key` enforces one key per workspace. The legacy tracker tables are dropped by a guarded block in `server/src/db/schema.sql`. Read [`docs/pocket/adr/2026-12-work-items-single-table.md`](docs/pocket/adr/2026-12-work-items-single-table.md) before changing `work-item-response.ts`, `workItemMutations.ts`, or board/tracker routes; the dual-table ADR is history only. Tracker/unified work item edits MUST route through [`client/src/shared/workItemMutations.ts`](client/src/shared/workItemMutations.ts) — never call `api.updateWorkItem`, `api.updateTrackerItem` or `api.updateCard` directly (exception: `BoardContext.tsx` for board-native edits). `/cards` and `/work-items` are still separate endpoints, chosen by `item.source` (derived from `column_id`). Verify with `make check` (includes `check:mutation-routing`).
-
-**Feature-module convention (issue #129)**: New product code belongs in `client/src/features/<name>/` and `server/src/modules/<name>/`; kernel shared code in `client/src/shared/` and server platform dirs — not new files in type-folders or legacy trees (`server/src/agent/`, etc.). Read [`docs/pocket/adr/2026-09-16-feature-module-convention.md`](docs/pocket/adr/2026-09-16-feature-module-convention.md). Canonical feature names and shrinking kernel-in-waiting paths: [`scripts/feature-modules/map.mjs`](scripts/feature-modules/map.mjs). CI guard: [`scripts/check-feature-modules.mjs`](scripts/check-feature-modules.mjs). Rules: new `.ts`/`.tsx` ≤300 lines; **300-on-touch** on non-trivial edits to files already >300 (extract in same PR; tests and `*.generated.ts(x)` / `/generated/` excluded); public API via each module’s `index.ts` only from outside; one-way imports (modules → kernel-in-waiting allowlist OK, not deep imports into leftover type-folder feature files). Unmapped features fail against the working-tree map. Missing `origin/main` merge-base fails loud — CI needs full fetch. Hotfix order after the convention PR: kernel extract → tracker `git mv` → later splits (#115/#121/BoardContext on next touch) into modules/features. Work-items merge adapter stays kernel (not a product feature). Do not big-bang move everything in the convention PR.
-
-## Bug Investigation
-
-- Use the current checkout to verify paths and behavior from Graphify, historical plans, and skills. If a graph points to a moved file, find its current location with `rg`. Keep graph regeneration subject to the user's consent.
-- For API failures, capture the request method, path, and status. Trace the client call through [`server/src/index.ts`](server/src/index.ts) and [`server/src/routes.ts`](server/src/routes.ts) before drawing conclusions from a handler in isolation. Reproduce middleware or mount-order failures through the composed router.
-- Match live investigations to the reported hostname. The `camel-server` runbook covers `camel.web.id` and `api.camel.web.id`. Verify the deployment target before applying its commands to a different host.
-
-## Parallel Development (worktrees)
-
-Several agents may work on this repo at once. Follow these rules so they do not collide on ports, data, CPU, or git state.
-
-- **One task = one worktree = one branch = one agent.** Do feature work in `.worktree/<slug>`, created with `make wt-new SLUG=<slug> [BRANCH=<type>/<issue>-<name>]`. Never edit the main checkout while worktrees are active; it stays on slot 0 (API 3001, client 5173) for the maintainer. `wt-new` branches from a fresh `origin/main`, copies `server/.env`, assigns a free port slot N (API `3001+10N`, client `5173+10N`), rewrites `PORT`/`CLIENT_URL`/`APP_BASE_URL`/`CORS_ORIGIN`, and runs `npm install`. Worktrees made by other tools (T3, Codex) outside `.worktree/` follow the same rules but must set their own ports.
-- **Start the dev stack at the beginning of UI work** so the maintainer can review it in the browser: `make wt-dev SLUG=<slug>` (background; logs in `.worktree/<slug>/.wt/`), then report the client URL. `make wt-list` shows every worktree's ports and status; `make wt-stop SLUG=<slug>` stops it. Do not start dev servers from hooks, and do not run plain `npm run dev` in a worktree (it would claim 3001/5173). Vite uses `strictPort`, so a port clash fails loudly instead of silently proxying to another worktree's API.
-- **Database is shared by default** (`camel_kanban`, same Redis). Treat it as shared state: no `make db-migrate`, `db-reset`, destructive seeds, or schema changes against it from a worktree. A branch that changes schema MUST use `make wt-new SLUG=<slug> OWN_DB=1` (creates, migrates, and seeds `camel_kanban_<slug>` via `docker exec camel-kanban-db` as user `camel`; slugs are capped at 40 chars; it refuses if that database already exists). Make flags take `1` only: `OWN_DB=0` / `DROP_DB=0` are no-ops. Browser cookies are per host, not per port, so review an own-DB worktree in a separate browser profile or private window; Redis Pub/Sub is still shared, so stray SSE events across worktrees are expected noise.
-- **Tests: focused per change, full suite once.** While iterating, run only the affected files, workspace-scoped (`npm run test --workspace=<server|client> -- <workspace-relative-path>`), plus `npm run typecheck` / `npm run lint` when relevant. Run the full suite only at the closing gate before opening a PR, via `make test-gate`: it holds a cross-worktree lock and exits 75 if another worktree is already running it — wait, do not bypass it with `npm run test`. Integration tests (`make test-integration`) only against an own-DB worktree. The husky pre-push hook runs lint + typecheck + build, so avoid pushing from several worktrees at the same moment.
-- **Git hygiene.** Never use bare `git stash` / `git stash pop` (the stash stack is shared across worktrees; use a WIP commit). Never `git worktree remove --force`, `git reset --hard`, or delete another agent's branch. Do not touch files outside your worktree.
-- **Cleanup after merge.** `make wt-rm SLUG=<slug>` stops the servers, removes the worktree (refuses if it has uncommitted changes), and prunes; the branch is kept. Add `DROP_DB=1` to drop its own database.
+- Use one task, branch, and agent per worktree. For feature work, use `make wt-new SLUG=<slug> [BRANCH=<branch>]` from the main checkout. Keep the main checkout untouched while worktrees are active. Each worktree needs its own ports. Main uses API 3001 and client 5173.
+- For UI work, start `make wt-dev SLUG=<slug>` at the beginning and report the client URL. Use `make wt-list` and `make wt-stop SLUG=<slug>` to manage the stack. Avoid plain `npm run dev` inside worktrees and keep dev servers out of hooks.
+- Worktrees share PostgreSQL and Redis by default. Run migrations, resets, destructive seeds, and integration tests only against an isolated worktree database. Use `make wt-new SLUG=<slug> OWN_DB=1` for schema changes. An own-DB browser session needs a separate profile or private window because cookies are shared across ports. Redis events may still cross worktrees.
+- Check `node --version` against `.nvmrc`. Run focused tests from the root with `npm run test --workspace=<server|client> -- <workspace-relative-path>`. Never run `npx vitest` directly or a root `npm run test -- <path>` (it does not filter). Never use `-t "multi word"`: npm drops the quotes and vitest can skip everything at exit 0; use a regex dot (`-t no.preference`). See the [test runner guide](.agents/skills/test-runner/SKILL.md) for flags. Run the full suite once before opening a PR with `make test-gate`. If the gate exits 75, wait for the other worktree and retry through the gate.
+- Use `make check` for lint, mutation routing, and feature-module guards. It checks key collisions when `DATABASE_URL` is set. Use `npm run typecheck` as needed. The feature-module guard needs an `origin/main` merge base.
+- Never use shared `git stash`/`git stash pop`, `git reset --hard`, or forced worktree removal. Work only in your worktree and preserve other agents' branches. After merge, use `make wt-rm SLUG=<slug>`. Add `DROP_DB=1` only to drop that worktree's own database.
 
 <!-- pocket-init:start -->
 ## Project Guide (generated by pocket-init)
 
-### Stack
-
-- **Monorepo**: npm workspaces (`client/`, `server/`)
-- **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4
-- **Backend**: Express 5 + TypeScript (NodeNext ESM)
-- **Database**: PostgreSQL 16 (Docker)
-- **Real-time**: Redis 7 (Docker) — presence + Pub/Sub → SSE
-- **Lint**: Biome 2.5
-- **Tests**: Vitest (server + client)
-
-### Commands
-
-- Build: `npm run build`
-- Test: focused `npm run test --workspace=<server|client> -- <path>`; full suite `make test-gate` (pre-PR only)
-- Lint: `npm run lint`
-- Typecheck: `npm run typecheck`
-- Check: `make check` (lint + mutation/event-write routing + feature-module + inline-400 guards)
-- Dev: `make dev` (main checkout only); worktrees: `make wt-new SLUG=x` → `make wt-dev SLUG=x` (see Parallel Development)
-- Full-suite gate before PR: `make test-gate`
-- DB Migrate: `make db-migrate`
-- DB Seed: `make db-seed`
-
-### Layout
-
-- `client/` — React frontend (Vite, Tailwind CSS v4, dnd-kit)
-- `server/` — Express 5 backend (Kysely, Redis, Anthropic SDK)
-- `camel-lottie/` — Standalone Lottie subproject (excluded from root lint)
-- `deploy/` — Deployment configs
-- `docs/` — Pocket/Superpowers docs tracked here; legacy docs remote archived read-only (per maintainer). Other docs are ignored/local and not backed up by Git; preserve needed local docs in access-controlled backup storage.
-
-### Conventions
-
-- **Biome** for lint + format (not ESLint/Prettier)
-- **Husky** git hooks: commit runs `biome check --write --staged` on fully staged files only (rejects partial staging; BSD-safe `xargs`); push rejects a ref whose local SHA is not the checked-out HEAD, then runs `npm run lint`, `npm run typecheck`, and `npm run build` on the working tree, without Vitest or architecture guards. Tests and guards stay in CI. CI does not run `npm run build`.
-- **Conventional commits**: feat/fix/refactor/test scopes
-- **NodeNext ESM** on server: `.js` extensions required in imports
-- **Bundler resolution** on client: no extensions
-- **Fractional positioning**: `MIN_SPACING = 1e-9`, never integers
-- **Optimistic locking**: `version` field on cards, HTTP 409 on stale writes
+- npm workspaces for `client/` (React, Vite, Tailwind) and `server/` (Express, TypeScript, Kysely). PostgreSQL and Redis run in Docker.
+- Use Biome. React hooks rules apply only under `client/src/`. Tests allow explicit `any` and empty blocks. Root lint excludes the standalone `camel-lottie/` project. Commit messages follow Conventional Commits.
+- Husky formats and checks fully staged files on commit. Pre-push requires the ref's local SHA to match checked-out HEAD and runs lint, typecheck, and build. Tests and architecture guards run in CI. The build runs in pre-push. Avoid concurrent pushes from multiple worktrees.
+- Git tracks the Pocket and Superpowers docs. Legacy docs are archived remotely. Preserve needed ignored local docs in access-controlled backups.
 <!-- pocket-init:end -->
 
 ## Pocket Enterprise
