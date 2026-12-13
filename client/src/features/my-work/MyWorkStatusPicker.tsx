@@ -44,7 +44,7 @@ export function MyWorkStatusPicker({
 	choices,
 	onClose,
 }: {
-	anchorRef: RefObject<HTMLButtonElement>;
+	anchorRef: RefObject<HTMLButtonElement | null>;
 	choices: MyWorkStatusChoice[];
 	/** `refocus` is true when focus should go back to the circle. */
 	onClose: (refocus: boolean) => void;

@@ -55,7 +55,7 @@ function handlePopoverKeyDown(
 
 function usePopoverFocusLifecycle(
 	open: boolean,
-	panelRef: React.RefObject<HTMLDivElement>,
+	panelRef: React.RefObject<HTMLDivElement | null>,
 	onCancel: () => void,
 ) {
 	useEffect(() => {

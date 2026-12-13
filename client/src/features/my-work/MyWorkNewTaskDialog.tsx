@@ -53,7 +53,7 @@ function trapTab(event: KeyboardEvent, panel: HTMLElement) {
  * consume Escape first (open picker, title command menu).
  */
 function useDialogKeyboard(
-	panelRef: RefObject<HTMLDivElement>,
+	panelRef: RefObject<HTMLDivElement | null>,
 	escapeRef: { current: (() => boolean) | undefined },
 	pending: boolean,
 	showingForm: boolean,
