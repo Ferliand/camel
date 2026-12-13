@@ -12,7 +12,7 @@ This file provides guidance to agents when working with code in this repository.
 
 **Integration tests**: Require `RUN_LLM_IT=1` env var AND running DB. Not run by default `make test`.
 
-**Running tests**: Always use `npm run test` from repo root. Do NOT use `npx vitest run` directly — it skips important setup.
+**Running tests**: Use the npm scripts, never `npx vitest run` directly — it skips important setup. The full default suite (`npm run test`) runs only once, at the closing gate before a PR, via `make test-gate` (see Parallel Development).
 **Single test execution**: Must be workspace-scoped AND workspace-relative — `npm run test --workspace=server -- src/core/position.test.ts`, `npm run test --workspace=client -- src/context/BoardContext.viewMode.test.tsx`. `npm run test -- <path>` from the repo root does NOT filter: the root script is `A && B`, so npm appends the path to the *client* command only — the server suite runs unfiltered and the client run exits 1 with "No test files found".
 
 **Never filter with `-t "multi word"`**: npm strips the quotes, so vitest receives `-t first` plus a stray positional filter and can report `Tests N skipped (N)` at exit 0 — a green gate that ran nothing. Run the whole file, or use a regex dot for the space (`-t no.preference`).
@@ -39,6 +39,17 @@ This file provides guidance to agents when working with code in this repository.
 
 **Feature-module convention (issue #129)**: New product code belongs in `client/src/features/<name>/` and `server/src/modules/<name>/`; kernel shared code in `client/src/shared/` and server platform dirs — not new files in type-folders or legacy trees (`server/src/agent/`, etc.). Read [`docs/pocket/adr/2026-09-16-feature-module-convention.md`](docs/pocket/adr/2026-09-16-feature-module-convention.md). Canonical feature names and shrinking kernel-in-waiting paths: [`scripts/feature-modules/map.mjs`](scripts/feature-modules/map.mjs). CI guard: [`scripts/check-feature-modules.mjs`](scripts/check-feature-modules.mjs). Rules: new `.ts`/`.tsx` ≤300 lines; **300-on-touch** on non-trivial edits to files already >300 (extract in same PR; tests and `*.generated.ts(x)` / `/generated/` excluded); public API via each module’s `index.ts` only from outside; one-way imports (modules → kernel-in-waiting allowlist OK, not deep imports into leftover type-folder feature files). Unmapped features fail against the working-tree map. Missing `origin/main` merge-base fails loud — CI needs full fetch. Hotfix order after the convention PR: kernel extract → tracker `git mv` → later splits (#115/#121/BoardContext on next touch) into modules/features. Work-items merge adapter stays kernel (not a product feature). Do not big-bang move everything in the convention PR.
 
+## Parallel Development (worktrees)
+
+Several agents may work on this repo at once. Follow these rules so they do not collide on ports, data, CPU, or git state.
+
+- **One task = one worktree = one branch = one agent.** Do feature work in `.worktree/<slug>`, created with `make wt-new SLUG=<slug> [BRANCH=<type>/<issue>-<name>]`. Never edit the main checkout while worktrees are active; it stays on slot 0 (API 3001, client 5173) for the maintainer. `wt-new` branches from a fresh `origin/main`, copies `server/.env`, assigns a free port slot N (API `3001+10N`, client `5173+10N`), rewrites `PORT`/`CLIENT_URL`/`APP_BASE_URL`/`CORS_ORIGIN`, and runs `npm install`. Worktrees made by other tools (T3, Codex) outside `.worktree/` follow the same rules but must set their own ports.
+- **Start the dev stack at the beginning of UI work** so the maintainer can review it in the browser: `make wt-dev SLUG=<slug>` (background; logs in `.worktree/<slug>/.wt/`), then report the client URL. `make wt-list` shows every worktree's ports and status; `make wt-stop SLUG=<slug>` stops it. Do not start dev servers from hooks, and do not run plain `npm run dev` in a worktree (it would claim 3001/5173). Vite uses `strictPort`, so a port clash fails loudly instead of silently proxying to another worktree's API.
+- **Database is shared by default** (`camel_kanban`, same Redis). Treat it as shared state: no `make db-migrate`, `db-reset`, destructive seeds, or schema changes against it from a worktree. A branch that changes schema MUST use `make wt-new SLUG=<slug> OWN_DB=1` (creates, migrates, and seeds `camel_kanban_<slug>` via `docker exec camel-kanban-db` as user `camel`; slugs are capped at 40 chars; it refuses if that database already exists). Make flags take `1` only: `OWN_DB=0` / `DROP_DB=0` are no-ops. Browser cookies are per host, not per port, so review an own-DB worktree in a separate browser profile or private window; Redis Pub/Sub is still shared, so stray SSE events across worktrees are expected noise.
+- **Tests: focused per change, full suite once.** While iterating, run only the affected files, workspace-scoped (`npm run test --workspace=<server|client> -- <workspace-relative-path>`), plus `npm run typecheck` / `npm run lint` when relevant. Run the full suite only at the closing gate before opening a PR, via `make test-gate`: it holds a cross-worktree lock and exits 75 if another worktree is already running it — wait, do not bypass it with `npm run test`. Integration tests (`make test-integration`) only against an own-DB worktree. The husky pre-push hook runs lint + typecheck + build, so avoid pushing from several worktrees at the same moment.
+- **Git hygiene.** Never use bare `git stash` / `git stash pop` (the stash stack is shared across worktrees; use a WIP commit). Never `git worktree remove --force`, `git reset --hard`, or delete another agent's branch. Do not touch files outside your worktree.
+- **Cleanup after merge.** `make wt-rm SLUG=<slug>` stops the servers, removes the worktree (refuses if it has uncommitted changes), and prunes; the branch is kept. Add `DROP_DB=1` to drop its own database.
+
 <!-- pocket-init:start -->
 ## Project Guide (generated by pocket-init)
 
@@ -55,11 +66,12 @@ This file provides guidance to agents when working with code in this repository.
 ### Commands
 
 - Build: `npm run build`
-- Test: `npm run test`
+- Test: focused `npm run test --workspace=<server|client> -- <path>`; full suite `make test-gate` (pre-PR only)
 - Lint: `npm run lint`
 - Typecheck: `npm run typecheck`
 - Check: `make check` (lint + mutation routing + feature-module guards; key-collision when `DATABASE_URL` set)
-- Dev: `make dev` (server + client)
+- Dev: `make dev` (main checkout only); worktrees: `make wt-new SLUG=x` → `make wt-dev SLUG=x` (see Parallel Development)
+- Full-suite gate before PR: `make test-gate`
 - DB Migrate: `make db-migrate`
 - DB Seed: `make db-seed`
 
