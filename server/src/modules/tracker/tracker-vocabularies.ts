@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { generateRandomPastelBorder } from "../../core/pastelColor.js";
 import { db } from "../../db/kysely.js";
 import { recordActivity } from "../../lib/helpers.js";
+import { serializeVocabulary } from "../../lib/vocabulary-response.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { publishEvent } from "../../realtime.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
@@ -16,28 +17,9 @@ const RETURNING_COLUMNS = [
 	"position",
 	"colour",
 	"category",
+	"slot",
 	"created_at",
 ] as const;
-
-function serializeVocabulary(row: {
-	id: number;
-	kind: string;
-	name: string;
-	position: number;
-	colour: string;
-	category: string | null;
-	created_at: Date | string;
-}) {
-	return {
-		id: row.id,
-		kind: row.kind,
-		name: row.name,
-		position: row.position,
-		colour: row.colour,
-		category: row.category,
-		createdAt: row.created_at,
-	};
-}
 
 export const trackerVocabulariesRouter = Router({ mergeParams: true });
 

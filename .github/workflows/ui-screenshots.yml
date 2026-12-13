@@ -166,6 +166,20 @@ jobs:
             exit 1
           fi
 
+      # Every /api/auth/* request (each page load calls /me) shares one per-IP
+      # budget of 100 per 15 minutes. The screenshots and all e2e tests come
+      # from the same IP, so the last tests got 429 on /me. Clear the budget
+      # in this job's throwaway Redis only; production limits stay the same.
+      - name: Reset the auth rate limit (CI Redis only)
+        run: |
+          deleted=$(docker exec "${{ job.services.redis.id }}" sh -c \
+            "redis-cli --scan --pattern 'ratelimit:auth:ip:*' | xargs -r redis-cli del")
+          echo "Deleted auth rate-limit keys: ${deleted:-0}"
+          if [ "${deleted:-0}" = "0" ]; then
+            echo "::error::No ratelimit:auth:ip:* keys found; did the prefix change?"
+            exit 1
+          fi
+
       # After the screenshots, so the Settings shot shows the default state.
       - name: Run e2e tests
         env:

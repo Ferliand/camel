@@ -11,6 +11,7 @@ import type { MyWorkItem } from "../../shared/myWorkTypes";
 import { resetMyWorkMutationsForTests } from "../../shared/workItemMutations";
 import MyWorkRow from "./MyWorkRow";
 import { resetMyWorkCelebrationsForTests } from "./myWorkCelebration";
+import { chooseDoneFromRow } from "./myWorkStatusPicker.test-support";
 
 function makeItem(
 	source: "board" | "tracker",
@@ -88,7 +89,7 @@ describe("MyWorkRow", () => {
 		const keyElement = within(row).getByText(key);
 		const titleElement = within(row).getByText(/A title that stays readable/);
 		const doneAction = within(row).getByRole("button", {
-			name: "Mark done",
+			name: "Change status",
 		});
 		expect(action.className).toContain("min-w-0");
 		expect(action.className).toContain("active:bg-primary-100/55");
@@ -299,7 +300,7 @@ describe("MyWorkRow", () => {
 		const row = screen.getByTestId("my-work-row-7-board-AT-17");
 		expect(row.className).toContain("group/row");
 		expect(row.className).toContain("hover:bg-primary-100/35");
-		const toggle = within(row).getByRole("button", { name: "Mark done" });
+		const toggle = within(row).getByRole("button", { name: "Change status" });
 		const open = within(row).getByRole("button", { name: /Open AT-17/ });
 		expect(
 			toggle.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -341,7 +342,7 @@ describe("MyWorkRow", () => {
 				<MyWorkRow item={item} scope="all" mutation={mutation} />
 			</ul>,
 		);
-		fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
+		chooseDoneFromRow();
 		const check = await screen.findByTestId("my-work-done-check");
 		expect(check.getAttribute("class")).toContain("animate-check-draw");
 		const title = screen.getByText(/A title that stays readable/);
@@ -362,7 +363,7 @@ describe("MyWorkRow", () => {
 		expect(screen.queryByTestId("my-work-done-strip")).toBeNull();
 	});
 
-	it("shows a disabled reason in the strip under the row", () => {
+	it("shows why Done is unavailable in the strip, keeping the circle usable", () => {
 		render(
 			<ul>
 				<MyWorkRow
@@ -375,10 +376,11 @@ describe("MyWorkRow", () => {
 		);
 		const row = screen.getByTestId("my-work-row-7-board-AT-17");
 		const strip = within(row).getByTestId("my-work-done-strip");
-		const toggle = within(row).getByRole("button", { name: "Mark done" });
+		const toggle = within(row).getByRole("button", { name: "Change status" });
 		const reason = within(strip).getByRole("note");
 		expect(reason.id).toBe(toggle.getAttribute("aria-describedby"));
-		expect((toggle as HTMLButtonElement).disabled).toBe(true);
+		// In Progress may still be possible, so only the Done choice is off.
+		expect((toggle as HTMLButtonElement).disabled).toBe(false);
 	});
 
 	it("keeps a custom status badge when it differs from the group label", () => {

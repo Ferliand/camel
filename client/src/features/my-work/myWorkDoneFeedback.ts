@@ -33,7 +33,7 @@ function errorCode(error: unknown): string | null {
 	return typeof code === "string" ? code.toLowerCase() : null;
 }
 
-function errorMessage(error: unknown): string | null {
+export function errorMessage(error: unknown): string | null {
 	const message = errorField(error, "message");
 	return typeof message === "string" && message.trim() ? message : null;
 }

@@ -36,9 +36,10 @@ export interface MyWorkPageViewProps {
 	workspaceOptions: MyWorkWorkspace[];
 	updateView: MyWorkViewUpdate;
 	handlePageChange: (page: number) => void;
-	onRefresh: () => void;
-	onListRefresh: () => void;
-	onRetry: () => void;
+	/** Each refresh resolves once the reloaded list has landed. */
+	onRefresh: () => void | Promise<void>;
+	onListRefresh: () => void | Promise<void>;
+	onRetry: () => void | Promise<void>;
 	onSelect: (item: MyWorkItem) => void;
 	onCloseDetail: () => void;
 	detailRefreshToken: number;
@@ -162,8 +163,8 @@ interface MyWorkContentProps {
 	/** Scope/query of the data being shown, which lags the view during a switch. */
 	scope: MyWorkViewState["scope"];
 	query: string;
-	onRetry: () => void;
-	onListRefresh: () => void;
+	onRetry: () => void | Promise<void>;
+	onListRefresh: () => void | Promise<void>;
 	onShowAll: () => void;
 	onPageChange: (page: number) => void;
 	onSelect: (item: MyWorkItem) => void;

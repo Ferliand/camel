@@ -66,9 +66,9 @@ export default function MyWorkPage() {
 			workspaceOptions={workspaceOptions}
 			updateView={updateView}
 			handlePageChange={handlePageChange}
-			onRefresh={() => void loadData({ fresh: true, refreshDetail: true })}
-			onListRefresh={() => void loadData({ fresh: true, refreshDetail: false })}
-			onRetry={() => void loadData({ fresh: true, refreshDetail: true })}
+			onRefresh={() => loadData({ fresh: true, refreshDetail: true })}
+			onListRefresh={() => loadData({ fresh: true, refreshDetail: false })}
+			onRetry={() => loadData({ fresh: true, refreshDetail: true })}
 			onSelect={openDetail}
 			onCloseDetail={closeDetail}
 			detailRefreshToken={detailRefreshToken}

@@ -93,6 +93,8 @@ beforeEach(() => {
 	setDocumentHidden(false);
 	mockUseWorkspace.mockReturnValue({ activeWorkspaceId: 999, logout: vi.fn() });
 	resetApiMock();
+	// Opening a row's status picker loads the workspace statuses.
+	apiMock.listTrackerVocabularies.mockResolvedValue([]);
 	recoveryNavigate = undefined;
 	recoverySignOut = undefined;
 });
@@ -550,6 +552,7 @@ describe("MyWorkPage", () => {
 
 		await waitFor(() => expect(screen.getByText(item.title)).toBeTruthy());
 		fireEvent.click(screen.getByTestId("my-work-done-action-7-tracker-" + key));
+		fireEvent.click(screen.getByRole("menuitemradio", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(mockListActiveMyWorkCandidates).toHaveBeenCalledTimes(2),
@@ -562,6 +565,73 @@ describe("MyWorkPage", () => {
 		expect(
 			screen.queryByTestId("my-work-done-action-7-tracker-" + key),
 		).toBeNull();
+	});
+
+	it("keeps the row busy after In Progress until the refreshed list arrives", async () => {
+		const item = makeItem({
+			id: 4,
+			key: "OR-4",
+			title: "Write release notes",
+			statusCategory: "backlog",
+		});
+		let finishRefresh: (value: MyWorkListResponse) => void = () => {};
+		mockListActiveMyWorkCandidates
+			.mockResolvedValueOnce(response([item]))
+			.mockReturnValueOnce(
+				new Promise<MyWorkListResponse>((resolve) => {
+					finishRefresh = resolve;
+				}),
+			);
+		apiMock.listTrackerVocabularies.mockResolvedValue([
+			{
+				id: 12,
+				kind: "status",
+				name: "In Progress",
+				position: 2,
+				colour: "#ccc",
+				category: "started",
+				slot: "in_progress",
+			},
+		]);
+		apiMock.updateWorkItem.mockResolvedValue({ ...item, version: 2 });
+
+		render(
+			<MemoryRouter initialEntries={["/my-work"]}>
+				<MyWorkPage />
+			</MemoryRouter>,
+		);
+		const statusTrigger = await screen.findByTestId(
+			"my-work-done-action-7-tracker-OR-4",
+		);
+		fireEvent.click(statusTrigger);
+		const inProgress = screen.getByRole("menuitemradio", {
+			name: "In Progress",
+		});
+		await waitFor(() =>
+			expect(inProgress.getAttribute("aria-disabled")).toBeNull(),
+		);
+		fireEvent.click(inProgress);
+
+		await waitFor(() =>
+			expect(mockListActiveMyWorkCandidates).toHaveBeenCalledTimes(2),
+		);
+		expect(
+			screen
+				.getByTestId("my-work-done-action-7-tracker-OR-4")
+				.getAttribute("aria-busy"),
+		).toBe("true");
+		await act(async () => {
+			finishRefresh(
+				response([{ ...item, version: 2, statusCategory: "started" }]),
+			);
+		});
+		await waitFor(() =>
+			expect(
+				screen
+					.getByTestId("my-work-done-action-7-tracker-OR-4")
+					.getAttribute("aria-busy"),
+			).toBeNull(),
+		);
 	});
 
 	it("integrates helper-defined status and due ordering across a large Active set", async () => {
