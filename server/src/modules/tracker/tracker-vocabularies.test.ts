@@ -43,9 +43,9 @@ vi.mock("../../auth.js", async (importOriginal) => {
 	};
 });
 
-import { pool } from "../../db/pool.js";
-import { db } from "../../db/kysely.js";
 import { seedTrackerVocabulary } from "../../core/tracker-vocabulary-seed.js";
+import { db } from "../../db/kysely.js";
+import { pool } from "../../db/pool.js";
 import { createErrorHandler } from "../../middleware/error-handler.js";
 import { api } from "../../routes.js";
 
@@ -173,6 +173,18 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				(v: { name: string }) => v.name === "Backlog",
 			);
 			expect(backlog?.category).toBe("backlog");
+		});
+
+		it("returns each status's slot so clients can map it to a column", async () => {
+			const res = await request(app).get(
+				`/api/workspaces/${WORKSPACE_ID}/tracker/vocabularies?kind=status`,
+			);
+			expect(res.status).toBe(200);
+			expect(res.body.every((v: { slot: unknown }) => "slot" in v)).toBe(true);
+			const inProgress = res.body.find(
+				(v: { name: string }) => v.name === "In Progress",
+			);
+			expect(inProgress?.slot).toBe("in_progress");
 		});
 
 		it("still allows label creation", async () => {
