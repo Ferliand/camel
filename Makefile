@@ -53,13 +53,12 @@ typecheck: ## Type-check both workspaces (tsc --noEmit)
 	@cd client && npx tsc --noEmit
 	@echo "✓ All types OK"
 
-check: ## Lint + architecture guards (+ key collision if DATABASE_URL set)
+check: ## Lint + architecture guards
 	@$(NPM) run lint
 	@$(NPM) run check:mutation-routing
 	@$(NPM) run check:event-write-routing
 	@$(NPM) run check:feature-modules
 	@$(NPM) run check:inline-400
-	@if [ -n "$$DATABASE_URL" ]; then $(NPM) run check:key-collisions --workspace=server; fi
 
 test-gate: ## Full test suite behind a cross-worktree lock (use once, right before a PR)
 	@./scripts/test-gate.sh

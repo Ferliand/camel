@@ -4,10 +4,6 @@ import { SCAN_ROOTS } from "./map.mjs";
 export const PLACEMENT_RULE_ID = "FM-RULE-1";
 
 const TS_SOURCE = /\.(ts|tsx)$/i;
-const REQUIRED_SCRIPT_PATHS = new Set([
-	"server/src/scripts/cutover-snapshot.ts",
-	"server/src/scripts/cutover-snapshot.integration.test.ts",
-]);
 
 /** Legacy type-folder trees where new source files are forbidden (Rule 1). */
 const FORBIDDEN_PREFIXES = [
@@ -91,7 +87,6 @@ function placementViolation(path, detail) {
  */
 export function checkPlacement({ path, status, map }) {
 	if (status !== "new") return [];
-	if (REQUIRED_SCRIPT_PATHS.has(path)) return [];
 	if (!isPlacementScope(path)) return [];
 
 	const featureSet = new Set(map.FEATURES);

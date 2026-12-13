@@ -76,7 +76,7 @@ export type BoardWorkItemRow = {
 
 /**
  * Stored `updated_at` wins. NULL means "use the computed value" (the board
- * cards' historic derivation, see work-item-merge.sql).
+ * cards' historic derivation from started_at/done_at/created_at).
  */
 function serializeUpdatedAt(row: {
 	updated_at?: Date | null;

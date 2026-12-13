@@ -48,12 +48,12 @@ describe("My Work authorization and source boundary", () => {
 		);
 	});
 
-	it("RED 2: deduplicates duplicate joins and applies tracker-wins per workspace", async () => {
-		const { atlasTracker, orbitTracker, board } = duplicateJoinRows();
+	it("RED 2: collapses duplicate join rows per workspace and key", async () => {
+		const { atlasTracker, orbitTracker } = duplicateJoinRows();
 		const result = await createMyWorkService(
 			sourceDeps({
 				tracker: [atlasTracker, { ...atlasTracker }, orbitTracker],
-				board,
+				board: [],
 			}),
 		).list({ userId: ALICE.id, scope: "all", now: NOW });
 
@@ -66,9 +66,6 @@ describe("My Work authorization and source boundary", () => {
 				[12, "tracker", "OR-17"],
 			]),
 		);
-		expect(
-			result.items.some((item) => item.title === "Atlas board shadow"),
-		).toBe(false);
 
 		const merged = mergeMyWorkRows(
 			[atlasTracker, { ...atlasTracker }, orbitTracker],

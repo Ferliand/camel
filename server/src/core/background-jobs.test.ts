@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
 	pruneWebhookDeliveries: vi.fn(async () => 0),
 	initNotificationService: vi.fn(),
 	startDueDateScheduler: vi.fn(),
-	startWorkItemLatencyReporter: vi.fn(),
 	pSubscribe: vi.fn(async () => undefined),
 	duplicate: vi.fn(),
 	order: [] as string[],
@@ -23,9 +22,6 @@ vi.mock("../modules/github/index.js", () => ({
 vi.mock("../modules/notifications/index.js", () => ({
 	initNotificationService: mocks.initNotificationService,
 	startDueDateScheduler: mocks.startDueDateScheduler,
-}));
-vi.mock("./work-item-latency.js", () => ({
-	startWorkItemLatencyReporter: mocks.startWorkItemLatencyReporter,
 }));
 vi.mock("../db/redis.js", () => ({
 	connectRedis: vi.fn(),
@@ -47,7 +43,6 @@ describe("BACKGROUND_JOBS switch", () => {
 		mocks.pruneWebhookDeliveries.mockClear();
 		mocks.initNotificationService.mockReset();
 		mocks.startDueDateScheduler.mockReset();
-		mocks.startWorkItemLatencyReporter.mockReset();
 		mocks.pSubscribe.mockClear();
 		mocks.duplicate.mockReset();
 		mocks.duplicate.mockImplementation(() => ({
@@ -61,10 +56,6 @@ describe("BACKGROUND_JOBS switch", () => {
 		);
 		mocks.startDueDateScheduler.mockImplementation(() => {
 			mocks.order.push("scheduler");
-			return setInterval(() => undefined, 60_000);
-		});
-		mocks.startWorkItemLatencyReporter.mockImplementation(() => {
-			mocks.order.push("latency");
 			return setInterval(() => undefined, 60_000);
 		});
 		mocks.cleanupExpiredSessions.mockImplementation(async () => {
@@ -90,7 +81,6 @@ describe("BACKGROUND_JOBS switch", () => {
 
 		expect(vi.getTimerCount()).toBe(0);
 		expect(mocks.startDueDateScheduler).not.toHaveBeenCalled();
-		expect(mocks.startWorkItemLatencyReporter).not.toHaveBeenCalled();
 		expect(mocks.initNotificationService).not.toHaveBeenCalled();
 		expect(mocks.cleanupExpiredSessions).not.toHaveBeenCalled();
 		expect(mocks.pruneWebhookDeliveries).not.toHaveBeenCalled();
@@ -111,12 +101,11 @@ describe("BACKGROUND_JOBS switch", () => {
 		expect(mocks.order).toEqual([
 			"notifications",
 			"scheduler",
-			"latency",
 			"cleanup",
 			"prune",
 		]);
-		// scheduler + latency reporter + 24h cleanup (sessions, webhook ids)
-		expect(vi.getTimerCount()).toBe(3);
+		// scheduler + 24h cleanup (sessions, webhook ids)
+		expect(vi.getTimerCount()).toBe(2);
 		await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
 		expect(mocks.pruneWebhookDeliveries).toHaveBeenCalledTimes(2);
 	});

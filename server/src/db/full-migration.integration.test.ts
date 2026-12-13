@@ -258,22 +258,13 @@ async function assertMigrationArtifacts(client: Client) {
 		`SELECT table_name FROM information_schema.tables
 		 WHERE table_schema = current_schema()
 		   AND table_name = ANY($1::text[])`,
-		[
-			[
-				"tracker_vocabularies",
-				"tracker_items",
-				"agent_boards",
-				"chat_threads",
-				"chat_messages",
-			],
-		],
+		[["tracker_vocabularies", "agent_boards", "chat_threads", "chat_messages"]],
 	);
 	expect(tables.rows.map((entry) => entry.table_name).sort()).toEqual(
 		[
 			"agent_boards",
 			"chat_messages",
 			"chat_threads",
-			"tracker_items",
 			"tracker_vocabularies",
 		].sort(),
 	);
@@ -358,13 +349,7 @@ async function setupExistingLegacy(client: Client): Promise<Fixture> {
 		board.rows[0]!.id,
 		agentColumns,
 	);
-	const done = await statusId(client, workspaceId, "done");
 	const todo = await statusId(client, workspaceId, "todo");
-	await client.query(
-		`INSERT INTO tracker_items (workspace_id, key_number, title, status_id)
-		 VALUES ($1, 9, 'existing tracker key', $2)`,
-		[workspaceId, done],
-	);
 	await addCards(
 		client,
 		workspaceId,
@@ -420,7 +405,7 @@ describe.skipIf(!runIntegration)("canonical full migration", () => {
 		});
 	});
 
-	it("migrates pre-unify human and agent boards, tracker keys, and partial identity", async () => {
+	it("migrates pre-unify human and agent boards and partial identity", async () => {
 		await pool.query(`CREATE SCHEMA ${existingQuotedSchema}`);
 		await withSchema(async (client) => {
 			const fixture = await setupExistingLegacy(client);
@@ -428,13 +413,6 @@ describe.skipIf(!runIntegration)("canonical full migration", () => {
 			assertMigration(first, fixture);
 			const firstCounter = await counter(client, fixture.workspaceId);
 			expect(firstCounter).toBe(15);
-			const tracker = await row<{ key_number: number }>(
-				client,
-				`SELECT key_number FROM tracker_items
-				 WHERE workspace_id = $1 AND title = 'existing tracker key'`,
-				[fixture.workspaceId],
-			);
-			expect(tracker?.key_number).toBe(9);
 			await assertRerun(client, fixture, first, firstCounter);
 		}, existingQuotedSchema);
 	});

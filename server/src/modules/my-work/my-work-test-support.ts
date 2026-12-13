@@ -156,7 +156,7 @@ export function duplicateJoinRows() {
 		id: 102,
 		workspace_id: ATLAS.id,
 		key_number: 17,
-		title: "Atlas tracker winner",
+		title: "Atlas tracker",
 	});
 	const orbitTracker = trackerRow({
 		id: 103,
@@ -164,24 +164,7 @@ export function duplicateJoinRows() {
 		key_number: 17,
 		title: "Orbit tracker",
 	});
-	return {
-		atlasTracker,
-		orbitTracker,
-		board: [
-			boardRow({
-				id: 202,
-				workspace_id: ATLAS.id,
-				key_number: 17,
-				title: "Atlas board shadow",
-			}),
-			boardRow({
-				id: 203,
-				workspace_id: ORBIT.id,
-				key_number: 17,
-				title: "Orbit board",
-			}),
-		],
-	};
+	return { atlasTracker, orbitTracker };
 }
 
 export const ALICE: AuthUser = {

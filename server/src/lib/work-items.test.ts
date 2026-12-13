@@ -43,9 +43,7 @@ vi.mock("../realtime.js", async (importOriginal) => {
 		publishEvent: vi.fn(),
 	};
 });
-vi.mock("./tracker-activity.js", () => ({ recordTrackerActivity: vi.fn() }));
 vi.mock("./tracker-assignees.js", () => ({
-	loadTrackerAssigneesForItems: vi.fn(),
 	syncTrackerItemAssignees: vi.fn(),
 }));
 vi.mock("../events.js", () => ({ domainBus: { emit: vi.fn() }, EVENTS: {} }));

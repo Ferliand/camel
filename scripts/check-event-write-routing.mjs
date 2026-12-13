@@ -5,14 +5,13 @@ import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = join(REPO_ROOT, "server/src");
-// Only the choke points (and demo seeding, which writes actorless backdated
-// events) may insert into the audit tables directly.
+// Only the recordActivity choke point (and demo seeding, which writes actorless
+// backdated events) may insert into the audit tables directly.
 const ALLOWLIST = new Set([
 	"server/src/lib/helpers.ts",
-	"server/src/lib/tracker-activity.ts",
 	"server/src/db/seed.ts",
 ]);
-const TABLE = "(?:card_events|tracker_events)";
+const TABLE = "card_events";
 const FORBIDDEN = [
 	// Kysely: .insertInto("card_events"), with optional generic / whitespace.
 	new RegExp(
@@ -65,7 +64,7 @@ for (const file of walk(ROOT)) {
 
 if (violations.length > 0) {
 	console.error(
-		"Event write routing violations (use recordActivity / recordTrackerActivity):\n" +
+		"Event write routing violations (use recordActivity):\n" +
 			violations.sort().join("\n"),
 	);
 	process.exit(1);

@@ -117,8 +117,6 @@ async function cleanWorkspace() {
 		[WORKSPACE_ID],
 	);
 	await q("DELETE FROM cards WHERE workspace_id = $1", [WORKSPACE_ID]);
-	await q("DELETE FROM tracker_events WHERE workspace_id = $1", [WORKSPACE_ID]);
-	await q("DELETE FROM tracker_items WHERE workspace_id = $1", [WORKSPACE_ID]);
 	await q("DELETE FROM columns WHERE workspace_id = $1", [WORKSPACE_ID]);
 	await q("DELETE FROM agent_boards WHERE workspace_id = $1", [WORKSPACE_ID]);
 	await q("DELETE FROM tracker_vocabularies WHERE workspace_id = $1", [
@@ -486,25 +484,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)("merged work item reads", () => {
 			await insertEvent(null, "delete", "2026-01-16T00:00:00Z", {
 				cardTitle: "Ancient",
 			});
-			// The untouched legacy table holds the same events plus one more.
-			const [legacy] = await q<{ id: number }>(
-				`INSERT INTO tracker_items (workspace_id, key_number, title, status_id)
-				 VALUES ($1, 26, 'item-26', $2) RETURNING id`,
-				[WORKSPACE_ID, fx.statusId],
-			);
-			for (const [itemId, type, at] of [
-				[legacy.id, "tracker_item_created", "2026-01-10T00:00:00Z"],
-				[legacy.id, "tracker_item_updated", "2026-01-11T00:00:00Z"],
-				[null, "tracker_project_created", "2026-01-15T00:00:00Z"],
-				[legacy.id, "tracker_item_updated", "2026-01-20T00:00:00Z"],
-			] as const) {
-				await q(
-					`INSERT INTO tracker_events (tracker_item_id, actor_id, event_type, payload, workspace_id, created_at)
-					 VALUES ($1, $2, $3, '{"title":"Roadmap"}'::jsonb, $4, $5)`,
-					[itemId, mockCurrentUser.id, type, WORKSPACE_ID, at],
-				);
-			}
-
 			const events = await getUnifiedWorkspaceActivity(WORKSPACE_ID, 50);
 
 			expect(events.map((e) => [e.source, e.eventType, e.title])).toEqual([

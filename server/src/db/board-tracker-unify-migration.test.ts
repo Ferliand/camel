@@ -5,10 +5,6 @@ const schemaSql = readFileSync(
 	new URL("./schema.sql", import.meta.url),
 	"utf8",
 );
-const mergeSql = readFileSync(
-	new URL("./work-item-merge.sql", import.meta.url),
-	"utf8",
-);
 const typesTs = readFileSync(new URL("./types.ts", import.meta.url), "utf8");
 
 const unifyIndex = schemaSql.indexOf(
@@ -111,7 +107,7 @@ describe("board/tracker schema unification DDL", () => {
 		);
 	});
 
-	it("keeps the card-level workspace/key unique index out of schema.sql and in work-item-merge.sql", () => {
+	it("declares the card workspace/key unique index once, in the single-table section", () => {
 		const cardsBlock = schemaSql.slice(
 			schemaSql.indexOf("CREATE TABLE IF NOT EXISTS cards"),
 			schemaSql.indexOf("CREATE TABLE IF NOT EXISTS card_events"),
@@ -119,14 +115,15 @@ describe("board/tracker schema unification DDL", () => {
 		expect(cardsBlock).not.toMatch(
 			/UNIQUE\s*\([^)]*workspace_id[^)]*key_number/i,
 		);
-		expect(unifySql).not.toMatch(
-			/CREATE UNIQUE INDEX IF NOT EXISTS[^;]*ON cards[^;]*key_number/i,
+		const singleTable = schemaSql.slice(
+			schemaSql.indexOf("-- Work items single table:"),
 		);
-		expect(schemaSql).not.toMatch(
-			/CREATE UNIQUE INDEX[^;]*ON cards\s*\(\s*workspace_id\s*,\s*key_number/i,
-		);
-		expect(mergeSql).toMatch(
-			/CREATE UNIQUE INDEX IF NOT EXISTS[^;]*ON cards\s*\(\s*workspace_id\s*,\s*key_number\s*\)/i,
+		const uniqueIndex =
+			/CREATE UNIQUE INDEX IF NOT EXISTS uq_cards_workspace_key\s+ON cards\s*\(\s*workspace_id\s*,\s*key_number\s*\)/gi;
+		expect(singleTable.match(uniqueIndex)).toHaveLength(1);
+		expect(schemaSql.match(uniqueIndex)).toHaveLength(1);
+		expect(schemaSql.indexOf("$work_item_merge_dupe_check$")).toBeLessThan(
+			schemaSql.indexOf("uq_cards_workspace_key"),
 		);
 	});
 });

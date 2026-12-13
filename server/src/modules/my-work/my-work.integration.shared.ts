@@ -96,20 +96,6 @@ export async function cleanupWorkspace(workspaceId: number): Promise<void> {
 		[workspaceId],
 	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [workspaceId]);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query(
-		"DELETE FROM tracker_item_labels WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query(
-		"DELETE FROM tracker_item_assignees WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		workspaceId,
-	]);
 	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [
 		workspaceId,
 	]);
@@ -182,11 +168,6 @@ export async function expectNoTrackerEventsInWorkspace(
 			"SELECT id FROM card_events WHERE workspace_id = $1 AND event_type LIKE 'tracker_item_%'",
 			[workspaceId],
 		),
-	).toHaveLength(0);
-	expect(
-		await query("SELECT id FROM tracker_events WHERE workspace_id = $1", [
-			workspaceId,
-		]),
 	).toHaveLength(0);
 }
 

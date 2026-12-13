@@ -364,9 +364,12 @@ describe("Cycle Map — map data (unit)", () => {
 		assert.ok(
 			!map.KERNEL_IN_WAITING.some((p) => p.endsWith("tracker-item-parsers.ts")),
 		);
+		assert.ok(
+			!existsSync(join(repoRoot, "server/src/lib/tracker-activity.ts")),
+			"tracker-activity.ts was removed with the old tracker_events writer",
+		);
 		for (const name of [
 			"tracker-assignees.ts",
-			"tracker-activity.ts",
 			"workspace-mutation-lock.ts",
 			"work-item-create-metadata.ts",
 			"work-item-events.ts",

@@ -33,24 +33,24 @@ describe("tracker migration schema", () => {
 		);
 	});
 
-	it("declares tracker tables, workspace counter, and junction tables", () => {
-		expect(schemaSql).toContain("CREATE TABLE IF NOT EXISTS tracker_items");
+	it("declares tracker vocabulary and the workspace counter, never the legacy item tables", () => {
 		expect(schemaSql).toContain(
 			"CREATE TABLE IF NOT EXISTS tracker_vocabularies",
 		);
-		expect(schemaSql).toContain(
-			"CREATE TABLE IF NOT EXISTS tracker_item_labels",
-		);
-		expect(schemaSql).toContain(
-			"CREATE TABLE IF NOT EXISTS tracker_item_assignees",
-		);
-		expect(schemaSql).toContain("CREATE TABLE IF NOT EXISTS tracker_events");
+		for (const legacy of [
+			"tracker_items",
+			"tracker_item_labels",
+			"tracker_item_assignees",
+			"tracker_events",
+		]) {
+			expect(schemaSql).not.toContain(`CREATE TABLE IF NOT EXISTS ${legacy}`);
+			expect(schemaSql).not.toMatch(
+				new RegExp(`(ALTER TABLE|UPDATE|INSERT INTO)\\s+${legacy}\\b`),
+			);
+		}
 		expect(schemaSql).toMatch(
 			/ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS tracker_key_counter/,
 		);
-		expect(schemaSql).toMatch(/tracker_items[\s\S]*version/s);
-		expect(schemaSql).toMatch(/tracker_items[\s\S]*deleted_at/s);
-		expect(schemaSql).toMatch(/tracker_items[\s\S]*key_number/s);
 		expect(schemaSql).toMatch(/tracker_vocabularies[\s\S]*kind/s);
 		expect(schemaSql).toMatch(/tracker_vocabularies[\s\S]*position/s);
 	});
@@ -98,47 +98,13 @@ describe("project, phase and item scheduling columns", () => {
 		);
 	});
 
-	it("adds project_id, phase_id, dates, completed_at and position to tracker_items", () => {
-		expect(schemaSql).toMatch(
-			/ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES tracker_projects/,
-		);
-		expect(schemaSql).toMatch(
-			/ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS phase_id INTEGER REFERENCES tracker_phases/,
-		);
-		expect(schemaSql).toMatch(
-			/ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS start_date DATE/,
-		);
-		expect(schemaSql).toMatch(
-			/ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS end_date DATE/,
-		);
-		expect(schemaSql).toMatch(
-			/ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ/,
-		);
-		expect(schemaSql).toMatch(
-			/ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS position DOUBLE PRECISION/,
-		);
-		// Nullable — the guarded backfill depends on this staying non-NOT-NULL.
-		expect(schemaSql).not.toMatch(
-			/ADD COLUMN IF NOT EXISTS position DOUBLE PRECISION NOT NULL/,
-		);
-	});
-
 	it("adds a nullable category column to tracker_vocabularies", () => {
 		expect(schemaSql).toMatch(
 			/ALTER TABLE tracker_vocabularies ADD COLUMN IF NOT EXISTS category TEXT/,
 		);
 	});
 
-	it("guards the position and category backfills with WHERE ... IS NULL", () => {
-		const positionBackfill = schemaSql.match(
-			/UPDATE tracker_items[\s\S]{0,500}?position[\s\S]{0,200}?;/,
-		)?.[0];
-		expect(positionBackfill).toBeTruthy();
-		expect(positionBackfill).toMatch(/WHERE[\s\S]*position IS NULL/);
-		expect(positionBackfill).toMatch(
-			/PARTITION BY workspace_id,\s*project_id,\s*phase_id/,
-		);
-
+	it("guards the category backfill with WHERE ... IS NULL", () => {
 		const categoryBackfill = schemaSql.match(
 			/-- tracker: category backfill[\s\S]{0,600}?UPDATE tracker_vocabularies[\s\S]{0,600}?category[\s\S]{0,300}?;/,
 		)?.[0];
@@ -178,9 +144,8 @@ describe("project, phase and item scheduling columns", () => {
 
 	it("never backfills or approximates completed_at", () => {
 		expect(schemaSql).not.toMatch(/completed_at\s*=\s*updated_at/);
-		const alterBlock = schemaSql.slice(schemaSql.indexOf("tracker_projects"));
-		expect(alterBlock).not.toMatch(
-			/UPDATE tracker_items[\s\S]*?completed_at\s*=\s*now\(\)/,
+		expect(schemaSql).not.toMatch(
+			/UPDATE cards[^;]*completed_at\s*=\s*now\(\)/,
 		);
 	});
 });

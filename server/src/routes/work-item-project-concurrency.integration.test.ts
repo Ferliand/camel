@@ -93,20 +93,6 @@ async function cleanupWorkspace(workspaceId: number): Promise<void> {
 	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [workspaceId]);
 	await pool.query(
-		"DELETE FROM tracker_item_assignees WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query(
-		"DELETE FROM tracker_item_labels WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query(
 		"DELETE FROM tracker_phases WHERE project_id IN (SELECT id FROM tracker_projects WHERE workspace_id = $1)",
 		[workspaceId],
 	);
@@ -212,13 +198,14 @@ async function assertNoTrackerItemArtifacts(
 	workspaceId: number,
 ): Promise<void> {
 	expect(
-		await query("SELECT id FROM tracker_items WHERE workspace_id = $1", [
-			workspaceId,
-		]),
+		await query(
+			"SELECT id FROM cards WHERE workspace_id = $1 AND column_id IS NULL",
+			[workspaceId],
+		),
 	).toHaveLength(0);
 	expect(
 		await query(
-			"SELECT id FROM tracker_events WHERE workspace_id = $1 AND tracker_item_id IS NOT NULL",
+			"SELECT ce.id FROM card_events AS ce JOIN cards AS c ON c.id = ce.card_id WHERE c.workspace_id = $1 AND c.column_id IS NULL",
 			[workspaceId],
 		),
 	).toHaveLength(0);
@@ -253,24 +240,20 @@ async function assertCompleteTrackerOutcome(
 	workspaceId: number,
 ): Promise<void> {
 	const items = await query<{ id: number; project_id: number | null }>(
-		"SELECT id, project_id FROM tracker_items WHERE workspace_id = $1",
+		"SELECT id, project_id FROM cards WHERE workspace_id = $1 AND column_id IS NULL",
 		[workspaceId],
 	);
-	if (items.length === 0) {
-		await assertNoTrackerItemArtifacts(workspaceId);
-		return;
-	}
 	expect(items).toHaveLength(1);
-	const itemId = items[0]!.id;
-	const events = await query(
-		"SELECT id FROM tracker_events WHERE tracker_item_id = $1",
-		[itemId],
+	const item = items[0]!;
+	const events = await query<{ event_type: string }>(
+		"SELECT event_type FROM card_events WHERE card_id = $1 ORDER BY id",
+		[item.id],
 	);
-	expect(events).toHaveLength(1);
-	if (items[0]!.project_id != null) {
+	expect(events.map((e) => e.event_type)).toEqual(["tracker_item_created"]);
+	if (item.project_id != null) {
 		const project = await query(
 			"SELECT id FROM tracker_projects WHERE id = $1 AND deleted_at IS NULL",
-			[items[0]!.project_id],
+			[item.project_id],
 		);
 		expect(project).toHaveLength(1);
 	}

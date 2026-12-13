@@ -95,27 +95,15 @@ async function cleanupWorkspace(workspaceId: number): Promise<void> {
 	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [workspaceId]);
 	await pool.query(
-		"DELETE FROM tracker_item_assignees WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query(
-		"DELETE FROM tracker_item_labels WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[workspaceId],
-	);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		workspaceId,
-	]);
-	await pool.query(
 		"DELETE FROM tracker_phases WHERE project_id IN (SELECT id FROM tracker_projects WHERE workspace_id = $1)",
 		[workspaceId],
 	);
 	await pool.query("DELETE FROM tracker_projects WHERE workspace_id = $1", [
 		workspaceId,
 	]);
-	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [workspaceId]);
+	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [
+		workspaceId,
+	]);
 	await pool.query("DELETE FROM tracker_vocabularies WHERE workspace_id = $1", [
 		workspaceId,
 	]);
@@ -227,18 +215,19 @@ async function assertNoBoardArtifacts(workspaceId: number): Promise<void> {
 
 async function assertNoTrackerArtifacts(workspaceId: number): Promise<void> {
 	expect(
-		await query("SELECT id FROM tracker_items WHERE workspace_id = $1", [
-			workspaceId,
-		]),
-	).toHaveLength(0);
-	expect(
 		await query(
-			"SELECT tia.* FROM tracker_item_assignees AS tia JOIN tracker_items AS ti ON ti.id = tia.tracker_item_id WHERE ti.workspace_id = $1",
+			"SELECT id FROM cards WHERE workspace_id = $1 AND column_id IS NULL",
 			[workspaceId],
 		),
 	).toHaveLength(0);
 	expect(
-		await query("SELECT id FROM tracker_events WHERE workspace_id = $1", [
+		await query(
+			"SELECT ca.* FROM card_assignees AS ca JOIN cards AS c ON c.id = ca.card_id WHERE c.workspace_id = $1 AND c.column_id IS NULL",
+			[workspaceId],
+		),
+	).toHaveLength(0);
+	expect(
+		await query("SELECT id FROM card_events WHERE workspace_id = $1", [
 			workspaceId,
 		]),
 	).toHaveLength(0);
@@ -255,31 +244,31 @@ async function assertCompleteBoardOutcome(workspaceId: number): Promise<void> {
 	}
 	expect(cards).toHaveLength(1);
 	const cardId = cards[0]!.id;
-	const events = await query(
-		"SELECT id FROM card_events WHERE card_id = $1",
-		[cardId],
-	);
+	const events = await query("SELECT id FROM card_events WHERE card_id = $1", [
+		cardId,
+	]);
 	expect(events).toHaveLength(1);
 }
 
 async function assertCompleteTrackerOutcome(
 	workspaceId: number,
+	createStatus: number,
 ): Promise<void> {
-	const items = await query<{ id: number }>(
-		"SELECT id FROM tracker_items WHERE workspace_id = $1",
-		[workspaceId],
-	);
-	if (items.length === 0) {
+	if (createStatus !== 201) {
 		await assertNoTrackerArtifacts(workspaceId);
 		return;
 	}
-	expect(items).toHaveLength(1);
-	const itemId = items[0]!.id;
-	const events = await query(
-		"SELECT id FROM tracker_events WHERE tracker_item_id = $1",
-		[itemId],
+	const items = await query<{ id: number }>(
+		"SELECT id FROM cards WHERE workspace_id = $1 AND column_id IS NULL",
+		[workspaceId],
 	);
-	expect(events).toHaveLength(1);
+	expect(items).toHaveLength(1);
+	const item = items[0]!;
+	const events = await query<{ event_type: string }>(
+		"SELECT event_type FROM card_events WHERE card_id = $1 ORDER BY id",
+		[item.id],
+	);
+	expect(events.map((e) => e.event_type)).toEqual(["tracker_item_created"]);
 }
 
 async function waitForPeerWaitingOnWorkspaceLock(
@@ -446,7 +435,10 @@ integration("member removal concurrency", () => {
 		]);
 		expect(trackerRemoveResponse.status).toBe(204);
 		expect([201, 400]).toContain(trackerCreateResponse.status);
-		await assertCompleteTrackerOutcome(TRACKER_WORKSPACE_ID);
+		await assertCompleteTrackerOutcome(
+			TRACKER_WORKSPACE_ID,
+			trackerCreateResponse.status,
+		);
 	}, 30000);
 
 	it("waits on workspace lock before deleting membership", async () => {

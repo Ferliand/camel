@@ -63,7 +63,7 @@ function createTestApp() {
 const app = createTestApp();
 
 async function cleanup() {
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
+	await pool.query("DELETE FROM card_events WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
 	await pool.query("DELETE FROM tracker_vocabularies WHERE workspace_id = $1", [

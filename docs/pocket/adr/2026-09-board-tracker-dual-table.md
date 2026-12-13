@@ -1,7 +1,9 @@
 # ADR: Dual-table shim for board-tracker unified view
 
 **Date:** 2026-09-01
-**Status:** accepted
+**Status:** superseded by [2026-12-work-items-single-table.md](./2026-12-work-items-single-table.md) (2026-12-13)
+
+> **Superseded.** Work items now live in one `cards` table and the legacy tracker tables are dropped. The re-evaluation criteria, detection gates and the 2027-09-01 revisit reminder below are retired; the key-collision check, the p95 threshold warning and the reminder workflow were removed. Kept as history only.
 **Issue:** [#100](https://github.com/rfxlamia/camel/issues/100) · Detection tracking: [#103](https://github.com/rfxlamia/camel/issues/103)
 **Spec:** [unified-view.md](../spec/2026-08-31-board-tracker-unified-view/unified-view.md)
 

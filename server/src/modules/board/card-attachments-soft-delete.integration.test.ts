@@ -39,10 +39,12 @@ integration("soft-deleted card attachment cleanup", () => {
 				.where("slot", "=", "todo")
 				.executeTakeFirstOrThrow();
 			const trackerItem = await db
-				.insertInto("tracker_items")
+				.insertInto("cards")
 				.values({
 					workspace_id: fixture.workspaceId,
-					key_number: 1,
+					column_id: null,
+					key_number: 1000,
+					position: 1024,
 					title: "Unrelated tracker item",
 					status_id: trackerStatus.id,
 				})
@@ -85,7 +87,7 @@ integration("soft-deleted card attachment cleanup", () => {
 			expect(await countFiles(fixture.storage.root)).toBe(2);
 
 			const trackerAfter = await db
-				.selectFrom("tracker_items")
+				.selectFrom("cards")
 				.select(["id", "title", "version"])
 				.where("id", "=", trackerItem.id)
 				.executeTakeFirstOrThrow();

@@ -33,9 +33,11 @@ describe("inline 400 guard wiring (unit)", () => {
 			)?.[0] ?? "";
 		assert.match(guardsBlock, /- run: npm run check:inline-400/);
 
-		const claude = readRepoFile("CLAUDE.md");
-		const requestValidationParagraph =
-			claude.match(/^\*\*Request validation[^\n]*/m)?.[0] ?? "";
-		assert.match(requestValidationParagraph, /check:inline-400/);
+		// CLAUDE.md only includes AGENTS.md, so the agent guide is the source.
+		const agentGuide = readRepoFile("AGENTS.md");
+		assert.match(
+			agentGuide,
+			/Inline `res\.status\(400\)` fails `check:inline-400`/,
+		);
 	});
 });
