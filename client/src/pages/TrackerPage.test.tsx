@@ -77,7 +77,7 @@ vi.mock("react-router", async () => {
 
 import { ApiError } from "../api";
 import { KANBAN_NAV } from "../layout/sidebar/navItems";
-import { apiMock } from "../shared/apiMock.test-support";
+import { apiMock, resetApiMock } from "../shared/apiMock.test-support";
 import {
 	featureLabel,
 	makePhase,
@@ -196,7 +196,22 @@ function inProjectItem(
 	});
 }
 
+function deferStatusConflict() {
+	let rejectConflict!: (error: ApiError) => void;
+	const pending = new Promise<WorkItem>((_resolve, reject) => {
+		rejectConflict = reject;
+	});
+	mockUpdateWorkItem.mockReturnValueOnce(pending);
+	return async () => {
+		expect(mockUpdateWorkItem).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			rejectConflict(new ApiError("conflict", 409, "version_conflict"));
+		});
+	};
+}
+
 beforeEach(() => {
+	resetApiMock();
 	mockListTrackerProjects.mockResolvedValue([]);
 	mockListTrackerVocabularies.mockImplementation(
 		(_wsId: number, kind?: string) => {
@@ -716,11 +731,10 @@ describe("TrackerPage", () => {
 	});
 
 	it("processes a queued status pick after 409 once refresh succeeds", async () => {
-		mockUpdateWorkItem
-			.mockRejectedValueOnce(new ApiError("conflict", 409, "version_conflict"))
-			.mockResolvedValueOnce(
-				makeItem({ id: 1, key: "CA-1", status: statuses[2]!, version: 6 }),
-			);
+		const rejectFirst = deferStatusConflict();
+		mockUpdateWorkItem.mockResolvedValueOnce(
+			makeItem({ id: 1, key: "CA-1", status: statuses[2]!, version: 6 }),
+		);
 		mockListWorkItems
 			.mockResolvedValueOnce([
 				makeItem({ id: 1, key: "CA-1", title: "Workspace Rename" }),
@@ -763,6 +777,7 @@ describe("TrackerPage", () => {
 
 		fireEvent.click(statusTrigger());
 		fireEvent.click(screen.getByRole("option", { name: /Done/ }));
+		await rejectFirst();
 
 		await waitFor(() =>
 			expect(mockShowToast).toHaveBeenCalledWith(
@@ -781,11 +796,10 @@ describe("TrackerPage", () => {
 	});
 
 	it("continues a queued status pick when 409 recovery refresh fails", async () => {
-		mockUpdateWorkItem
-			.mockRejectedValueOnce(new ApiError("conflict", 409, "version_conflict"))
-			.mockResolvedValueOnce(
-				makeItem({ id: 1, key: "CA-1", status: statuses[2]!, version: 2 }),
-			);
+		const rejectFirst = deferStatusConflict();
+		mockUpdateWorkItem.mockResolvedValueOnce(
+			makeItem({ id: 1, key: "CA-1", status: statuses[2]!, version: 2 }),
+		);
 		mockListWorkItems
 			.mockResolvedValueOnce([
 				makeItem({ id: 1, key: "CA-1", title: "Workspace Rename" }),
@@ -814,6 +828,7 @@ describe("TrackerPage", () => {
 
 		fireEvent.click(statusTrigger());
 		fireEvent.click(screen.getByRole("option", { name: /Done/ }));
+		await rejectFirst();
 
 		await waitFor(() =>
 			expect(mockShowToast).toHaveBeenCalledWith(
