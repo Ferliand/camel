@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
 	existsSync,
 	mkdirSync,
@@ -271,6 +271,14 @@ test("scenario argv stays faithful to package scripts and the pre-push hook", ()
 	const serverPkg = JSON.parse(
 		readFileSync(join(repoRoot, "server/package.json"), "utf8"),
 	);
+	assert.equal(
+		rootPkg.scripts.build,
+		"npm run build --workspace=server && npm run build --workspace=client",
+	);
+	assert.deepEqual(
+		SCENARIOS.prepush.steps.map((step) => step.label),
+		["lint", "build"],
+	);
 	assert.equal(clientPkg.scripts.build, "tsc -b && vite build");
 	assert.equal(serverPkg.scripts.build, "tsc -p tsconfig.json");
 	for (const name of ["lint", "typecheck", "build"]) {
@@ -452,4 +460,42 @@ test("runExitCode prefers interrupt, abort, failure, then skip", () => {
 	assert.equal(runExitCode({ anyFailed: true, anySkipped: true }), 1);
 	assert.equal(runExitCode({ anySkipped: true }), 75);
 	assert.equal(runExitCode({}), 0);
+});
+
+test("pre-push rejects mismatched refs and stops on lint or compiler failure", () => {
+	withTempDir((dir) => {
+		const hook = join(repoRoot, ".husky/pre-push");
+		const sha = execFileSync("git", ["rev-parse", "HEAD"], {
+			cwd: repoRoot,
+			encoding: "utf8",
+		}).trim();
+		const stub = join(dir, "npm");
+		writeFileSync(
+			stub,
+			'#!/bin/sh\necho "$@"\nif [ "$2" = "$FAIL_STEP" ]; then exit 7; fi\n',
+			{ mode: 0o755 },
+		);
+		for (const [ref, fail, status, output] of [
+			["bad", "", 1, []],
+			[sha, "lint", 7, ["run lint"]],
+			[sha, "build", 7, ["run lint", "run build"]],
+			[sha, "", 0, ["run lint", "run build"]],
+		]) {
+			const r = spawnSync("sh", [hook], {
+				cwd: repoRoot,
+				input: `refs/heads/topic ${ref} refs/heads/topic old\n`,
+				encoding: "utf8",
+				env: {
+					...process.env,
+					PATH: dir + ":" + process.env.PATH,
+					FAIL_STEP: fail,
+				},
+			});
+			assert.equal(r.status, status, r.stderr);
+			assert.deepEqual(
+				r.stdout.split("\n").filter((line) => line.startsWith("run ")),
+				output,
+			);
+		}
+	});
 });
