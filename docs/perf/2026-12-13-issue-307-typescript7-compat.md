@@ -70,3 +70,72 @@ TypeScript 7.0.2 publishes no separate musl package, and the linux-x64 binary ra
 The repository has no `.dockerignore`. `COPY server/` therefore copies the host's `server/node_modules` over the container's install. Locally that directory holds only pure-JavaScript `@noble` and `better-auth` packages and no compiler, so the switch does not change this existing exposure.
 
 The first two build attempts failed. One was a script error and one was a Docker Hub `Bad Gateway`. Pulling `node:22-alpine` again fixed it, and neither failure involved TypeScript.
+
+## Concurrent builds and worker limits
+
+### TypeScript 7 worker options
+
+Defaults come from the typescript-go sources `internal/tsoptions/declscompiler.go`, `declsbuild.go` and `internal/compiler/checkerpool.go`.
+
+| Option | Default | Effect |
+|---|---|---|
+| `--checkers <n>` | 4, or 1 with `--singleThreaded` | Type checkers per project. They run as goroutines that share one program, capped at the project's file count. |
+| `--builders <n>` | 4, or 1 with `--singleThreaded` | Projects built at once in `tsc -b` mode. The client's solution config has two. |
+| `--singleThreaded` | off | Sets both to 1. |
+
+The npm `tsc` wrapper replaces itself with the native binary. Each compiler is therefore one process with Go threads, and process-group sampling covers it. TypeScript 5.9.3 has no equivalent options.
+
+### Method
+
+Each job is the compiler half of one worktree's `make build`. It runs `tsc -p tsconfig.json --outDir <unique dir>` for the server, then `tsc -b --force` for the client in that job's private copy of `client/`. Vite is excluded. With `--force`, concurrent jobs never read each other's build info, and the private copies keep them from writing the same files.
+
+The driver launched one job (k=1) or three at once (k=3) from a single `sh -c '(job)& (job)& (job)& wait'`. There were four variants:
+- A: main with 5.9.3
+- B: 7.0.2 with defaults
+- B `--checkers 2`, plus `--builders 1` for the client
+- B `--singleThreaded`
+
+Each variant ran three repetitions, with the order rotated per repetition.
+
+Each run was guarded:
+- **Before a run:** at least 35% of memory free, swap at or below 2.5 GiB, and one-minute load at or below baseline + 1.5, where the baseline was 2.67. If these conditions did not clear within three minutes, the run was skipped.
+- **During a run:** the process group was killed when its summed RSS passed 4.5 GiB or swap grew by more than 512 MiB. Aborted runs record no CPU or makespan.
+
+Aggregate peak is the process group's summed RSS, sampled every 250 ms. It is a lower bound on the true peak. Max process RSS comes from BSD `time`. Every completed job emitted the same 345 server files as its compiler's reference build. The private copies compiled the same 749 client inputs with no diagnostics. The repository's git status and build-info timestamps were unchanged afterwards.
+
+### Results
+
+Values are min / median / max over completed runs. Runs are listed as ok / aborted / skipped. Swap Δ is the largest growth seen in any run for that variant.
+
+| Variant | k | Runs | Aggregate peak MiB | Max process MiB | CPU s | Makespan s | Swap Δ MiB |
+|---|---|---|---|---|---|---|---|
+| A 5.9.3 | 1 | 2 / 0 / 1 | 709 / 732 / 755 | 752 / 760 / 768 | 24.4 / 24.9 / 25.4 | 10.8 / 11.2 / 11.6 | 0 |
+| B default | 1 | 3 / 0 / 0 | 818 / 944 / 960 | 876 / 961 / 981 | 10.1 / 10.3 / 10.6 | 2.6 / 2.7 / 3.0 | 0 |
+| B `--checkers 2` | 1 | 3 / 0 / 0 | 625 / 643 / 655 | 656 / 663 / 689 | 6.2 / 6.7 / 7.8 | 2.4 / 2.7 / 3.5 | 0 |
+| B `--singleThreaded` | 1 | 3 / 0 / 0 | 473 / 501 / 531 | 518 / 534 / 554 | 4.1 / 4.4 / 4.5 | 3.1 / 3.7 / 4.8 | 0 |
+| A 5.9.3 | 3 | 0 / 1 / 2 | — | — | — | — | 576 (aborted) |
+| B default | 3 | 1 / 1 / 1 | 1488 | 597 | 41.1 | 11.3 | 561 (aborted) |
+| B `--checkers 2` | 3 | 3 / 0 / 0 | 1330 / 1420 / 1428 | 534 / 551 / 664 | 26.4 / 28.4 / 28.8 | 5.9 / 8.3 / 8.3 | 198 |
+| B `--singleThreaded` | 3 | 1 / 0 / 2 | 1183 | 456 | 19.5 | 7.7 | 475 |
+
+This 8 GiB host started with 1.4 GiB of swap in use. Swap rose to 2.5 GiB during the session, mostly from the background applications running at the time and from earlier runs. Under that pressure, three concurrent builds with either compiler's defaults could push swap past the guard. A with 5.9.3 never completed a three-job run, and B with defaults completed one of three. With `--checkers 2` B completed all three without tripping the guard, and the max process RSS also falls with fewer checkers.
+
+An earlier run of the same matrix had no load gate, so it does not meet the plan and is excluded. In that run, B with defaults completed all three k=3 runs with aggregate peaks of 1697 / 1770 / 1939 MiB. Under its load of 6 to 27, A with 5.9.3 reached 1241 to 1675 MiB.
+
+Fewer checkers also cost less CPU on this six-core host without a longer makespan:
+- **One build:** `--checkers 2` used 6.7 s of CPU against 10.3 s with defaults, with the same 2.7 s makespan.
+- **Three builds:** `--checkers 2` used 28.4 s against 41.1 s, and finished in 8.3 s against 11.3 s.
+
+Thread counts sampled from `ps -M` include each job's shell and the Go runtime's own threads, so they are not checker counts. With one job they were 67 for defaults, 49 for `--checkers 2` and 14 for `--singleThreaded`.
+
+### Guidance
+
+The rule was set before the run: if the default configuration is aborted or exceeds the memory thresholds with three concurrent builds, the record recommends a limit. Defaults were aborted once, so the recommendation applies.
+
+When several worktrees build or typecheck at once on a memory-constrained machine, run the compiler directly with `--checkers 2`. Add `--builders 1` for the client's `tsc -b`. That keeps three concurrent builds within the guard here and uses less CPU. The workspace scripts keep TypeScript 7's defaults, because this change set does not change script defaults. Setting `--checkers 2` in the scripts is a candidate follow-up. It should be measured on CI hardware first.
+
+Limits:
+- one host, three repetitions and many skipped runs
+- swap state was carried over between runs and could not be reset
+- aggregate peaks are sampled lower bounds
+- Vite bundling was not measured
