@@ -70,14 +70,34 @@ async function legacyFunctionPresent(scratch: ScratchSchema): Promise<boolean> {
 	return res.rows.length > 0;
 }
 
+/** One legacy tracker_events row, or one card_events copy of it. */
+type LegacyEvent = {
+	item: boolean;
+	type: string;
+	at: string;
+	payload?: Record<string, unknown>;
+};
+
 type LegacyRow =
-	| { migratedToId: number | null; copyEvents?: boolean }
+	| {
+			migratedToId: number | null;
+			copyEvents?: boolean;
+			/** Legacy events; defaults to one item event and one item-less event. */
+			events?: LegacyEvent[];
+			/** card_events copies; defaults to `events` when copyEvents is set. */
+			copies?: LegacyEvent[];
+	  }
 	| { noMigratedColumn: true };
 
+const DEFAULT_EVENTS: LegacyEvent[] = [
+	{ item: true, type: "tracker_item_created", at: "2026-01-02T00:00:00Z" },
+	{ item: false, type: "tracker_project_created", at: "2026-01-03T00:00:00Z" },
+];
+
 /**
- * Recreates the frozen pre-contract tables and trigger with one legacy item,
- * one item event and one item-less event. With `copyEvents` the merge's
- * card_events copies exist too.
+ * Recreates the frozen pre-contract tables and trigger with one legacy item
+ * and its legacy events. With `copyEvents` the merge's card_events copies
+ * exist too.
  */
 async function createLegacyTables(
 	scratch: ScratchSchema,
@@ -108,6 +128,7 @@ async function createLegacyTables(
 			tracker_item_id INTEGER REFERENCES tracker_items(id) ON DELETE SET NULL,
 			actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
 			event_type TEXT NOT NULL,
+			payload JSONB NOT NULL DEFAULT '{}',
 			workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
 			created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 		);
@@ -127,21 +148,31 @@ async function createLegacyTables(
 		"INSERT INTO tracker_item_labels (tracker_item_id, vocabulary_id) VALUES ($1, $2)",
 		[item.rows[0].id, seed.statusId],
 	);
-	const events: [number | null, string, string][] = [
-		[item.rows[0].id, "tracker_item_created", "2026-01-02T00:00:00Z"],
-		[null, "tracker_project_created", "2026-01-03T00:00:00Z"],
-	];
-	for (const [itemId, type, at] of events) {
+	const events =
+		("migratedToId" in row ? row.events : undefined) ?? DEFAULT_EVENTS;
+	for (const e of events) {
 		await scratch.client.query(
-			"INSERT INTO tracker_events (tracker_item_id, event_type, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-			[itemId, type, seed.workspaceId, at],
+			"INSERT INTO tracker_events (tracker_item_id, event_type, payload, workspace_id, created_at) VALUES ($1, $2, $3, $4, $5)",
+			[
+				e.item ? item.rows[0].id : null,
+				e.type,
+				JSON.stringify(e.payload ?? {}),
+				seed.workspaceId,
+				e.at,
+			],
 		);
 	}
 	if ("migratedToId" in row && row.copyEvents) {
-		for (const [itemId, type, at] of events) {
+		for (const e of row.copies ?? events) {
 			await scratch.client.query(
-				"INSERT INTO card_events (card_id, event_type, payload, workspace_id, created_at) VALUES ($1, $2, '{}', $3, $4)",
-				[itemId === null ? null : row.migratedToId, type, seed.workspaceId, at],
+				"INSERT INTO card_events (card_id, event_type, payload, workspace_id, created_at) VALUES ($1, $2, $3, $4, $5)",
+				[
+					e.item ? row.migratedToId : null,
+					e.type,
+					JSON.stringify(e.payload ?? {}),
+					seed.workspaceId,
+					e.at,
+				],
 			);
 		}
 	}
@@ -356,6 +387,103 @@ describe.skipIf(!runIntegration)("work-item single-table contract", () => {
 				[...LEGACY_TABLES].sort(),
 			);
 			expect(await legacyFunctionPresent(scratch)).toBe(true);
+		});
+
+		const ev = (
+			item: boolean,
+			type: string,
+			at: string,
+			payload: Record<string, unknown> = {},
+		): LegacyEvent => ({ item, type, at, payload });
+		const T1 = "2026-01-05T00:00:00Z";
+		const released = (itemId: number, title = "Phase 1") => ({
+			title,
+			released: [{ itemId, projectId: 3 }],
+		});
+
+		it.each<
+			[
+				string,
+				(cardId: number) => { events: LegacyEvent[]; copies: LegacyEvent[] },
+			]
+		>([
+			[
+				"two item-less events share a key but differ in payload and only one is copied",
+				() => ({
+					events: [
+						ev(false, "tracker_project_created", T1, { title: "A" }),
+						ev(false, "tracker_project_created", T1, { title: "B" }),
+					],
+					copies: [ev(false, "tracker_project_created", T1, { title: "A" })],
+				}),
+			],
+			[
+				"two identical item events have a single copy",
+				() => ({
+					events: [
+						ev(true, "tracker_item_updated", T1, { field: "status" }),
+						ev(true, "tracker_item_updated", T1, { field: "status" }),
+					],
+					copies: [ev(true, "tracker_item_updated", T1, { field: "status" })],
+				}),
+			],
+			[
+				"an item event copy has a different payload",
+				() => ({
+					events: [ev(true, "tracker_item_updated", T1, { field: "status" })],
+					copies: [ev(true, "tracker_item_updated", T1, { field: "title" })],
+				}),
+			],
+			[
+				"a deleted-phase copy differs outside the rewritten released list",
+				(cardId) => ({
+					events: [ev(false, "tracker_phase_deleted", T1, released(41, "Old"))],
+					copies: [
+						ev(false, "tracker_phase_deleted", T1, released(cardId, "New")),
+					],
+				}),
+			],
+		])("refuses and drops nothing when %s", async (_label, build) => {
+			const { scratch, seed } = await mergedDatabase();
+			const cardId = await insertCard(scratch, seed, 41);
+			await createLegacyTables(scratch, seed, {
+				migratedToId: cardId,
+				copyEvents: true,
+				...build(cardId),
+			});
+
+			await expect(applySchema(scratch.client)).rejects.toThrow(
+				"work-item-contract: unmigrated tracker rows",
+			);
+			expect(await legacyTablesPresent(scratch)).toEqual(
+				[...LEGACY_TABLES].sort(),
+			);
+		});
+
+		it("drops when duplicates are each copied, released ids were remapped and later events exist", async () => {
+			const { scratch, seed } = await mergedDatabase();
+			const cardId = await insertCard(scratch, seed, 41);
+			const dup = ev(true, "tracker_item_updated", T1, { field: "status" });
+			await createLegacyTables(scratch, seed, {
+				migratedToId: cardId,
+				copyEvents: true,
+				events: [
+					dup,
+					dup,
+					ev(false, "tracker_phase_deleted", T1, released(41)),
+				],
+				copies: [
+					dup,
+					dup,
+					ev(false, "tracker_phase_deleted", T1, released(cardId)),
+					ev(true, "tracker_item_updated", "2026-02-01T00:00:00Z", {
+						field: "title",
+					}),
+				],
+			});
+
+			await expect(applySchema(scratch.client)).resolves.toBeUndefined();
+			expect(await legacyTablesPresent(scratch)).toEqual([]);
 		});
 	});
 });

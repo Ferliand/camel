@@ -1064,9 +1064,7 @@ BEGIN
     -- Legacy rows exist but the merge never ran: nothing proves a copy.
     unmigrated := true;
   ELSIF has_rows OR has_events THEN
-    -- Every item was copied to a card in the same workspace, and every event
-    -- (item and item-less) has its card_events copy. Events are append-only,
-    -- so later edits to the cards cannot break this check.
+    -- Every item was copied to a card in the same workspace.
     EXECUTE $q$
       SELECT EXISTS (
         SELECT 1 FROM tracker_items AS ti
@@ -1078,19 +1076,52 @@ BEGIN
            )
       )
     $q$ INTO unmigrated;
+    -- Every legacy event (item and item-less) has its card_events copy, counted
+    -- per identical event so duplicates need one copy each. Payloads must match
+    -- exactly, except that the merge rewrote released[].itemId on deleted
+    -- projects/phases: there everything outside `released` and the number of
+    -- released entries must match. card_events is append-only, so later events
+    -- only add copies and never make this check fail.
     IF NOT unmigrated AND has_events THEN
       EXECUTE $q$
-        SELECT EXISTS (
-          SELECT 1 FROM tracker_events AS e
+        WITH legacy AS (
+          SELECT e.workspace_id, e.event_type, e.actor_id, e.created_at,
+                 ti.migrated_to_id AS card_id, e.payload
+          FROM tracker_events AS e
           LEFT JOIN tracker_items AS ti ON ti.id = e.tracker_item_id
-          WHERE NOT EXISTS (
-            SELECT 1 FROM card_events AS ce
-            WHERE ce.workspace_id = e.workspace_id
-              AND ce.event_type = e.event_type
-              AND ce.created_at = e.created_at
-              AND ce.actor_id IS NOT DISTINCT FROM e.actor_id
-              AND ce.card_id IS NOT DISTINCT FROM ti.migrated_to_id
-          )
+        ),
+        copies AS (
+          SELECT workspace_id, event_type, actor_id, created_at, card_id, payload
+          FROM card_events
+        ),
+        keyed AS (
+          SELECT 'legacy' AS side, workspace_id, event_type, actor_id,
+                 created_at, card_id,
+                 CASE
+                   WHEN event_type IN ('tracker_project_deleted', 'tracker_phase_deleted')
+                    AND jsonb_typeof(payload -> 'released') = 'array'
+                   THEN jsonb_build_array(payload - 'released',
+                                          jsonb_array_length(payload -> 'released'))
+                   ELSE payload
+                 END AS cmp_payload
+          FROM legacy
+          UNION ALL
+          SELECT 'copy', workspace_id, event_type, actor_id, created_at, card_id,
+                 CASE
+                   WHEN event_type IN ('tracker_project_deleted', 'tracker_phase_deleted')
+                    AND jsonb_typeof(payload -> 'released') = 'array'
+                   THEN jsonb_build_array(payload - 'released',
+                                          jsonb_array_length(payload -> 'released'))
+                   ELSE payload
+                 END
+          FROM copies
+        )
+        SELECT EXISTS (
+          SELECT 1
+          FROM keyed
+          GROUP BY workspace_id, event_type, actor_id, created_at, card_id, cmp_payload
+          HAVING count(*) FILTER (WHERE side = 'legacy')
+               > count(*) FILTER (WHERE side = 'copy')
         )
       $q$ INTO unmigrated;
     END IF;
