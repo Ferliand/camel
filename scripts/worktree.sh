@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+# Parallel-safe worktree helper. Each worktree under .worktree/<slug> gets its
+# own port slot (server 3001+10N, client 5173+10N), its own server/.env, and
+# its own node_modules. The main checkout keeps slot 0 (3001 / 5173).
+#
+#   scripts/worktree.sh new  <slug> [branch] [--own-db]
+#   scripts/worktree.sh dev  <slug>     # start server + client in background
+#   scripts/worktree.sh stop <slug>
+#   scripts/worktree.sh list
+#   scripts/worktree.sh rm   <slug> [--drop-db]
+set -euo pipefail
+
+main_root="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+wt_base="$main_root/.worktree"
+db_container="camel-kanban-db"
+
+die() { echo "error: $*" >&2; exit 1; }
+
+valid_slug() {
+	[[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "slug must match [a-z0-9-]+ (got '$1')"
+}
+
+port_busy() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
+
+# Set KEY=VALUE in an env file, replacing an existing line or appending.
+set_env() {
+	local key="$1" value="$2" file="$3" tmp
+	tmp="$(mktemp)"
+	awk -v k="$key" -v v="$value" '
+		BEGIN { done = 0 }
+		$0 ~ "^" k "=" { print k "=" v; done = 1; next }
+		{ print }
+		END { if (!done) print k "=" v }
+	' "$file" >"$tmp"
+	mv "$tmp" "$file"
+}
+
+get_env() { grep -E "^$1=" "$2" 2>/dev/null | tail -n1 | cut -d= -f2- || true; }
+
+claimed_slots() {
+	local f
+	for f in "$wt_base"/*/.wt.env; do
+		[ -f "$f" ] && get_env WT_SLOT "$f"
+	done
+}
+
+pick_slot() {
+	local n taken
+	taken=" $(claimed_slots | tr '\n' ' ') "
+	for n in $(seq 1 50); do
+		[[ "$taken" == *" $n "* ]] && continue
+		port_busy $((3001 + 10 * n)) && continue
+		port_busy $((5173 + 10 * n)) && continue
+		echo "$n"
+		return
+	done
+	die "no free port slot found (1..50)"
+}
+
+load_wt() {
+	valid_slug "$1"
+	dir="$wt_base/$1"
+	[ -f "$dir/.wt.env" ] || die "$dir is not managed by this script (missing .wt.env). Create it with: make wt-new SLUG=$1"
+	api_port="$(get_env API_PORT "$dir/.wt.env")"
+	client_port="$(get_env CLIENT_PORT "$dir/.wt.env")"
+	own_db="$(get_env WT_OWN_DB "$dir/.wt.env")"
+	db_name="$(get_env WT_DB_NAME "$dir/.wt.env")"
+}
+
+cmd_new() {
+	local slug="${1:-}" branch="" own_db=0 arg
+	[ -n "$slug" ] || die "usage: new <slug> [branch] [--own-db]"
+	valid_slug "$slug"
+	shift
+	for arg in "$@"; do
+		case "$arg" in
+			--own-db) own_db=1 ;;
+			*) branch="$arg" ;;
+		esac
+	done
+	branch="${branch:-wt/$slug}"
+	local dir="$wt_base/$slug"
+	[ -e "$dir" ] && die "$dir already exists"
+	[ -f "$main_root/server/.env" ] || die "main checkout has no server/.env to copy"
+
+	local slot api_port client_port
+	slot="$(pick_slot)"
+	api_port=$((3001 + 10 * slot))
+	client_port=$((5173 + 10 * slot))
+
+	git -C "$main_root" fetch -q origin main
+	if git -C "$main_root" show-ref --verify --quiet "refs/heads/$branch"; then
+		git -C "$main_root" worktree add "$dir" "$branch"
+	else
+		git -C "$main_root" worktree add -b "$branch" "$dir" origin/main
+	fi
+
+	local env_file="$dir/server/.env" client_url="http://localhost:$client_port"
+	cp "$main_root/server/.env" "$env_file"
+	set_env PORT "$api_port" "$env_file"
+	set_env CLIENT_URL "$client_url" "$env_file"
+	# Mirrors the dev defaults (APP_BASE_URL = API origin, CLIENT_URL = Vite).
+	set_env APP_BASE_URL "http://localhost:$api_port" "$env_file"
+	set_env CORS_ORIGIN "$client_url" "$env_file"
+
+	local db_name=""
+	if [ "$own_db" = 1 ]; then
+		db_name="camel_kanban_$(echo "$slug" | tr '-' '_')"
+		local url base rest query=""
+		url="$(get_env DATABASE_URL "$env_file")"
+		[ -n "$url" ] || die "DATABASE_URL missing in server/.env"
+		base="${url%/*}"
+		rest="${url##*/}"
+		[[ "$rest" == *\?* ]] && query="?${rest#*\?}"
+		set_env DATABASE_URL "$base/$db_name$query" "$env_file"
+	fi
+
+	cat >"$dir/.wt.env" <<EOF
+WT_SLOT=$slot
+API_PORT=$api_port
+CLIENT_PORT=$client_port
+WT_OWN_DB=$own_db
+WT_DB_NAME=$db_name
+EOF
+
+	(cd "$dir" && npm install --no-audit --no-fund)
+
+	if [ "$own_db" = 1 ]; then
+		docker exec "$db_container" createdb -U camel "$db_name"
+		(cd "$dir" && npm run db:migrate && npm run db:seed)
+	fi
+
+	echo ""
+	echo "Worktree ready: $dir  (branch $branch)"
+	echo "  API    http://localhost:$api_port"
+	echo "  Client $client_url"
+	[ "$own_db" = 1 ] && echo "  DB     $db_name (own; use a separate browser profile — cookies are shared across localhost ports)"
+	echo "Start it with: make wt-dev SLUG=$slug"
+}
+
+wait_port() {
+	local port="$1" tries=0
+	until port_busy "$port"; do
+		tries=$((tries + 1))
+		[ "$tries" -gt 120 ] && return 1
+		sleep 0.5
+	done
+}
+
+cmd_dev() {
+	load_wt "${1:-}"
+	port_busy "$api_port" && die "port $api_port already in use (already running? try: make wt-stop SLUG=$1)"
+	port_busy "$client_port" && die "port $client_port already in use"
+	mkdir -p "$dir/.wt"
+	set -m
+	(cd "$dir" && nohup npm run dev --workspace=server) </dev/null >"$dir/.wt/server.log" 2>&1 &
+	echo $! >"$dir/.wt/server.pid"
+	wait_port "$api_port" || die "server did not start; see $dir/.wt/server.log"
+	(cd "$dir" && CLIENT_PORT="$client_port" API_PORT="$api_port" nohup npm run dev --workspace=client) </dev/null >"$dir/.wt/client.log" 2>&1 &
+	echo $! >"$dir/.wt/client.pid"
+	wait_port "$client_port" || die "client did not start; see $dir/.wt/client.log"
+	set +m
+	echo "Running: http://localhost:$client_port  (API $api_port, logs in $dir/.wt/)"
+}
+
+kill_group() {
+	local pid_file="$1" pid
+	[ -f "$pid_file" ] || return 0
+	pid="$(cat "$pid_file")"
+	kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+	rm -f "$pid_file"
+}
+
+cmd_stop() {
+	load_wt "${1:-}"
+	kill_group "$dir/.wt/client.pid"
+	kill_group "$dir/.wt/server.pid"
+	# Fallback: anything still listening on this worktree's ports.
+	local p
+	for p in "$client_port" "$api_port"; do
+		lsof -nP -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null | xargs kill -TERM 2>/dev/null || true
+	done
+	echo "Stopped $1"
+}
+
+cmd_list() {
+	printf "%-32s %-5s %-7s %-7s %-8s %s\n" SLUG SLOT API CLIENT STATUS DB
+	local f d slug api client status db
+	for f in "$wt_base"/*/.wt.env; do
+		[ -f "$f" ] || continue
+		d="$(dirname "$f")"
+		slug="$(basename "$d")"
+		api="$(get_env API_PORT "$f")"
+		client="$(get_env CLIENT_PORT "$f")"
+		status=stopped
+		port_busy "$client" && status=running
+		db="$(get_env WT_DB_NAME "$f")"
+		printf "%-32s %-5s %-7s %-7s %-8s %s\n" "$slug" "$(get_env WT_SLOT "$f")" "$api" "$client" "$status" "${db:-shared}"
+	done
+}
+
+cmd_rm() {
+	local slug="${1:-}" drop_db=0
+	[ "${2:-}" = "--drop-db" ] && drop_db=1
+	load_wt "$slug"
+	cmd_stop "$slug"
+	# No --force: git refuses to remove a worktree with uncommitted changes.
+	git -C "$main_root" worktree remove "$dir"
+	git -C "$main_root" worktree prune
+	if [ "$own_db" = 1 ]; then
+		if [ "$drop_db" = 1 ]; then
+			docker exec "$db_container" dropdb -U camel "$db_name"
+			echo "Dropped database $db_name"
+		else
+			echo "Kept database $db_name (pass --drop-db / DROP_DB=1 to remove it)"
+		fi
+	fi
+	echo "Removed worktree $slug (branch kept)"
+}
+
+sub="${1:-}"
+shift || true
+case "$sub" in
+	new) cmd_new "$@" ;;
+	dev) cmd_dev "$@" ;;
+	stop) cmd_stop "$@" ;;
+	list) cmd_list ;;
+	rm) cmd_rm "$@" ;;
+	*) die "usage: $0 {new|dev|stop|list|rm} ..." ;;
+esac

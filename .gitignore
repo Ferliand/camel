@@ -29,6 +29,9 @@ coverage/
 .pi/
 .claude/
 .worktree/
+# Per-worktree port slot + dev logs (scripts/worktree.sh)
+/.wt.env
+/.wt/
 **/.agents/*
 !/.agents/skills/
 /.agents/skills/*
