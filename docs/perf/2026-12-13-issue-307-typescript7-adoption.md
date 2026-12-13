@@ -61,7 +61,7 @@ Two programs re-check the app files that tests import. TypeScript 7 absorbs that
 
 - macOS 27.0.1 on an Apple A18 Pro with six cores and 8 GiB of RAM.
 - Node 22.23.4 and npm 10.9.9.
-- A used TypeScript 5.9.3 from its own lockfile, SHA-256 `b4eaadf2953ee52ebca870f3f43ea0c38c82c3041ef2a792f23d3166c86df149`.
+- A used TypeScript 5.9.3 installed from main's committed lockfile, SHA-256 `ced9b834a8857e9c01be8df3874580e9da0eeb489afe5729fe7622b570b34a91` (the same file #304 measured). The SHA-256 the driver recorded for A, `b4eaadf2953ee52ebca870f3f43ea0c38c82c3041ef2a792f23d3166c86df149`, is that lockfile after `make wt-new` ran npm 10. npm 10 rewrote only the `dev`, `devOptional` and `peer` flags and changed no `version` or `resolved` entry.
 - B and C used the branch lockfile at 43cfe1bd, SHA-256 `ed5a08404d3213089d3e492b35c64d3c6a14c18f4d66cef48c65336f370b189b`. That lockfile adds the `typescript-5` guard alias and an explicit client `@types/node`. Both peers resolve `@types/node` 22.19.21 and workspace `typescript` 5.9.3.
 - B's TypeScript 7.0.2 came from an isolated install outside both checkouts.
 
