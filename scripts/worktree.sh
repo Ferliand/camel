@@ -132,7 +132,7 @@ WT_OWN_DB=$own_db
 WT_DB_NAME=$db_name
 EOF
 
-	(cd "$dir" && npm install --no-audit --no-fund)
+	(cd "$dir" && npm install --prefer-offline --no-audit --no-fund)
 
 	if [ "$own_db" = 1 ]; then
 		docker exec "$db_container" createdb -U camel "$db_name"
