@@ -28,6 +28,9 @@ coverage/
 # Local benchmark results (make bench)
 .bench/
 
+# Turbo run logs (cache pilot, #308)
+.turbo/
+
 # Local tooling
 .pi/
 .claude/

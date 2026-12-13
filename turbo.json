@@ -1,0 +1,16 @@
+{
+	"$schema": "https://turborepo.dev/schema.json",
+	"envMode": "strict",
+	"tasks": {
+		"build": {
+			"inputs": [
+				"src/**",
+				"!src/**/*.test.ts",
+				"tsconfig.json",
+				"package.json"
+			],
+			"outputs": ["dist/**"],
+			"env": ["CAMEL_NODE_VERSION"]
+		}
+	}
+}
