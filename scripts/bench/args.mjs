@@ -16,6 +16,8 @@ export function parseArgs(argv) {
 		mode: "warm",
 		smoke: false,
 		envOnly: false,
+		peer: null,
+		interleave: false,
 		noisyLoad: null,
 		out: null,
 	};
@@ -48,9 +50,14 @@ export function parseArgs(argv) {
 				break;
 			case "--peers": {
 				const raw = value(argv, i++, arg, errors).trim();
-				if (raw) errors.push("--peers is not supported yet (chunk C1a2)");
+				if (!raw || raw.includes(",") || opts.peer)
+					errors.push("--peers expects one worktree path");
+				opts.peer = raw;
 				break;
 			}
+			case "--interleave":
+				opts.interleave = true;
+				break;
 			case "--smoke":
 				opts.smoke = true;
 				break;
@@ -61,8 +68,22 @@ export function parseArgs(argv) {
 				errors.push(`unknown argument: ${arg}`);
 		}
 	}
+	if (opts.interleave && !opts.peer) errors.push("--interleave needs --peers");
+	if (
+		opts.peer &&
+		(opts.envOnly ||
+			opts.scenarios === DEFAULT_SCENARIOS ||
+			opts.mode !== "warm" ||
+			!opts.scenarios.length ||
+			opts.scenarios.includes("test:full") ||
+			new Set(opts.scenarios).size !== opts.scenarios.length)
+	)
+		errors.push(
+			"--peers requires explicit unique warm scenarios excluding test:full",
+		);
 	for (const name of opts.scenarios) {
-		if (!SCENARIOS[name]) errors.push(`unknown scenario: ${name}`);
+		if (!Object.hasOwn(SCENARIOS, name))
+			errors.push(`unknown scenario: ${name}`);
 	}
 	if (!Number.isInteger(opts.trials) || opts.trials < 1) {
 		errors.push("--trials must be an integer >= 1");
@@ -83,5 +104,8 @@ export function parseArgs(argv) {
 		errors.push("--noisy-load must be a positive number");
 	}
 	if (errors.length) return { exitCode: 2, errors };
-	return { ...opts, baseline: !opts.smoke && opts.trials >= 3 };
+	return {
+		...opts,
+		baseline: !opts.smoke && opts.trials >= (opts.interleave ? 5 : 3),
+	};
 }

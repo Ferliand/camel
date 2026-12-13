@@ -20,6 +20,7 @@ import {
 	redactionContext,
 } from "./bench/env.mjs";
 import { redact } from "./bench/parse.mjs";
+import { compareBatches, peerRoot, runBatch } from "./bench/peers.mjs";
 import { renderReport } from "./bench/report.mjs";
 import {
 	abortAll,
@@ -99,15 +100,44 @@ const meta = {
 	noisyLoad,
 	scenarios: opts.scenarios,
 };
-const startSha = record.headSha;
+const lanes = [{ cwd: root, record, lane: opts.peer ? "B" : undefined }];
+if (opts.peer) {
+	let cwd, peer;
+	try {
+		cwd = peerRoot(root, opts.peer);
+		peer = collectEnv(cwd, env);
+	} catch {
+		fail(3, ["expected a distinct linked peer root from the same repository"]);
+	}
+	const errors = envRefusals({
+		...peer.refusalInputs,
+		dirty: peer.dirty,
+		linkedWorktree: peer.linkedWorktree,
+		smoke: opts.smoke,
+	});
+	if (!peer.headSha || !record.headSha) errors.push("missing HEAD");
+	if (errors.length)
+		fail(
+			3,
+			errors.map((e) => "peer A: " + redact(e, ctx)),
+		);
+	lanes.unshift({ cwd, record: peer, lane: "A" });
+	meta.interleave = opts.interleave;
+	meta.comparisons = {};
+}
+let stepId = 0;
 
-async function runScenarioOnce(name) {
+async function runScenarioOnce(name, cwd) {
 	const steps = [];
 	for (const step of SCENARIOS[name].steps) {
-		const timeFile = join(tmpdir(), `bench-${process.pid}-${Date.now()}.time`);
+		if (interrupted) break;
+		const timeFile = join(
+			tmpdir(),
+			`bench-${process.pid}-${Date.now()}-${++stepId}.time`,
+		);
 		const result = await runStep({
 			argv: step.argv,
-			cwd: root,
+			cwd,
 			env,
 			wrap: bsdTimeWrap(timeFile),
 			sampler: psGroupRss,
@@ -130,62 +160,94 @@ const max = (steps, key) =>
 const trials = [];
 let anyFailed = false;
 let anySkipped = false;
-outer: for (const name of opts.scenarios) {
-	if (opts.mode === "warm" && SCENARIOS[name].warmup !== false) {
-		console.error(`bench: ${name} warm-up`);
-		await runScenarioOnce(name);
+async function measure(name, i, { cwd, lane }) {
+	let deleted = [];
+	if (opts.mode === "cold") {
+		deleted = resolveColdTargets(root);
+		for (const path of deleted) rmSync(path, { recursive: true, force: true });
 	}
-	for (let i = 1; i <= opts.trials; i++) {
+	const loadBefore = loadNow();
+	const steps = await runScenarioOnce(name, cwd);
+	const loadAfter = loadNow();
+	const failedStep = steps.find((s) => s.status !== "ok");
+	return {
+		lane,
+		scenario: name,
+		mode: opts.mode,
+		trial: i,
+		status: failedStep ? failedStep.status : "ok",
+		noisy: loadBefore > noisyLoad,
+		wallMs: steps.reduce((a, s) => a + s.wallMs, 0),
+		userS: sum(steps, "userS"),
+		sysS: sum(steps, "sysS"),
+		maxRssBytes: max(steps, "maxRssBytes"),
+		treeRssBytes: max(steps, "treeRssBytes"),
+		loadBefore,
+		loadAfter,
+		deleted: deleted.map((p) => p.slice(root.length)),
+		steps,
+	};
+}
+outer: for (const name of opts.scenarios) {
+	const batches = [];
+	const warm = opts.mode === "warm" && SCENARIOS[name].warmup !== false;
+	for (let i = warm ? 0 : 1; i <= opts.trials; i++) {
 		if (interrupted) break outer;
-		let deleted = [];
-		if (opts.mode === "cold") {
-			deleted = resolveColdTargets(root);
-			for (const path of deleted)
-				rmSync(path, { recursive: true, force: true });
-		}
-		const loadBefore = loadNow();
-		const steps = await runScenarioOnce(name);
-		const loadAfter = loadNow();
-		const failedStep = steps.find((s) => s.status !== "ok");
-		const trial = {
-			scenario: name,
-			mode: opts.mode,
-			trial: i,
-			status: failedStep ? failedStep.status : "ok",
-			noisy: loadBefore > noisyLoad,
-			wallMs: steps.reduce((a, s) => a + s.wallMs, 0),
-			userS: sum(steps, "userS"),
-			sysS: sum(steps, "sysS"),
-			maxRssBytes: max(steps, "maxRssBytes"),
-			treeRssBytes: max(steps, "treeRssBytes"),
-			loadBefore,
-			loadAfter,
-			deleted: deleted.map((p) => p.slice(root.length)),
-			steps,
-		};
-		trials.push(trial);
-		appendFileSync(jsonl, `${JSON.stringify(trial)}\n`);
-		console.error(
-			`bench: ${name} #${i} ${trial.status} ${(trial.wallMs / 1000).toFixed(2)}s load ${loadBefore.toFixed(2)}`,
+		if (!i) console.error(`bench: ${name} warm-up`);
+		const batch = await runBatch(
+			lanes,
+			opts.interleave,
+			(l) => measure(name, i, l),
+			() => interrupted,
+			i === 0,
 		);
-		if (trial.status === "skipped") anySkipped = true;
-		else if (trial.status !== "ok") anyFailed = true;
-		if (headSha(root) !== startSha) {
+		if (i === 0 && batch.rows.some((t) => t.status !== "ok")) {
+			console.error(`bench: ${name} warm-up failed`);
+			anyFailed = true;
+			break outer;
+		}
+		if (i) {
+			batches.push(batch);
+			for (const trial of batch.rows) {
+				if (opts.peer && !opts.interleave) trial.makespanMs = batch.makespanMs;
+				trials.push(trial);
+				appendFileSync(jsonl, `${JSON.stringify(trial)}\n`);
+				console.error(
+					`bench: ${name} ${trial.lane ?? ""}#${i} ${trial.status} ${(trial.wallMs / 1000).toFixed(2)}s load ${trial.loadBefore.toFixed(2)}`,
+				);
+				if (trial.status === "skipped") anySkipped = true;
+				else if (trial.status !== "ok") anyFailed = true;
+			}
+		}
+		if (lanes.some((l) => headSha(l.cwd) !== l.record.headSha)) {
 			console.error("bench: HEAD changed during the run; aborting.");
 			anyFailed = true;
 			meta.aborted = "head-changed";
 			break outer;
 		}
 	}
+	if (opts.peer) {
+		meta.comparisons[name] = compareBatches(batches, meta);
+		if (meta.comparisons[name].stats.n !== opts.trials) meta.baseline = false;
+	}
 }
-
+if (anyFailed || anySkipped || interrupted || meta.aborted) {
+	meta.baseline = false;
+	for (const c of Object.values(meta.comparisons ?? {}))
+		c.meetsThreshold = false;
+}
 if (interrupted) meta.aborted = "interrupted";
 const notes = Object.fromEntries(
 	opts.scenarios
 		.filter((n) => SCENARIOS[n].note)
 		.map((n) => [n, SCENARIOS[n].note]),
 );
-const safeEnv = JSON.parse(redact(JSON.stringify(record), ctx));
+const safeEnv = JSON.parse(
+	redact(
+		JSON.stringify(opts.peer ? { A: lanes[0].record, B: record } : record),
+		ctx,
+	),
+);
 writeFileSync(
 	join(outDir, "summary.json"),
 	`${JSON.stringify({ meta, env: safeEnv, trials }, null, 2)}\n`,

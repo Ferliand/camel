@@ -16,6 +16,25 @@ function groupBy(trials, keyFn) {
 	return map;
 }
 
+const label = (t) => (t.lane ? t.scenario + " " + t.lane : t.scenario);
+function comparisonTable(meta) {
+	if (!meta.comparisons) return [];
+	const fmt = meta.interleave ? (v) => v.toFixed(2) + "%" : sec;
+	const rows = [
+		"## A (peer) and B (local)",
+		"",
+		meta.interleave
+			? "AB pairs in order. CPU savings = (A − B) / A. Threshold requires ≥5 valid pairs, all positive, median ≥20%."
+			: "Parallel batch makespan from launch through completion of both lanes.",
+		"",
+	];
+	for (const [name, c] of Object.entries(meta.comparisons)) {
+		rows.push(
+			`- ${name} median (min–max): ${formatStat(c.stats, fmt)}. Trials: ${c.values.map((v) => (v == null ? "n/a" : fmt(v))).join(", ")}${meta.interleave ? "; CPU threshold: " + (c.meetsThreshold ? "met" : "not established") : ""}`,
+		);
+	}
+	return [...rows, ""];
+}
 function scenarioTable(trials, set) {
 	const rows = [
 		"| Scenario | Mode | OK/Total | Skipped | Wall | User CPU | Sys CPU | Max 1-proc RSS MiB | Tree RSS MiB (sampled) |",
@@ -23,7 +42,7 @@ function scenarioTable(trials, set) {
 	];
 	for (const [key, group] of groupBy(
 		trials,
-		(t) => `${t.scenario}\u0000${t.mode}`,
+		(t) => `${label(t)}\u0000${t.mode}`,
 	)) {
 		const [scenario, mode] = key.split("\u0000");
 		const s = summarizeScenario(group);
@@ -48,7 +67,7 @@ function trialTable(trials) {
 			)
 			.join("; ");
 		rows.push(
-			`| ${t.scenario} | ${t.mode} | ${t.trial} | ${t.status} | ${sec(t.wallMs)} | ${t.userS == null ? "n/a" : cpu(t.userS)} | ${t.sysS == null ? "n/a" : cpu(t.sysS)} | ${load(t.loadBefore)}→${load(t.loadAfter)} | ${t.noisy ? "yes" : "no"} | ${steps} |`,
+			`| ${label(t)} | ${t.mode} | ${t.trial} | ${t.status} | ${sec(t.wallMs)} | ${t.userS == null ? "n/a" : cpu(t.userS)} | ${t.sysS == null ? "n/a" : cpu(t.sysS)} | ${load(t.loadBefore)}→${load(t.loadAfter)} | ${t.noisy ? "yes" : "no"} | ${steps} |`,
 		);
 	}
 	return rows.join("\n");
@@ -69,6 +88,7 @@ export function renderReport({ meta, env, trials, notes = {} }) {
 		JSON.stringify(env, null, 2),
 		"```",
 		"",
+		...comparisonTable(meta),
 		"## Summary — all successful trials",
 		"",
 		"Values are median (min–max).",

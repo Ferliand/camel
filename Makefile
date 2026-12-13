@@ -93,10 +93,13 @@ wt-rm: ## Stop + remove worktree $(SLUG) (branch kept; DROP_DB=1 drops its own D
 # scripts/bench.mjs exit codes (make prints them as "Error N" and itself exits 2):
 # 1 trial failed, 2 bad arguments, 3 environment refused, 75 test gate busy (test:full skipped), 130 interrupted.
 
+# Add PEERS=../dx-perf-b for parallel warm runs, INTERLEAVE=1 for A (peer) then B (local).
 .PHONY: bench bench-env
 
+bench: export BENCH_PEER := $(value PEERS)
 bench: ## Benchmark lint/typecheck/build/tests/pre-push (Node per .nvmrc, macOS); results in .bench/
-	@node scripts/bench.mjs $(if $(SCENARIOS),--scenarios "$(SCENARIOS)") $(if $(TRIALS),--trials "$(TRIALS)") $(if $(MODE),--mode "$(MODE)") $(if $(filter 1,$(SMOKE)),--smoke) $(if $(NOISY_LOAD),--noisy-load "$(NOISY_LOAD)")
+	@case "$$INTERLEAVE" in ""|0|1) ;; *) echo "INTERLEAVE must be 0 or 1" >&2; exit 2 ;; esac
+	@node scripts/bench.mjs $(if $(PEERS),--peers "$$BENCH_PEER") $(if $(filter 1,$(INTERLEAVE)),--interleave) $(if $(SCENARIOS),--scenarios "$(SCENARIOS)") $(if $(TRIALS),--trials "$(TRIALS)") $(if $(MODE),--mode "$(MODE)") $(if $(filter 1,$(SMOKE)),--smoke) $(if $(NOISY_LOAD),--noisy-load "$(NOISY_LOAD)")
 
 bench-env: ## Print the benchmark environment record and any refusals
 	@node scripts/bench.mjs --env-only $(if $(filter 1,$(SMOKE)),--smoke)
