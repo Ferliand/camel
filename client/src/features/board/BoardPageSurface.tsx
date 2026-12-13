@@ -1,4 +1,8 @@
-import { closestCorners, DndContext, DragOverlay } from "@dnd-kit/core";
+import {
+	type CollisionDetection,
+	DndContext,
+	DragOverlay,
+} from "@dnd-kit/core";
 import { Columns3 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Outlet, useMatch, useNavigate } from "react-router";
@@ -11,6 +15,8 @@ import { AddColumn } from "./AddColumn";
 import type { useBoard } from "./BoardContext";
 import BoardTimelinePanel from "./BoardTimelinePanel";
 import { BoardToolbar } from "./BoardToolbar";
+import { boardCollisionDetection } from "./boardCollisionDetection";
+import { cardIdFrom, findColumnOfCard } from "./boardPageUtils";
 import { CardBody, type CardSaveHandler } from "./CardView";
 import ColumnView from "./ColumnView";
 import ListView from "./ListView";
@@ -64,6 +70,18 @@ export function BoardPageSurface({
 		sensors,
 		setActiveCard,
 	} = useBoardDragInteractions({ activeWorkspaceId, board, showToast });
+	// The card's column comes from board state: its own droppable can be
+	// missing, e.g. while it sits hidden in a collapsed Done stack (#287).
+	const collisionDetection = useCallback<CollisionDetection>(
+		(args) =>
+			boardCollisionDetection(
+				args,
+				columns
+					? findColumnOfCard(columns, cardIdFrom(args.active.id) ?? -1)?.id
+					: undefined,
+			),
+		[columns],
+	);
 	const {
 		onAddCard,
 		onAddColumn,
@@ -104,7 +122,7 @@ export function BoardPageSurface({
 				{!loadError && columns && boardViewMode === "board" && (
 					<DndContext
 						sensors={sensors}
-						collisionDetection={closestCorners}
+						collisionDetection={collisionDetection}
 						onDragStart={onDragStart}
 						onDragOver={onDragOver}
 						onDragEnd={onDragEnd}
