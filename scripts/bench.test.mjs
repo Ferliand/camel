@@ -283,12 +283,15 @@ test("scenario argv stays faithful to package scripts and the pre-push hook", ()
 		rootPkg.scripts.typecheck,
 		"npm run typecheck --workspace=server && npm run typecheck --workspace=client",
 	);
-	for (const pkg of [serverPkg, clientPkg]) {
-		assert.equal(
-			pkg.scripts.typecheck,
-			"tsc --noEmit --incremental --tsBuildInfoFile typecheck.tsbuildinfo",
-		);
-	}
+	assert.equal(
+		serverPkg.scripts.typecheck,
+		"tsc --noEmit --incremental --tsBuildInfoFile typecheck.tsbuildinfo",
+	);
+	// Client checks browser app code and tests as two programs (#307).
+	assert.equal(
+		clientPkg.scripts.typecheck,
+		"tsc -p tsconfig.app.json --noEmit --incremental --tsBuildInfoFile typecheck.tsbuildinfo && tsc -p tsconfig.test.json --noEmit --incremental --tsBuildInfoFile typecheck.test.tsbuildinfo",
+	);
 	assert.equal(clientPkg.scripts.build, "tsc -b && vite build");
 	assert.equal(serverPkg.scripts.build, "tsc -p tsconfig.json");
 	for (const name of ["lint", "typecheck", "build"]) {

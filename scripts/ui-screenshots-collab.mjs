@@ -183,8 +183,9 @@ export async function shootCollaboration({
 		await shoot("card-collab", "Card: checklist and comments", async () => {
 			await page.goto(`${baseUrl}/board`);
 			await settle(page);
-			// The panel opens from the card's Open details row, which slides
-			// out after a short hover.
+			// The panel opens from the card's Open details row, which a click
+			// on the card body slides out at once (#279). The hover reveal
+			// waits on a one-shot pointerenter that a re-render can drop.
 			const openDetails = page
 				.getByRole("button", {
 					name: `Open details for ${CARD_TITLE}`,
@@ -194,8 +195,11 @@ export async function shootCollaboration({
 			const card = page
 				.locator('[aria-roledescription="sortable"]', { has: openDetails })
 				.first();
-			await card.hover();
-			await card.locator("[data-card-details-reveal][data-revealed]").waitFor();
+			await card.waitFor();
+			await card.getByText(CARD_TITLE, { exact: true }).click();
+			await card
+				.locator("[data-card-details-reveal][data-revealed]")
+				.waitFor({ state: "attached" });
 			await openDetails.click();
 			const panel = page.getByRole("dialog", {
 				name: `Card details: ${CARD_TITLE}`,
@@ -209,7 +213,7 @@ export async function shootCollaboration({
 		await shoot("inbox-thread", "Inbox: mention thread", async () => {
 			await page.goto(`${baseUrl}/inbox`);
 			await settle(page);
-			await page.getByRole("button", { name: /mentioned you on/ }).click();
+			await page.getByRole("button", { name: /menyebutmu di/ }).click();
 			const thread = page
 				.getByTestId("inbox-detail")
 				.getByRole("region", { name: "Comments" });

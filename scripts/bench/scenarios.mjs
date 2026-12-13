@@ -30,7 +30,7 @@ export const SCENARIOS = {
 				argv: ["npm", "exec", "--workspace=client", "--", "tsc", "-b"],
 			},
 		],
-		note: "tsc -b on a noEmit config = duplicate client typecheck, not emit cost.",
+		note: "tsc -b on the noEmit app and test configs = duplicate client typecheck, not emit cost.",
 	},
 	"build:client-vite": {
 		cold: true,

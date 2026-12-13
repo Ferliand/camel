@@ -10,7 +10,7 @@ React 19 + Vite + Tailwind v4 frontend for Camel Kanban.
 - **[types.ts](./src/types.ts)** - Shared TypeScript interfaces (Card, Column, Workspace, AgentBoard, etc.)
 - **[index.css](./src/index.css)** - Global styles and Tailwind imports
 - **[package.json](./package.json)** - Dependencies: react, react-router, @dnd-kit, recharts, lucide-react, react-markdown
-- **[tsconfig.json](./tsconfig.json)** - TypeScript config (bundler resolution, noUnusedLocals enabled)
+- **[tsconfig.json](./tsconfig.json)** - Solution config referencing [tsconfig.app.json](./tsconfig.app.json) (browser code, no Node globals) and [tsconfig.test.json](./tsconfig.test.json) (tests, Node types); bundler resolution, noUnusedLocals enabled
 - **[vite.config.ts](./vite.config.ts)** - Vite bundler config
 - **[vitest.config.ts](./vitest.config.ts)** - Test runner config (jsdom environment)
 - **[index.html](./index.html)** - HTML entry point
