@@ -263,20 +263,22 @@ describe("MyWorkPage", () => {
 		});
 		mockListActiveMyWorkCandidates.mockResolvedValue(response([item]));
 
-		render(
-			<MemoryRouter initialEntries={["/my-work?workspaceId=7&source=board"]}>
-				<MyWorkPage />
-			</MemoryRouter>,
-		);
+		await act(async () => {
+			render(
+				<MemoryRouter initialEntries={["/my-work?workspaceId=7&source=board"]}>
+					<MyWorkPage />
+				</MemoryRouter>,
+			);
+		});
 
 		expect(await screen.findByTestId("my-work-row-7-board-AT-17")).toBeTruthy();
 
-		act(() => {
+		await act(async () => {
 			beginMyWorkMutation(item);
 		});
 		expect(screen.queryByTestId("my-work-row-7-board-AT-17")).toBeNull();
 
-		act(() => {
+		await act(async () => {
 			resetMyWorkMutationsForTests();
 		});
 		expect(await screen.findByTestId("my-work-row-7-board-AT-17")).toBeTruthy();
@@ -664,14 +666,19 @@ describe("MyWorkPage", () => {
 			response([noDue, ...remaining, dueSoon, overdue]),
 		);
 
-		render(
-			<MemoryRouter initialEntries={["/my-work"]}>
-				<MyWorkPage />
-			</MemoryRouter>,
-		);
-		await waitFor(() => expect(screen.getByText("Overdue first")).toBeTruthy());
-		const rows = screen.getAllByTestId(/^my-work-row-/);
-		expect(rows).toHaveLength(50);
+		await act(async () => {
+			render(
+				<MemoryRouter initialEntries={["/my-work"]}>
+					<MyWorkPage />
+				</MemoryRouter>,
+			);
+		});
+		const rows = await waitFor(() => {
+			expect(screen.getByText("Overdue first")).toBeTruthy();
+			const visibleRows = screen.getAllByTestId(/^my-work-row-/);
+			expect(visibleRows).toHaveLength(50);
+			return visibleRows;
+		});
 		expect(rows[0]?.getAttribute("data-work-item-key")).toBe("AT-50");
 		expect(rows[1]?.getAttribute("data-work-item-key")).toBe("AT-51");
 	});
@@ -686,22 +693,34 @@ describe("MyWorkPage", () => {
 		);
 		mockListActiveMyWorkCandidates.mockResolvedValueOnce(response(items));
 
-		render(
-			<MemoryRouter initialEntries={["/my-work"]}>
-				<MyWorkPage />
-				<LocationProbe />
-			</MemoryRouter>,
-		);
-		await waitFor(() => expect(screen.getByText("Active 1")).toBeTruthy());
-		expect(screen.getAllByTestId(/^my-work-row-/)).toHaveLength(50);
+		await act(async () => {
+			render(
+				<MemoryRouter initialEntries={["/my-work"]}>
+					<MyWorkPage />
+					<LocationProbe />
+				</MemoryRouter>,
+			);
+		});
+		await waitFor(() => {
+			expect(screen.getByText("Active 1")).toBeTruthy();
+			const visibleRows = screen.getAllByTestId(/^my-work-row-/);
+			expect(visibleRows).toHaveLength(50);
+			return visibleRows;
+		});
 		expect(screen.queryByText("Active 51")).toBeNull();
 
-		fireEvent.click(screen.getByRole("button", { name: /next/i }));
-		await waitFor(() => expect(screen.getByText("Active 51")).toBeTruthy());
-		expect(screen.getAllByTestId(/^my-work-row-/)).toHaveLength(23);
-		const pageTwoKeys = screen
-			.getAllByTestId(/^my-work-row-/)
-			.map((row) => row.getAttribute("data-work-item-key"));
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: /next/i }));
+		});
+		const pageTwoRows = await waitFor(() => {
+			expect(screen.getByText("Active 51")).toBeTruthy();
+			const visibleRows = screen.getAllByTestId(/^my-work-row-/);
+			expect(visibleRows).toHaveLength(23);
+			return visibleRows;
+		});
+		const pageTwoKeys = pageTwoRows.map((row) =>
+			row.getAttribute("data-work-item-key"),
+		);
 		expect(pageTwoKeys).toEqual(items.slice(50).map((item) => item.key));
 		expect(screen.getByTestId("location").textContent).toContain("page=2");
 	});

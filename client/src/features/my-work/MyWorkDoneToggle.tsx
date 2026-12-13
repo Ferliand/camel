@@ -1,5 +1,5 @@
 import { Check, LoaderCircle } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { StatusGlyph, statusGlyphSpec } from "../../shared/TrackerGlyphs";
 import {
 	type MyWorkStatusChoice,
@@ -155,9 +155,15 @@ export function MyWorkDoneToggle({
 }) {
 	const [open, setOpen] = useState(false);
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const restoreFocus = useRef(false);
+	useLayoutEffect(() => {
+		if (open || !restoreFocus.current) return;
+		restoreFocus.current = false;
+		triggerRef.current?.focus();
+	}, [open]);
 	const close = useCallback((refocus: boolean) => {
+		restoreFocus.current = refocus;
 		setOpen(false);
-		if (refocus) triggerRef.current?.focus();
 	}, []);
 	const style = MY_WORK_GROUP_STYLE[group];
 	if (controller.completed) {
