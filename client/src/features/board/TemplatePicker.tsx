@@ -106,16 +106,20 @@ export default function TemplatePicker({
 	}
 
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="flex gap-4 overflow-x-auto pb-2">
-				{templates.map((template) => (
-					<TemplateCard
-						key={template.id}
-						template={template}
-						disabled={applyDisabled}
-						onApply={onApply}
-					/>
-				))}
+		<div className="flex w-full min-w-0 flex-col gap-6">
+			{/* Centered with auto margins, not justify-center: when the cards are
+			    wider than the Board, the row scrolls from the first card (#285). */}
+			<div className="overflow-x-auto pb-2">
+				<div className="mx-auto flex w-max gap-4">
+					{templates.map((template) => (
+						<TemplateCard
+							key={template.id}
+							template={template}
+							disabled={applyDisabled}
+							onApply={onApply}
+						/>
+					))}
+				</div>
 			</div>
 			<div className="flex justify-center">
 				<button
