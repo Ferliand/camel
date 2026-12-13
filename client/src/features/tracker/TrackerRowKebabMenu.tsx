@@ -11,7 +11,7 @@ import type { TrackerAuxiliaryLoadState } from "./trackerAuxiliaryState";
 import { useTrackerRowKebabMenuChrome } from "./trackerRowKebabMenuChrome";
 
 export interface TrackerRowKebabMenuProps {
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	idPrefix: string;
 	item: TrackerItem;
 	open: boolean;

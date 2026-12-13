@@ -34,7 +34,7 @@ interface Props {
 	onOpenRequested?: () => void;
 	headerActions?: {
 		triggerSlot: HTMLDivElement | null;
-		menuRef: RefObject<HTMLButtonElement>;
+		menuRef: RefObject<HTMLButtonElement | null>;
 	};
 }
 
