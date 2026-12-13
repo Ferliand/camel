@@ -7,6 +7,9 @@ describe("createOriginValidator", () => {
 
 	beforeEach(() => {
 		vi.stubEnv("NODE_ENV", "development");
+		// logger.js loads server/.env via dotenv; worktrees set their own
+		// CORS_ORIGIN there. Start every test from an unset value.
+		delete process.env.CORS_ORIGIN;
 	});
 
 	afterEach(() => {
