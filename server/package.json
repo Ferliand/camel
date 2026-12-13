@@ -16,7 +16,7 @@
 		"test:integration:routes": "RUN_INTEGRATION=1 vitest run --no-file-parallelism",
 		"test:integration:unified": "RUN_INTEGRATION=1 vitest run src/routes/work-item-unified.integration.test.ts",
 		"test:watch": "vitest",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit --incremental --tsBuildInfoFile typecheck.tsbuildinfo",
 		"db:migrate": "tsx src/db/migrate.ts",
 		"db:seed": "tsx src/db/seed.ts",
 		"check:key-collisions": "tsx src/scripts/check-key-collisions.ts",

@@ -279,6 +279,16 @@ test("scenario argv stays faithful to package scripts and the pre-push hook", ()
 		SCENARIOS.prepush.steps.map((step) => step.label),
 		["lint", "build"],
 	);
+	assert.equal(
+		rootPkg.scripts.typecheck,
+		"npm run typecheck --workspace=server && npm run typecheck --workspace=client",
+	);
+	for (const pkg of [serverPkg, clientPkg]) {
+		assert.equal(
+			pkg.scripts.typecheck,
+			"tsc --noEmit --incremental --tsBuildInfoFile typecheck.tsbuildinfo",
+		);
+	}
 	assert.equal(clientPkg.scripts.build, "tsc -b && vite build");
 	assert.equal(serverPkg.scripts.build, "tsc -p tsconfig.json");
 	for (const name of ["lint", "typecheck", "build"]) {
