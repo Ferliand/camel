@@ -33,10 +33,10 @@ function runCli(args) {
 
 // Keep dependency resolution independent of the detector's missing-module RED.
 // The alias pin is exact; bump this assertion together with the alias.
-test("guard parser (typescript-5) resolves from scripts and exposes createSourceFile", async () => {
-	const { default: ts } = await import("typescript-5");
+test("guard parser (typescript-6) resolves from scripts and exposes createSourceFile", async () => {
+	const { default: ts } = await import("typescript-6");
 	assert.equal(typeof ts.createSourceFile, "function");
-	assert.equal(ts.version, "5.9.3");
+	assert.equal(ts.version, "6.0.3");
 });
 
 const scan = async (text, relPath = "server/src/example.ts") => {
