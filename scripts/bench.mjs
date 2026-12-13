@@ -2,8 +2,9 @@
 // Local benchmark harness for build/lint/test workloads (issue #304).
 // Usage: make bench [SCENARIOS=a,b] [TRIALS=3] [MODE=warm|cold] [SMOKE=1]
 //        make bench-env
-// Exit codes: 0 ok, 1 a trial failed, 2 bad arguments, 3 environment refused,
-// 130 interrupted. macOS only (BSD /usr/bin/time -l).
+// Exit codes (priority order): 130 interrupted, 3 environment refused or
+// HEAD changed, 1 a trial failed, 75 a test:full trial skipped because the
+// test gate was busy, 0 ok; 2 bad arguments. macOS only (/usr/bin/time -l).
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
@@ -20,7 +21,13 @@ import {
 } from "./bench/env.mjs";
 import { redact } from "./bench/parse.mjs";
 import { renderReport } from "./bench/report.mjs";
-import { abortAll, bsdTimeWrap, psGroupRss, runStep } from "./bench/run.mjs";
+import {
+	abortAll,
+	bsdTimeWrap,
+	psGroupRss,
+	runExitCode,
+	runStep,
+} from "./bench/run.mjs";
 import { resolveColdTargets, SCENARIOS } from "./bench/scenarios.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -104,6 +111,7 @@ async function runScenarioOnce(name) {
 			env,
 			wrap: bsdTimeWrap(timeFile),
 			sampler: psGroupRss,
+			gate: Boolean(step.gate),
 			timeFile,
 		});
 		steps.push({ label: step.label, ...result });
@@ -121,8 +129,9 @@ const max = (steps, key) =>
 
 const trials = [];
 let anyFailed = false;
+let anySkipped = false;
 outer: for (const name of opts.scenarios) {
-	if (opts.mode === "warm") {
+	if (opts.mode === "warm" && SCENARIOS[name].warmup !== false) {
 		console.error(`bench: ${name} warm-up`);
 		await runScenarioOnce(name);
 	}
@@ -159,7 +168,8 @@ outer: for (const name of opts.scenarios) {
 		console.error(
 			`bench: ${name} #${i} ${trial.status} ${(trial.wallMs / 1000).toFixed(2)}s load ${loadBefore.toFixed(2)}`,
 		);
-		if (trial.status !== "ok") anyFailed = true;
+		if (trial.status === "skipped") anySkipped = true;
+		else if (trial.status !== "ok") anyFailed = true;
 		if (headSha(root) !== startSha) {
 			console.error("bench: HEAD changed during the run; aborting.");
 			anyFailed = true;
@@ -185,4 +195,6 @@ writeFileSync(
 	renderReport({ meta, env: safeEnv, trials, notes }),
 );
 console.error(`bench: results in ${redact(outDir, ctx)}`);
-process.exit(interrupted ? 130 : meta.aborted ? 3 : anyFailed ? 1 : 0);
+process.exit(
+	runExitCode({ interrupted, aborted: meta.aborted, anyFailed, anySkipped }),
+);

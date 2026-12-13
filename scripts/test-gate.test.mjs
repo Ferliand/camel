@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import {
+	chmodSync,
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+// Every case runs in a throwaway repo so the real cross-worktree lock (held
+// while `make test-gate` runs this very suite) is never touched.
+const gateSource = fileURLToPath(new URL("./test-gate.sh", import.meta.url));
+
+function makeRepo() {
+	const dir = realpathSync(mkdtempSync(join(tmpdir(), "test-gate-")));
+	execFileSync("git", ["init", "-q"], { cwd: dir });
+	mkdirSync(join(dir, "scripts"));
+	copyFileSync(gateSource, join(dir, "scripts/test-gate.sh"));
+	chmodSync(join(dir, "scripts/test-gate.sh"), 0o755);
+	const bin = join(dir, "bin");
+	mkdirSync(bin);
+	writeFileSync(join(bin, "npm"), `#!/bin/sh\necho "$@" > "${dir}/npm-args"\n`);
+	chmodSync(join(bin, "npm"), 0o755);
+	const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` };
+	delete env.CAMEL_TEST_GATE_HELD;
+	return { dir, env, lock: join(dir, ".git/camel-full-test.lock") };
+}
+
+function runGate(repo, args = [], extraEnv = {}) {
+	return new Promise((resolve) => {
+		const child = spawn("scripts/test-gate.sh", args, {
+			cwd: repo.dir,
+			env: { ...repo.env, ...extraEnv },
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		let out = "";
+		child.stdout.on("data", (d) => {
+			out += d;
+		});
+		child.stderr.on("data", (d) => {
+			out += d;
+		});
+		child.on("exit", (code) => resolve({ code, out }));
+	});
+}
+
+function holdLock(repo, pid) {
+	mkdirSync(repo.lock);
+	writeFileSync(join(repo.lock, "pid"), String(pid));
+	writeFileSync(join(repo.lock, "path"), "/elsewhere");
+}
+
+async function withRepo(run) {
+	const repo = makeRepo();
+	try {
+		await run(repo);
+	} finally {
+		rmSync(repo.dir, { recursive: true, force: true });
+	}
+}
+
+test("without arguments the gate runs npm run test and releases the lock", async () => {
+	await withRepo(async (repo) => {
+		const { code } = await runGate(repo);
+		assert.equal(code, 0);
+		assert.equal(
+			readFileSync(join(repo.dir, "npm-args"), "utf8").trim(),
+			"run test",
+		);
+		assert.equal(existsSync(repo.lock), false);
+	});
+});
+
+test("a custom command keeps its exit code and the lock is removed", async () => {
+	await withRepo(async (repo) => {
+		const { code } = await runGate(repo, [
+			"sh",
+			"-c",
+			"echo marker=$CAMEL_TEST_GATE_HELD; exit 7",
+		]);
+		assert.equal(code, 7);
+		assert.equal(existsSync(repo.lock), false);
+	});
+});
+
+test("the child sees the holder pid as marker", async () => {
+	await withRepo(async (repo) => {
+		const { code, out } = await runGate(repo, [
+			"sh",
+			"-c",
+			'echo "marker=$CAMEL_TEST_GATE_HELD"',
+		]);
+		assert.equal(code, 0);
+		assert.match(out, /marker=\d+/);
+	});
+});
+
+test("a lock held by a live pid exits 75 without running the command", async () => {
+	await withRepo(async (repo) => {
+		holdLock(repo, process.pid);
+		const { code, out } = await runGate(repo, ["sh", "-c", "touch ran"]);
+		assert.equal(code, 75);
+		assert.match(out, /already running/);
+		assert.equal(existsSync(join(repo.dir, "ran")), false);
+		assert.equal(existsSync(repo.lock), true);
+	});
+});
+
+test("a live marker inside a held gate runs the command without locking", async () => {
+	await withRepo(async (repo) => {
+		holdLock(repo, process.pid);
+		const { code } = await runGate(repo, ["sh", "-c", "exit 5"], {
+			CAMEL_TEST_GATE_HELD: String(process.pid),
+		});
+		assert.equal(code, 5);
+		assert.equal(
+			readFileSync(join(repo.lock, "pid"), "utf8"),
+			String(process.pid),
+		);
+	});
+});
+
+test("a dead marker is ignored and the gate still locks", async () => {
+	await withRepo(async (repo) => {
+		const dead = await deadPid();
+		holdLock(repo, process.pid);
+		const { code } = await runGate(repo, ["true"], {
+			CAMEL_TEST_GATE_HELD: String(dead),
+		});
+		assert.equal(code, 75);
+	});
+});
+
+test("a stale lock from a dead pid is recovered", async () => {
+	await withRepo(async (repo) => {
+		holdLock(repo, await deadPid());
+		const { code, out } = await runGate(repo, ["true"]);
+		assert.equal(code, 0);
+		assert.match(out, /stale/i);
+		assert.equal(existsSync(repo.lock), false);
+	});
+});
+
+test("SIGINT to the gate's process group exits 130 and removes the lock", {
+	timeout: 15000,
+}, async () => {
+	await withRepo(async (repo) => {
+		const child = spawn("scripts/test-gate.sh", ["sleep", "30"], {
+			cwd: repo.dir,
+			env: repo.env,
+			detached: true,
+			stdio: "ignore",
+		});
+		const exited = new Promise((resolve) =>
+			child.on("exit", (code, signal) => resolve({ code, signal })),
+		);
+		const deadline = Date.now() + 5000;
+		while (!existsSync(join(repo.lock, "pid")) && Date.now() < deadline) {
+			await new Promise((r) => setTimeout(r, 50));
+		}
+		process.kill(-child.pid, "SIGINT");
+		const { code } = await exited;
+		assert.equal(code, 130);
+		assert.equal(existsSync(repo.lock), false);
+	});
+});
+
+function deadPid() {
+	return new Promise((resolve) => {
+		const child = spawn("true");
+		child.on("exit", () => resolve(child.pid));
+	});
+}

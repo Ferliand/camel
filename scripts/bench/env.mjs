@@ -6,7 +6,7 @@ import { cpus, hostname, loadavg, totalmem, userInfo } from "node:os";
 import { join, resolve } from "node:path";
 
 const STRIPPED_ENV =
-	/^(DATABASE_URL|RUN_INTEGRATION|RUN_LLM_IT|PORT|VITE_PORT|WT_.*|API_PORT|CLIENT_PORT|CLIENT_URL|APP_BASE_URL|CORS_ORIGIN)$/;
+	/^(DATABASE_URL|RUN_INTEGRATION|RUN_LLM_IT|PORT|VITE_PORT|WT_.*|API_PORT|CLIENT_PORT|CLIENT_URL|APP_BASE_URL|CORS_ORIGIN|CAMEL_TEST_GATE_HELD)$/;
 
 /** Environment for benchmark children: no DB, integration gates or ports. */
 export function childEnv(env) {

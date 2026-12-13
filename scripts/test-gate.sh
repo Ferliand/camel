@@ -2,7 +2,22 @@
 # Run the full default test suite behind a machine-wide lock so parallel
 # worktrees never run the full suite at the same time (CPU contention).
 # The lock lives in the shared git common dir, so every worktree sees it.
+#
+# Usage: scripts/test-gate.sh [command...]   (default: npm run test)
+# Exit: the command's own exit code; 75 if another run holds the lock;
+# 130 on Ctrl-C / SIGTERM.
 set -euo pipefail
+
+if [ $# -eq 0 ]; then
+	set -- npm run test
+fi
+
+# Already inside a gate (CAMEL_TEST_GATE_HELD = holder pid, still alive):
+# run directly instead of deadlocking on our own lock. A stale or inherited
+# marker whose pid is gone is ignored.
+if [ -n "${CAMEL_TEST_GATE_HELD:-}" ] && kill -0 "$CAMEL_TEST_GATE_HELD" 2>/dev/null; then
+	exec "$@"
+fi
 
 common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 lock="$common_dir/camel-full-test.lock"
@@ -36,4 +51,5 @@ pwd >"$lock/path"
 trap 'rm -rf "$lock"' EXIT
 trap 'exit 130' INT TERM
 
-npm run test
+# Not exec: the shell must stay alive so the EXIT trap releases the lock.
+CAMEL_TEST_GATE_HELD="$$" "$@"

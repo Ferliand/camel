@@ -23,7 +23,7 @@ import {
 } from "./bench/env.mjs";
 import { parseBsdTime, redact } from "./bench/parse.mjs";
 import { renderReport } from "./bench/report.mjs";
-import { abortAll, runStep } from "./bench/run.mjs";
+import { abortAll, runExitCode, runStep } from "./bench/run.mjs";
 import { resolveColdTargets, SCENARIOS } from "./bench/scenarios.mjs";
 import { formatStat, summarize, summarizeScenario } from "./bench/stats.mjs";
 
@@ -179,7 +179,6 @@ test("parseArgs accepts defaults and rejects bad input with exit 2", () => {
 		["--trials", "0"],
 		["--trials", "2.5"],
 		["--mode", "bogus"],
-		["--scenarios", "test:full"],
 		["--peers", "dx-perf-b"],
 		["--scenarios", "lint", "--mode", "cold"],
 		["--noisy-load", "-1"],
@@ -386,4 +385,71 @@ test("renderReport prints tables, n/a for empty quiet sets and baseline warning"
 	assert.match(md, /\| lint \|/);
 	assert.match(md, /n\/a/);
 	assert.match(md, /OS page cache not purged/);
+});
+
+// ---- gate integration (C1a2) --------------------------------------------------
+
+test("test:full is accepted warm, rejected cold, and runs through the gate", () => {
+	const ok = parseArgs(["--scenarios", "test:full", "--trials", "1"]);
+	assert.equal(ok.exitCode, undefined);
+	assert.equal(
+		parseArgs(["--scenarios", "test:full", "--mode", "cold"]).exitCode,
+		2,
+	);
+	const { steps, warmup } = SCENARIOS["test:full"];
+	assert.equal(warmup, false);
+	assert.deepEqual(steps[0].argv, [
+		"scripts/test-gate.sh",
+		"npm",
+		"run",
+		"test",
+	]);
+	assert.equal(steps[0].gate, true);
+});
+
+test("runStep maps exit 75 to skipped only for gate steps", async () => {
+	const argv = [process.execPath, "-e", "process.exit(75)"];
+	const base = {
+		argv,
+		cwd: repoRoot,
+		env: process.env,
+		wrap: identity,
+		sampler: null,
+	};
+	assert.equal((await runStep({ ...base, gate: true })).status, "skipped");
+	assert.equal((await runStep(base)).status, "failed");
+});
+
+test("summarizeScenario counts skipped separately from failed", () => {
+	const s = summarizeScenario([
+		{ status: "ok", wallMs: 10 },
+		{ status: "skipped", wallMs: 1 },
+		{ status: "failed", wallMs: 1 },
+	]);
+	assert.equal(s.total, 3);
+	assert.equal(s.failed, 1);
+	assert.equal(s.skipped, 1);
+	assert.equal(s.all.wallMs.n, 1);
+});
+
+test("childEnv strips an inherited test-gate marker", () => {
+	assert.deepEqual(childEnv({ PATH: "/bin", CAMEL_TEST_GATE_HELD: "123" }), {
+		PATH: "/bin",
+	});
+});
+
+test("runExitCode prefers interrupt, abort, failure, then skip", () => {
+	assert.equal(
+		runExitCode({
+			interrupted: true,
+			aborted: true,
+			anyFailed: true,
+			anySkipped: true,
+		}),
+		130,
+	);
+	assert.equal(runExitCode({ aborted: true, anyFailed: true }), 3);
+	assert.equal(runExitCode({ anyFailed: true, anySkipped: true }), 1);
+	assert.equal(runExitCode({ anySkipped: true }), 75);
+	assert.equal(runExitCode({}), 0);
 });

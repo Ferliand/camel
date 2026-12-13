@@ -32,6 +32,25 @@ export function psGroupRss(pgid) {
 	}
 }
 
+/** The test gate exits 75 when another worktree holds the lock. */
+export const GATE_BUSY = 75;
+
+function stepStatus({ exitCode, signal, abnormal, gate }) {
+	if (signal) return "signal";
+	if (exitCode === 0 && !abnormal) return "ok";
+	if (gate && exitCode === GATE_BUSY) return "skipped";
+	return "failed";
+}
+
+/** Bench exit code: interrupt > env abort > failure > skipped > ok. */
+export function runExitCode({ interrupted, aborted, anyFailed, anySkipped }) {
+	if (interrupted) return 130;
+	if (aborted) return 3;
+	if (anyFailed) return 1;
+	if (anySkipped) return GATE_BUSY;
+	return 0;
+}
+
 /** Kill every running step's process group (used on SIGINT/SIGTERM). */
 export function abortAll(signal = "SIGTERM") {
 	for (const child of active) {
@@ -53,6 +72,7 @@ export function runStep({
 	env,
 	wrap,
 	sampler,
+	gate = false,
 	timeFile = null,
 	stdio = "ignore",
 }) {
@@ -102,8 +122,7 @@ export function runStep({
 			}
 			const abnormal = Boolean(signal) || Boolean(timing?.abnormal);
 			resolvePromise({
-				status:
-					exitCode === 0 && !abnormal ? "ok" : signal ? "signal" : "failed",
+				status: stepStatus({ exitCode, signal, abnormal, gate }),
 				exitCode,
 				signal: signal ?? null,
 				abnormal,

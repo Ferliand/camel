@@ -2,11 +2,6 @@
 // means "bad arguments" so callers can tell it apart from env refusals (3).
 import { DEFAULT_SCENARIOS, SCENARIOS } from "./scenarios.mjs";
 
-const NOT_YET = {
-	"test:full":
-		"test:full is not supported yet (needs test-gate integration, chunk C1a2)",
-};
-
 function value(argv, i, name, errors) {
 	const v = argv[i + 1];
 	if (v === undefined || v.startsWith("--"))
@@ -67,8 +62,7 @@ export function parseArgs(argv) {
 		}
 	}
 	for (const name of opts.scenarios) {
-		if (NOT_YET[name]) errors.push(NOT_YET[name]);
-		else if (!SCENARIOS[name]) errors.push(`unknown scenario: ${name}`);
+		if (!SCENARIOS[name]) errors.push(`unknown scenario: ${name}`);
 	}
 	if (!Number.isInteger(opts.trials) || opts.trials < 1) {
 		errors.push("--trials must be an integer >= 1");

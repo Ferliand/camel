@@ -32,12 +32,14 @@ function byMetric(trials) {
 	);
 }
 
-/** Failed trials are counted but excluded from every median. */
+/** Failed and skipped trials are counted but excluded from every median. */
 export function summarizeScenario(trials) {
 	const ok = trials.filter((t) => t.status === "ok");
+	const skipped = trials.filter((t) => t.status === "skipped").length;
 	return {
 		total: trials.length,
-		failed: trials.length - ok.length,
+		skipped,
+		failed: trials.length - ok.length - skipped,
 		all: byMetric(ok),
 		quiet: byMetric(ok.filter((t) => !t.noisy)),
 	};

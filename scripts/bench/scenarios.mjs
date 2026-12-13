@@ -73,6 +73,17 @@ export const SCENARIOS = {
 		],
 		note: "Small jsdom suite: mostly environment + testSetup.ts overhead.",
 	},
+	"test:full": {
+		warmup: false,
+		steps: [
+			{
+				label: "test-gate",
+				gate: true,
+				argv: ["scripts/test-gate.sh", "npm", "run", "test"],
+			},
+		],
+		note: "Full default suite through the cross-worktree test gate (lock held per trial only; no warm-up).",
+	},
 	prepush: {
 		cold: true,
 		steps: [
