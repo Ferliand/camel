@@ -1,0 +1,114 @@
+// Benchmark scenario table. Argv is pinned here and checked against
+// package.json scripts and .husky/pre-push by scripts/bench.test.mjs.
+import { existsSync, realpathSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+
+const npmRun = (...args) => ["npm", "run", ...args];
+
+export const SCENARIOS = {
+	lint: { steps: [{ label: "lint", argv: npmRun("lint") }] },
+	check: {
+		steps: [{ label: "check", argv: ["make", "check"] }],
+		note: "Includes lint. DATABASE_URL stripped, so key-collisions is excluded.",
+	},
+	"typecheck:server": {
+		steps: [{ label: "tsc", argv: npmRun("typecheck", "--workspace=server") }],
+	},
+	"typecheck:client": {
+		steps: [{ label: "tsc", argv: npmRun("typecheck", "--workspace=client") }],
+	},
+	"build:server-tsc": {
+		cold: true,
+		steps: [{ label: "tsc", argv: npmRun("build", "--workspace=server") }],
+		note: "Server compiler with emit to server/dist.",
+	},
+	"build:client-tsc": {
+		cold: true,
+		steps: [
+			{
+				label: "tsc -b",
+				argv: ["npm", "exec", "--workspace=client", "--", "tsc", "-b"],
+			},
+		],
+		note: "tsc -b on a noEmit config = duplicate client typecheck, not emit cost.",
+	},
+	"build:client-vite": {
+		cold: true,
+		steps: [
+			{
+				label: "vite build",
+				argv: ["npm", "exec", "--workspace=client", "--", "vite", "build"],
+			},
+		],
+		note: "Bundler only (second half of the client build script).",
+	},
+	"test:focused-server": {
+		workspace: "server",
+		file: "src/core/position.test.ts",
+		steps: [
+			{
+				label: "vitest",
+				argv: npmRun(
+					"test",
+					"--workspace=server",
+					"--",
+					"src/core/position.test.ts",
+				),
+			},
+		],
+	},
+	"test:focused-client": {
+		workspace: "client",
+		file: "src/shared/CountBadge.test.tsx",
+		steps: [
+			{
+				label: "vitest",
+				argv: npmRun(
+					"test",
+					"--workspace=client",
+					"--",
+					"src/shared/CountBadge.test.tsx",
+				),
+			},
+		],
+		note: "Small jsdom suite: mostly environment + testSetup.ts overhead.",
+	},
+	prepush: {
+		cold: true,
+		steps: [
+			{ label: "lint", argv: npmRun("lint") },
+			{ label: "typecheck", argv: npmRun("typecheck") },
+			{ label: "build", argv: npmRun("build") },
+		],
+		note: "Same commands as .husky/pre-push, without its ref/HEAD SHA check.",
+	},
+};
+
+export const DEFAULT_SCENARIOS = Object.keys(SCENARIOS);
+
+// Only these paths are deleted in cold mode. Anchored at the checkout root.
+export const COLD_ALLOWLIST = [
+	"server/dist",
+	"client/dist",
+	"client/node_modules/.vite",
+	"node_modules/.vite",
+];
+
+/** Existing allowlisted paths, refusing anything that resolves outside root. */
+export function resolveColdTargets(root) {
+	const realRoot = realpathSync(root);
+	const targets = [];
+	for (const rel of COLD_ALLOWLIST) {
+		const path = join(realRoot, rel);
+		if (!existsSync(path)) continue;
+		const real = realpathSync(path);
+		const back = relative(realRoot, real);
+		if (back.startsWith("..") || back.startsWith(sep) || back !== rel) {
+			throw new Error(
+				`cold target ${rel} resolves outside the checkout: ${real}`,
+			);
+		}
+		targets.push(path);
+	}
+	return targets;
+}

@@ -1,0 +1,121 @@
+// Run one measured command in its own process group.
+import { execFileSync, spawn } from "node:child_process";
+import { readFileSync, rmSync } from "node:fs";
+import { parseBsdTime } from "./parse.mjs";
+
+const active = new Set();
+const SAMPLE_MS = 250;
+
+/** Default wrapper: BSD time writes rusage to a file, never to stderr. */
+export const bsdTimeWrap = (timeFile) => (argv) => [
+	"/usr/bin/time",
+	"-l",
+	"-o",
+	timeFile,
+	...argv,
+];
+
+/** Sum RSS (bytes) of every process in a process group via `ps`. */
+export function psGroupRss(pgid) {
+	try {
+		const out = execFileSync("ps", ["-o", "rss=", "-g", String(pgid)], {
+			encoding: "utf8",
+			stdio: ["ignore", "pipe", "ignore"],
+		});
+		return out
+			.split("\n")
+			.map((l) => Number(l.trim()))
+			.filter((n) => Number.isFinite(n) && n > 0)
+			.reduce((a, b) => a + b * 1024, 0);
+	} catch {
+		return 0;
+	}
+}
+
+/** Kill every running step's process group (used on SIGINT/SIGTERM). */
+export function abortAll(signal = "SIGTERM") {
+	for (const child of active) {
+		try {
+			process.kill(-child.pid, signal);
+		} catch {
+			// Group already exited.
+		}
+	}
+}
+
+/**
+ * Run argv once. `wrap` adds the timing wrapper (identity in tests);
+ * `sampler(pgid)` returns current process-tree RSS bytes, or null to skip.
+ */
+export function runStep({
+	argv,
+	cwd,
+	env,
+	wrap,
+	sampler,
+	timeFile = null,
+	stdio = "ignore",
+}) {
+	return new Promise((resolvePromise) => {
+		const full = wrap(argv);
+		const started = process.hrtime.bigint();
+		const child = spawn(full[0], full.slice(1), {
+			cwd,
+			env,
+			detached: true,
+			stdio,
+		});
+		active.add(child);
+		let treeRssBytes = null;
+		let samples = 0;
+		let timer = null;
+		const sample = () => {
+			const rss = sampler(child.pid);
+			samples++;
+			if (rss > (treeRssBytes ?? 0)) treeRssBytes = rss;
+		};
+		if (sampler) {
+			sample();
+			timer = setInterval(sample, SAMPLE_MS);
+		}
+		let done = false;
+		const finish = (exitCode, signal) => {
+			if (done) return;
+			done = true;
+			if (timer) clearInterval(timer);
+			active.delete(child);
+			// Reap anything the step left behind in its group.
+			try {
+				process.kill(-child.pid, "SIGKILL");
+			} catch {
+				// Nothing left in the group.
+			}
+			const wallMs = Number(process.hrtime.bigint() - started) / 1e6;
+			let timing = null;
+			if (timeFile) {
+				try {
+					timing = parseBsdTime(readFileSync(timeFile, "utf8"));
+				} catch {
+					// No timing file (wrapper failed to start): metrics stay null.
+				}
+				rmSync(timeFile, { force: true });
+			}
+			const abnormal = Boolean(signal) || Boolean(timing?.abnormal);
+			resolvePromise({
+				status:
+					exitCode === 0 && !abnormal ? "ok" : signal ? "signal" : "failed",
+				exitCode,
+				signal: signal ?? null,
+				abnormal,
+				wallMs,
+				userS: timing?.user ?? null,
+				sysS: timing?.sys ?? null,
+				maxRssBytes: timing?.maxRssBytes ?? null,
+				// Only the start sample means the step ended too fast to sample.
+				treeRssBytes: samples > 1 ? treeRssBytes : null,
+			});
+		};
+		child.on("error", () => finish(127, null));
+		child.on("exit", (code, signal) => finish(code, signal));
+	});
+}

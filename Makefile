@@ -88,6 +88,19 @@ wt-rm: ## Stop + remove worktree $(SLUG) (branch kept; DROP_DB=1 drops its own D
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
 	@./scripts/worktree.sh rm "$(SLUG)" $(if $(filter 1,$(DROP_DB)),--drop-db,)
 
+# ---- Benchmarks (issue #304) ----------------------------------------------
+# Usage: make bench [SCENARIOS=lint,prepush] [TRIALS=3] [MODE=warm|cold] [SMOKE=1] [NOISY_LOAD=4.5]
+# scripts/bench.mjs exit codes (make prints them as "Error N" and itself exits 2):
+# 1 trial failed, 2 bad arguments, 3 environment refused, 130 interrupted.
+
+.PHONY: bench bench-env
+
+bench: ## Benchmark lint/typecheck/build/focused tests (Node per .nvmrc, macOS); results in .bench/
+	@node scripts/bench.mjs $(if $(SCENARIOS),--scenarios "$(SCENARIOS)") $(if $(TRIALS),--trials "$(TRIALS)") $(if $(MODE),--mode "$(MODE)") $(if $(filter 1,$(SMOKE)),--smoke) $(if $(NOISY_LOAD),--noisy-load "$(NOISY_LOAD)")
+
+bench-env: ## Print the benchmark environment record and any refusals
+	@node scripts/bench.mjs --env-only $(if $(filter 1,$(SMOKE)),--smoke)
+
 # ---- Database & Services ---------------------------------------------------
 
 .PHONY: db-up services-up db-down db-migrate db-seed db-reset db-reset-hard logs

@@ -25,6 +25,9 @@ npm-debug.log*
 # Test coverage
 coverage/
 
+# Local benchmark results (make bench)
+.bench/
+
 # Local tooling
 .pi/
 .claude/
