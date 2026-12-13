@@ -66,7 +66,7 @@ Several agents may work on this repo at once. Follow these rules so they do not 
 - Test: focused `npm run test --workspace=<server|client> -- <path>`; full suite `make test-gate` (pre-PR only)
 - Lint: `npm run lint`
 - Typecheck: `npm run typecheck`
-- Check: `make check` (lint + mutation routing + feature-module guards; key-collision when `DATABASE_URL` set)
+- Check: `make check` (lint + mutation/event-write routing + feature-module + inline-400 guards)
 - Dev: `make dev` (main checkout only); worktrees: `make wt-new SLUG=x` → `make wt-dev SLUG=x` (see Parallel Development)
 - Full-suite gate before PR: `make test-gate`
 - DB Migrate: `make db-migrate`
