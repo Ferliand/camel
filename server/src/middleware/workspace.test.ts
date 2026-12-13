@@ -1,6 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useTestServer } from "../lib/http.test-support.js";
 
 const mockLookupMembership = vi.fn();
 
@@ -27,7 +28,10 @@ function createApp() {
 }
 
 describe("requireWorkspaceMember", () => {
-	beforeEach(() => vi.clearAllMocks());
+	const server = useTestServer(createApp());
+	beforeEach(() => {
+		mockLookupMembership.mockReset();
+	});
 
 	it.each([
 		"abc",
@@ -36,7 +40,7 @@ describe("requireWorkspaceMember", () => {
 		"-1",
 		"9007199254740993",
 	])("returns 400 with the standard body for workspaceId %j", async (id) => {
-		const res = await request(createApp()).get(`/workspaces/${id}/ping`);
+		const res = await request(server).get(`/workspaces/${id}/ping`);
 		expect(res.status).toBe(400);
 		expect(res.body).toEqual({ error: "workspaceId must be an integer" });
 		expect(mockLookupMembership).not.toHaveBeenCalled();
@@ -44,13 +48,18 @@ describe("requireWorkspaceMember", () => {
 
 	it("returns 404 when the user is not a member", async () => {
 		mockLookupMembership.mockResolvedValue(null);
-		const res = await request(createApp()).get("/workspaces/7/ping");
+		const res = await request(server).get("/workspaces/7/ping");
+		expect(mockLookupMembership).toHaveBeenCalledTimes(1);
+		expect(mockLookupMembership).toHaveBeenCalledWith(1, 7);
 		expect(res.status).toBe(404);
+		expect(res.body).toEqual({ error: "Not found" });
 	});
 
 	it("attaches the workspace for a member", async () => {
 		mockLookupMembership.mockResolvedValue("admin");
-		const res = await request(createApp()).get("/workspaces/7/ping");
+		const res = await request(server).get("/workspaces/7/ping");
+		expect(mockLookupMembership).toHaveBeenCalledTimes(1);
+		expect(mockLookupMembership).toHaveBeenCalledWith(1, 7);
 		expect(res.status).toBe(200);
 		expect(res.body.workspace).toEqual({ workspaceId: 7, role: "admin" });
 	});

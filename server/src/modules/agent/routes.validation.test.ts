@@ -1,6 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useTestServer } from "../../lib/http.test-support.js";
 
 vi.mock("../../auth.js", () => ({
 	requireAuth: (req: any, _res: any, next: () => void) => {
@@ -31,13 +32,15 @@ function app() {
 	return instance;
 }
 
+const server = useTestServer(app());
+
 async function check(
 	method: "get" | "post",
 	path: string,
 	error: string,
 	body = {},
 ) {
-	const res = await request(app())[method](path).send(body);
+	const res = await request(server)[method](path).send(body);
 	expect(res.status).toBe(400);
 	expect(res.body).toEqual({ error });
 	expect(membership).not.toHaveBeenCalled();
@@ -145,7 +148,7 @@ describe("agent route validation preserves legacy bodies and order", () => {
 		] as const;
 		for (const [method, suffix, body] of routes) {
 			membership.mockClear();
-			const res = await request(app())
+			const res = await request(server)
 				[method as "get" | "post"](`${base}/${id}/agent/boards${suffix}`)
 				.send(body);
 			expect(res.status).not.toBe(400);
