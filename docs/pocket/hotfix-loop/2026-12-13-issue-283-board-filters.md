@@ -11,17 +11,17 @@
 
 | AC | Statement | Status | Evidence |
 |----|-----------|--------|----------|
-| AC1 | In the Kanban Board view, a Filter control in the Board toolbar lets the user pick one workspace label, one assignee, one project, and toggle Due this week; a card matches a label/assignee when it is among the card's labels/assignees; active filters combine with AND (assumed: one value per dimension, AND). | FAILING | — |
-| AC2 | Due this week matches cards whose due date is from workspace-local today through the Sunday on or after today, inclusive (workspace_settings.timezone, UTC fallback). Cards with no due date or a due date before today do not match. | FAILING | — |
-| AC3 | Active filters are shown and can be cleared (one at a time and all at once) to restore the full Board. When filters hide every card, the Board says no cards match, which differs from an empty Board or an empty column. | FAILING | — |
-| AC4 | Filters only change which cards are shown: column order, card order, and WIP calculations (column WIP badge, toolbar WIP warning, New task WIP check) still use the full Board data. | FAILING | — |
+| AC1 | In the Kanban Board view, a Filter control in the Board toolbar lets the user pick one workspace label, one assignee, one project, and toggle Due this week; a card matches a label/assignee when it is among the card's labels/assignees; active filters combine with AND (assumed: one value per dimension, AND). | MET | boardCardFilters.test.ts (label among several, assignee, project, AND); BoardFilterControls.test.tsx; BoardPageSurface.filters.test.tsx; e2e board-filters (CI) |
+| AC2 | Due this week matches cards whose due date is from workspace-local today through the Sunday on or after today, inclusive (workspace_settings.timezone, UTC fallback). Cards with no due date or a due date before today do not match. | MET | boardCardFilters.test.ts (Jakarta Monday window, Sunday-only UTC window, UTC fallback); helpers.test.ts + workspaces.list.integration.test.ts (timezone in list) |
+| AC3 | Active filters are shown and can be cleared (one at a time and all at once) to restore the full Board. When filters hide every card, the Board says no cards match, which differs from an empty Board or an empty column. | MET | BoardActiveFilters.test.tsx (badges, remove, Clear all, status, focus); ColumnView.test.tsx (No matching cards vs Nothing here yet); BoardPageSurface.filters.test.tsx (no match, Clear all, single remove, empty board); e2e (CI) |
+| AC4 | Filters only change which cards are shown: column order, card order, and WIP calculations (column WIP badge, toolbar WIP warning, New task WIP check) still use the full Board data. | MET | ColumnView.test.tsx (full WIP count, sortable ids, Done stack); BoardPageSurface.filters.test.tsx (toolbar WIP warning kept); drag uses full col.cards (useBoardDragInteractions) |
 
 ## Chunks
 
 | # | Scope | Completes | Advances | Status | Commit |
 |---|-------|-----------|----------|--------|--------|
 | C1 | Card filter model + shared workspace date helpers | — | AC1, AC2 | DONE | d4c831f |
-| C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | 6537261 |
+| C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | 51b2b22 |
 | C3 | Board filter UI (SPLIT into C3a + C3b, see log) | — | — | SPLIT | — |
 | C3a | Toolbar filter controls + filtered columns (WIP and drag on full data) | AC1, AC2, AC4 | — | DONE | 0a89199 |
 | C3b | Active filter badges with ×, Clear all, column and board empty states | AC3 | — | DONE | 59795c4 |
@@ -40,5 +40,7 @@
 - 2026-12-13 C3b DONE (commit "feat(board): show active board filters and no-match states (refs #283)"). Verify: red first (BoardActiveFilters import missing; 3 failed), then focused 4 files → 34 passed; `vitest run src/features/board src/pages` → 79 files, 901 passed; typecheck clean; biome clean; check:feature-modules and check:inline-400 passed.
 - 2026-12-13 C4 plan reviewed (CHANGES NEEDED round 1, all adopted): CRITICAL label POST needs kind + numeric position; W assert "No matching cards" in the no-match state; W test 2 checks the label badge exists before removing it and is gone after; W wait for detached instead of one-off visibility; N timezone falls back to UTC. Plan: scripts/e2e/board-filters.e2e.mjs signs in as demo, creates a unique label, a labeled card and a card due workspace-local today, then checks label filter + badge, badge removal, Due this week, no-match message + column message, Clear all + focus on the label select; deletes both cards after.
 - 2026-12-13 C4 DONE (commit "test(board): e2e for board filters (refs #283)"). Verify: `node --check` passes; biome clean; the setup API calls run against a local server (label POST 201, labeled card 201, due-today card 201, workspace list shows timezone "UTC"). The browser steps can't run here (no Playwright browser in this container); they run in CI's ui-screenshots job (Chromium, parallel batch after the login rate-limit reset).
+- 2026-12-13 Closing gate on HEAD 8bcdb21: `make check` exit 0; `make test-gate`: server 171 files passed (93 integration files skipped without RUN_INTEGRATION), client 2383 passed with 1 failure in src/pages/TrackerDetailPage.test.tsx ("removes item from list context on tracker.deleted SSE"), which passed 3/3 when run alone and in the earlier full client run; the file is not touched by this branch. Independent AC auditor: OVERALL ALL MET (non-blocking notes: no drag-under-filter test, window refreshes only on re-render, C2 hash was pre-amend).
+- 2026-12-13 C2 commit is 51b2b22 (6537261 was before an amend).
 
 ## Amendments
