@@ -24,8 +24,8 @@
 | C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | 6537261 |
 | C3 | Board filter UI (SPLIT into C3a + C3b, see log) | — | — | SPLIT | — |
 | C3a | Toolbar filter controls + filtered columns (WIP and drag on full data) | AC1, AC2, AC4 | — | DONE | 0a89199 |
-| C3b | Active filter badges with ×, Clear all, column and board empty states | AC3 | — | DONE | see log |
-| C4 | Playwright e2e for board filters (CI ui-screenshots job) | — | AC1, AC3 | TODO | — |
+| C3b | Active filter badges with ×, Clear all, column and board empty states | AC3 | — | DONE | 59795c4 |
+| C4 | Playwright e2e for board filters (CI ui-screenshots job) | — | AC1, AC3 | DONE | see log |
 
 ## Log
 
@@ -38,5 +38,7 @@
 - 2026-12-13 C3a DONE (commit "feat(board): filter board cards by label, assignee, project, due week (refs #283)"). Verify: red first (4 failed: ColumnView filter tests, no "Filter cards" group, BoardFilterControls missing), then focused 3 files → 24 passed. Full client suite surfaced 3 failures in src/pages/BoardPage.test.tsx: its pickFieldValue helper counted every role=option on the page, which now includes the filter selects; scoped the helper to the composer listboxes. Then `vitest run src/pages/BoardPage.test.tsx src/features/board` → 62 files, 593 passed (rest of full suite: 234 files passed before the fix); typecheck clean; biome clean; check:feature-modules and check:inline-400 passed.
 - 2026-12-13 C3b plan reviewed (CHANGES NEEDED round 1, all adopted): W1 board says no cards match only when the Board has cards (test: empty columns + filter keep "Nothing here yet."); W2 focus moves to the next badge (or Clear all) after a remove and to the label select after Clear all (test); N1 status line stays mounted, only its text changes; N2 badges primary-200/-800, lighter primary-100 on hover per brief; N4 row uses px-6. Plan: tests first (ColumnView "No matching cards", BoardActiveFilters badges/remove/Clear all/Unavailable/status/focus, surface no-match + Clear all + single remove + empty board), then ColumnView message, BoardActiveFilters.tsx, useBoardFilterOptions.ts shared with BoardFilterControls, surface wiring.
 - 2026-12-13 C3b DONE (commit "feat(board): show active board filters and no-match states (refs #283)"). Verify: red first (BoardActiveFilters import missing; 3 failed), then focused 4 files → 34 passed; `vitest run src/features/board src/pages` → 79 files, 901 passed; typecheck clean; biome clean; check:feature-modules and check:inline-400 passed.
+- 2026-12-13 C4 plan reviewed (CHANGES NEEDED round 1, all adopted): CRITICAL label POST needs kind + numeric position; W assert "No matching cards" in the no-match state; W test 2 checks the label badge exists before removing it and is gone after; W wait for detached instead of one-off visibility; N timezone falls back to UTC. Plan: scripts/e2e/board-filters.e2e.mjs signs in as demo, creates a unique label, a labeled card and a card due workspace-local today, then checks label filter + badge, badge removal, Due this week, no-match message + column message, Clear all + focus on the label select; deletes both cards after.
+- 2026-12-13 C4 DONE (commit "test(board): e2e for board filters (refs #283)"). Verify: `node --check` passes; biome clean; the setup API calls run against a local server (label POST 201, labeled card 201, due-today card 201, workspace list shows timezone "UTC"). The browser steps can't run here (no Playwright browser in this container); they run in CI's ui-screenshots job (Chromium, parallel batch after the login rate-limit reset).
 
 ## Amendments
