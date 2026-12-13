@@ -259,21 +259,14 @@ See [`server/.env.example`](server/.env.example) for the full template.
 
 ## Testing
 
-Unit tests cover the core business logic (pure functions with no DB/Express dependencies):
+Run from the repository root with the Node version in `.nvmrc`. Use workspace-relative file paths. See the [test runner guide](.agents/skills/test-runner/SKILL.md) for integration prerequisites.
 
 ```sh
-# Run all tests
-npm test
-
-# Server tests only
-npm run test --workspace=server
-
-# Client tests only
-npm run test --workspace=client
-
-# Single test file
-npx vitest run src/core/position.test.ts
+make test-focused WORKSPACE=server FILE=src/core/position.test.ts TEST_NAME=base.gap
+make test-focused WORKSPACE=client FILE=src/features/board/BoardContext.viewMode.test.tsx
 ```
+
+Use `make test` for the default suites. Before a PR, run them once through `make test-gate` to coordinate across worktrees. Use `make help` to list targets.
 
 ## Architecture decisions
 

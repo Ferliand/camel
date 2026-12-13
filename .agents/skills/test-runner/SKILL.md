@@ -12,22 +12,22 @@ Run commands from the repository root. Check `node --version` against [`.nvmrc`]
 Use the commands in [`AGENTS.md`](../../../AGENTS.md). Pass every file path relative to its workspace.
 
 ```sh
-npm run test --workspace=server -- src/core/position.test.ts
-npm run test --workspace=client -- src/features/board/BoardContext.viewMode.test.tsx
-npm run test --workspace=server -- src/core/position.test.ts -t 'base gap'
+make test-focused WORKSPACE=server FILE=src/core/position.test.ts
+make test-focused WORKSPACE=client FILE=src/features/board/BoardContext.viewMode.test.tsx
+make test-focused WORKSPACE=server FILE=src/core/position.test.ts TEST_NAME=base.gap
 ```
 
-Check the reported files and tests. A skipped test does not verify the change. For an API routing regression, mount the composed API router in the test so sibling middleware and mount order are exercised.
+Use a regex without spaces or a leading dash for `TEST_NAME`. The target fails unless exactly the requested file runs and at least one test passes. Check the reported files and tests. A skipped test does not verify the change. For an API routing regression, mount the composed API router in the test so sibling middleware and mount order are exercised.
 
 ## Integration tests
 
-Read the target suite's gate and service requirements. Verify that the configured database is local or dedicated to testing before applying migrations or running tests that write fixtures. See [`server/.env.example`](../../../server/.env.example) for local connection settings.
+Read the target suite's gate and service requirements. Verify that the configured database is isolated for this worktree before applying migrations or running tests that write fixtures. See [`server/.env.example`](../../../server/.env.example) for local connection settings.
 
 - DB and route suites commonly use `RUN_INTEGRATION=1`. With a migrated test PostgreSQL database and Redis available, run a focused suite as shown below. `make test-integration` runs the broader server suite with the same gate. [`scripts/list-integration-tests.mjs`](../../../scripts/list-integration-tests.mjs) shows the file selection used by the DB integration CI job.
 - The live LLM pipeline uses `RUN_LLM_IT=1` and makes real provider calls. `make test-llm-integration` sets that gate through the server package script and runs the pipeline suite. Use a configured provider key and run it only when live-provider verification is in scope. The default suite and DB route regression below can run without a real provider key.
 
 ```sh
-RUN_INTEGRATION=1 npm run test --workspace=server -- src/modules/workspaces/invite-always-lifecycle.integration.test.ts
+RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/workspaces/invite-always-lifecycle.integration.test.ts
 ```
 
 ## Check local configuration on unexpected failures
@@ -35,7 +35,7 @@ RUN_INTEGRATION=1 npm run test --workspace=server -- src/modules/workspaces/invi
 Server tests can load `server/.env` through application imports. Inspect only the setting relevant to a failure and keep secrets out of output. For mocked extended-thinking tests that inherit `ANTHROPIC_THINKING_ENABLED=false` from development, rerun with a command-scoped override.
 
 ```sh
-ANTHROPIC_THINKING_ENABLED=true npm run test --workspace=server -- src/modules/agent/llm.test.ts
+ANTHROPIC_THINKING_ENABLED=true make test-focused WORKSPACE=server FILE=src/modules/agent/llm.test.ts
 ```
 
-After the focused regression passes, run the default server, client, and repository guard suites once, at the closing gate before a PR, with `make test-gate` (a cross-worktree lock around `npm run test`). Integration tests gated by environment variables are opt-in.
+After the focused regression passes, run the default server, client, and repository guard suites once, at the closing gate before a PR, with `make test-gate` (the same suites as `make test` with a cross-worktree lock). Integration tests gated by environment variables are opt-in.

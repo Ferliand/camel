@@ -26,7 +26,7 @@ dev-client: ## Start client dev server only
 
 # ---- Build & Test ----------------------------------------------------------
 
-.PHONY: build test test-integration test-llm-integration test-watch start typecheck check
+.PHONY: lint build test test-focused test-gate test-integration test-llm-integration test-watch start typecheck check
 
 build: ## Build server and client
 	@$(NPM) run build
@@ -46,12 +46,18 @@ test-watch: ## Run server tests in watch mode
 start: ## Start the built server (requires `make build` first)
 	@cd server && node dist/index.js
 
-typecheck: ## Type-check both workspaces (tsc --noEmit)
-	@echo "Checking server..."
-	@cd server && npx tsc --noEmit
-	@echo "Checking client..."
-	@cd client && npx tsc --noEmit
-	@echo "✓ All types OK"
+lint: ## Run repository lint
+	@$(NPM) run lint
+
+typecheck: ## Type-check both workspaces
+	@$(NPM) run typecheck
+
+# Preserve literal regex anchors and keep input out of the shell recipe.
+test-focused: export FOCUSED_WORKSPACE := $(value WORKSPACE)
+test-focused: export FOCUSED_FILE := $(value FILE)
+test-focused: export FOCUSED_TEST_NAME := $(value TEST_NAME)
+test-focused: ## Run one test file with WORKSPACE=server|client FILE=src/...test.ts[x] [TEST_NAME=regex]
+	@node scripts/test-focused.mjs
 
 check: ## Lint + architecture guards
 	@$(NPM) run lint
@@ -66,7 +72,7 @@ test-gate: ## Full test suite behind a cross-worktree lock (use once, right befo
 # ---- Parallel worktrees ----------------------------------------------------
 # Usage: make wt-new SLUG=fix-123 [BRANCH=fix/123-x] [OWN_DB=1]
 
-.PHONY: wt-new wt-dev wt-stop wt-list wt-rm test-gate
+.PHONY: wt-new wt-dev wt-stop wt-list wt-rm
 
 wt-new: ## Create .worktree/$(SLUG) with own ports, server/.env, deps (OWN_DB=1 for schema work)
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
@@ -86,6 +92,22 @@ wt-list: ## List managed worktrees with ports and status
 wt-rm: ## Stop + remove worktree $(SLUG) (branch kept; DROP_DB=1 drops its own DB)
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
 	@./scripts/worktree.sh rm "$(SLUG)" $(if $(filter 1,$(DROP_DB)),--drop-db,)
+
+# ---- Benchmarks (issue #304) ----------------------------------------------
+# Usage: make bench [SCENARIOS=lint,prepush] [TRIALS=3] [MODE=warm|cold] [SMOKE=1] [NOISY_LOAD=4.5]
+# scripts/bench.mjs exit codes (make prints them as "Error N" and itself exits 2):
+# 1 trial failed, 2 bad arguments, 3 environment refused, 75 test gate busy (test:full skipped), 130 interrupted.
+
+# Add PEERS=../dx-perf-b for parallel warm runs, INTERLEAVE=1 for A (peer) then B (local).
+.PHONY: bench bench-env
+
+bench: export BENCH_PEER := $(value PEERS)
+bench: ## Benchmark lint/typecheck/build/tests/pre-push (Node per .nvmrc, macOS); results in .bench/
+	@case "$$INTERLEAVE" in ""|0|1) ;; *) echo "INTERLEAVE must be 0 or 1" >&2; exit 2 ;; esac
+	@node scripts/bench.mjs $(if $(PEERS),--peers "$$BENCH_PEER") $(if $(filter 1,$(INTERLEAVE)),--interleave) $(if $(SCENARIOS),--scenarios "$(SCENARIOS)") $(if $(TRIALS),--trials "$(TRIALS)") $(if $(MODE),--mode "$(MODE)") $(if $(filter 1,$(SMOKE)),--smoke) $(if $(NOISY_LOAD),--noisy-load "$(NOISY_LOAD)")
+
+bench-env: ## Print the benchmark environment record and any refusals
+	@node scripts/bench.mjs --env-only $(if $(filter 1,$(SMOKE)),--smoke)
 
 # ---- Database & Services ---------------------------------------------------
 
