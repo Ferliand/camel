@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import {
 	chmodSync,
 	copyFileSync,
@@ -155,23 +156,37 @@ test("SIGINT to the gate's process group exits 130 and removes the lock", {
 	timeout: 15000,
 }, async () => {
 	await withRepo(async (repo) => {
-		const child = spawn("scripts/test-gate.sh", ["sleep", "30"], {
-			cwd: repo.dir,
-			env: repo.env,
-			detached: true,
-			stdio: "ignore",
-		});
-		const exited = new Promise((resolve) =>
-			child.on("exit", (code, signal) => resolve({ code, signal })),
+		// The gate publishes its PID before it installs traps or starts the command.
+		const child = spawn(
+			"scripts/test-gate.sh",
+			[
+				process.execPath,
+				"-e",
+				"console.log('ready'); setTimeout(() => {}, 30000)",
+			],
+			{
+				cwd: repo.dir,
+				env: repo.env,
+				detached: true,
+				stdio: ["ignore", "pipe", "ignore"],
+			},
 		);
-		const deadline = Date.now() + 5000;
-		while (!existsSync(join(repo.lock, "pid")) && Date.now() < deadline) {
-			await new Promise((r) => setTimeout(r, 50));
+		try {
+			const [message] = await once(child.stdout, "data", {
+				signal: AbortSignal.timeout(5000),
+			});
+			assert.equal(message.toString().trim(), "ready");
+			assert.equal(existsSync(join(repo.lock, "pid")), true);
+			const exited = once(child, "exit", { signal: AbortSignal.timeout(5000) });
+			process.kill(-child.pid, "SIGINT");
+			const [code] = await exited;
+			assert.equal(code, 130);
+			assert.equal(existsSync(repo.lock), false);
+		} finally {
+			if (child.pid && child.exitCode === null && child.signalCode === null) {
+				process.kill(-child.pid, "SIGKILL");
+			}
 		}
-		process.kill(-child.pid, "SIGINT");
-		const { code } = await exited;
-		assert.equal(code, 130);
-		assert.equal(existsSync(repo.lock), false);
 	});
 });
 
