@@ -1,5 +1,9 @@
 import type { MyWorkItem } from "../../shared/myWorkTypes";
-import { dueDateForComparison, localDateInTimezone } from "./myWorkOrdering";
+import {
+	localDateInTimezone,
+	sundayOnOrAfter,
+} from "../../shared/workspaceDates";
+import { dueDateForComparison } from "./myWorkOrdering";
 import { normalizeMyWorkStatus } from "./myWorkStatus";
 
 export interface MyWorkSummaryCounts {
@@ -14,18 +18,6 @@ export interface MyWorkSummaryCounts {
 interface WeekWindow {
 	today: string;
 	weekEnd: string;
-}
-
-function pad(value: number): string {
-	return String(value).padStart(2, "0");
-}
-
-/** Sunday on or after a `YYYY-MM-DD` date, computed in UTC so no local offset leaks in. */
-function sundayOnOrAfter(dateOnly: string): string {
-	const [year, month, day] = dateOnly.split("-").map(Number);
-	const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-	const end = new Date(Date.UTC(year, month - 1, day + ((7 - dow) % 7)));
-	return `${end.getUTCFullYear()}-${pad(end.getUTCMonth() + 1)}-${pad(end.getUTCDate())}`;
 }
 
 /** Counts for the My Work hero and stat cards, per item's workspace-local date. */
