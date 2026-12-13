@@ -139,3 +139,27 @@ Limits:
 - swap state was carried over between runs and could not be reset
 - aggregate peaks are sampled lower bounds
 - Vite bundling was not measured
+
+## Rollback
+
+The rollback was rehearsed in a disposable worktree created from this branch at ea3b1ace. Revert the compiler switch first, then the client config split:
+
+```sh
+git revert --no-commit 8bf6445a 43cfe1bd   # TypeScript 7.0.2 switch, then the client split
+git commit
+rm -rf node_modules client/node_modules server/node_modules && npm ci
+find . -name '*.tsbuildinfo' -not -path './node_modules/*' -delete
+```
+
+Revert both commits. On 5.9.3 the split client config costs 56–83% more client CPU (see the [adoption comparison](2026-12-13-issue-307-typescript7-adoption.md)). Reverting only the compiler switch is valid, but slower. The same revert also restores the pinned scripts in `scripts/bench.test.mjs`, `scripts/bench/scenarios.mjs` and `client/index.md`.
+
+Rehearsal results:
+- The revert applied without conflicts.
+- Against main at b6fd46f9, `client/package.json`, `server/package.json` and `client/tsconfig.json` were identical. `package.json` and `package-lock.json` differed only by the `typescript-5` alias.
+- `npm ci` removed every `@typescript/*` platform package.
+- `tsc -v` printed 5.9.3 at the root, in `client` and in `server`.
+- `make typecheck`, `make build` and `make check` exited 0, and `npm run test:guards` passed 79 of 79.
+
+Commit 68265689, which adds the guard alias, stays. It works on 5.9.3 and keeps the inline-400 guard independent of the workspace compiler. The perf records stay as history. The AGENTS.md worker-limit line from ea3b1ace applies only to TypeScript 7, so remove it if the rollback ships.
+
+Two caches need regenerating after a rollback. Delete the compiler's `*.tsbuildinfo` files, as above. Editors that use the workspace TypeScript should also be restarted.
