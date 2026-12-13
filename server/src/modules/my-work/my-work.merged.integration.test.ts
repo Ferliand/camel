@@ -87,12 +87,6 @@ async function cleanup() {
 		[WS],
 	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [WS]);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [WS]);
-	await pool.query(
-		"DELETE FROM tracker_item_assignees WHERE tracker_item_id IN (SELECT id FROM tracker_items WHERE workspace_id = $1)",
-		[WS],
-	);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [WS]);
 	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [WS]);
 	await pool.query("DELETE FROM tracker_vocabularies WHERE workspace_id = $1", [
 		WS,
@@ -173,16 +167,6 @@ async function seed(): Promise<Ids> {
 		"INSERT INTO card_labels (card_id, vocabulary_id) VALUES ($1, $2)",
 		[trackerId, labelId],
 	);
-	// Decoy legacy rows: if My Work still read the tracker tables it would list this.
-	const decoy = await pool.query<{ id: number }>(
-		`INSERT INTO tracker_items (workspace_id, key_number, title, description, status_id, position)
-		 VALUES ($1, 9, 'Legacy decoy', '', $2, 1024) RETURNING id`,
-		[WS, bySlot.get("in_progress")!],
-	);
-	await pool.query(
-		"INSERT INTO tracker_item_assignees (tracker_item_id, user_id) VALUES ($1, $2)",
-		[decoy.rows[0]!.id, ALICE],
-	);
 	return {
 		boardId,
 		trackerId,
@@ -235,7 +219,6 @@ itRun("My Work on the merged table", () => {
 		expect(items.find((i) => i.identity.source === "board")!.id).toBe(
 			ids.boardId,
 		);
-		expect(items.map((i) => i.title)).not.toContain("Legacy decoy");
 		expect(items.map((i) => i.title)).not.toContain("Bob only");
 	});
 
@@ -247,8 +230,6 @@ itRun("My Work on the merged table", () => {
 		expect(res.body.labels.map((l: { name: string }) => l.name)).toEqual([
 			"Urgent",
 		]);
-		const decoy = await request(app).get(`/api/my-work/${WS}/tracker/ME-9`);
-		expect(decoy.status).toBe(404);
 		const bobOnly = await request(app).get(`/api/my-work/${WS}/tracker/ME-3`);
 		expect(bobOnly.status).toBe(404);
 	});
@@ -272,11 +253,6 @@ itRun("My Work on the merged table", () => {
 		expect(after.status_id).toBe(ids.statusDone);
 		expect(after.version).toBe(before.version + 1);
 		expect(after.column_id).toBeNull();
-		const legacy = await pool.query(
-			"SELECT (SELECT count(*) FROM tracker_events WHERE workspace_id = $1)::int AS ev, (SELECT count(*) FROM tracker_items WHERE workspace_id = $1 AND key_number = 2)::int AS items",
-			[WS],
-		);
-		expect(legacy.rows[0]).toEqual({ ev: 0, items: 0 });
 		expect(mockPublishEvent).toHaveBeenCalledWith(
 			WS,
 			expect.objectContaining({

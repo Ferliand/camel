@@ -4,14 +4,7 @@ import "dotenv/config";
 import cookieParser from "cookie-parser";
 import express from "express";
 import request from "supertest";
-import {
-	afterAll,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockPublishEvent, mockCurrentUser } = vi.hoisted(() => ({
 	mockPublishEvent: vi.fn().mockResolvedValue(undefined),
@@ -82,15 +75,14 @@ async function resetWorkspace() {
 	await pool.query("DELETE FROM card_events WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
-	await pool.query("DELETE FROM card_labels WHERE card_id IN (SELECT id FROM cards WHERE workspace_id = $1)", [WORKSPACE_ID]);
+	await pool.query(
+		"DELETE FROM card_labels WHERE card_id IN (SELECT id FROM cards WHERE workspace_id = $1)",
+		[WORKSPACE_ID],
+	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [WORKSPACE_ID]);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
+	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		WORKSPACE_ID,
-	]);
-	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [WORKSPACE_ID]);
 	await pool.query("DELETE FROM tracker_vocabularies WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
@@ -154,13 +146,9 @@ async function resetWorkspaceMultiColumn(): Promise<{
 		[WORKSPACE_ID],
 	);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [WORKSPACE_ID]);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
+	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		WORKSPACE_ID,
-	]);
-	await pool.query("DELETE FROM columns WHERE workspace_id = $1", [WORKSPACE_ID]);
 	await pool.query("DELETE FROM tracker_vocabularies WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
@@ -290,12 +278,7 @@ async function createAgentExecutionCard(title: string) {
 		 (workspace_id, column_id, title, position, key_number, status_id)
 		 VALUES ($1, $2, $3, 1, 9001, $4)
 		 RETURNING id`,
-		[
-			WORKSPACE_ID,
-			agentColumn.rows[0]!.id,
-			title,
-			backlog.rows[0]!.id,
-		],
+		[WORKSPACE_ID, agentColumn.rows[0]!.id, title, backlog.rows[0]!.id],
 	);
 
 	return {
@@ -317,182 +300,180 @@ async function patchBoardStatus(
 		.send({ statusId, version });
 }
 
-describe.skipIf(!process.env.RUN_INTEGRATION)(
-	"unified work item list",
-	() => {
-		let inboxColumnId: number;
+describe.skipIf(!process.env.RUN_INTEGRATION)("unified work item list", () => {
+	let inboxColumnId: number;
 
-		beforeEach(async () => {
-			inboxColumnId = await resetWorkspace();
+	beforeEach(async () => {
+		inboxColumnId = await resetWorkspace();
+	});
+
+	afterAll(async () => {
+		await pool.query("DELETE FROM workspaces WHERE id = $1", [WORKSPACE_ID]);
+	});
+
+	it("lists board cards in GET /tracker/items with source=board", async () => {
+		const createRes = await request(app)
+			.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
+			.send({ columnId: inboxColumnId, title: "ppo" });
+		expect(createRes.status).toBe(201);
+		const cardKey = createRes.body.key as string;
+		expect(cardKey).toBeTruthy();
+
+		const listRes = await request(app).get(
+			`/api/workspaces/${WORKSPACE_ID}/tracker/items`,
+		);
+		expect(listRes.status).toBe(200);
+		const match = listRes.body.find(
+			(item: { key: string }) => item.key === cardKey,
+		);
+		expect(match).toMatchObject({
+			key: cardKey,
+			source: "board",
+			title: "ppo",
 		});
+	});
 
-		afterAll(async () => {
-			await pool.query("DELETE FROM workspaces WHERE id = $1", [WORKSPACE_ID]);
+	it("does not list agent execution cards in Tracker", async () => {
+		await createAgentExecutionCard("Agent output must stay private");
+
+		const listRes = await request(app).get(
+			`/api/workspaces/${WORKSPACE_ID}/tracker/items`,
+		);
+
+		expect(listRes.status).toBe(200);
+		expect(listRes.body).not.toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ title: "Agent output must stay private" }),
+			]),
+		);
+	});
+
+	it("does not resolve agent execution cards from Tracker detail", async () => {
+		const { key } = await createAgentExecutionCard(
+			"Agent detail must stay private",
+		);
+
+		const getRes = await request(app).get(
+			`/api/workspaces/${WORKSPACE_ID}/tracker/items/${key}`,
+		);
+
+		expect(getRes.status).toBe(404);
+	});
+
+	it("does not expose agent execution card events from Tracker", async () => {
+		const { key } = await createAgentExecutionCard(
+			"Agent events must stay private",
+		);
+
+		const eventsRes = await request(app).get(
+			`/api/workspaces/${WORKSPACE_ID}/tracker/items/${key}/events`,
+		);
+
+		expect(eventsRes.status).toBe(404);
+	});
+
+	it("does not mutate agent execution cards through Tracker status updates", async () => {
+		const { cardId, columnId, key, statusId } = await createAgentExecutionCard(
+			"Agent status must stay private",
+		);
+
+		const patchRes = await request(app)
+			.patch(`/api/workspaces/${WORKSPACE_ID}/tracker/items/${key}`)
+			.send({ statusId, version: 1 });
+
+		expect(patchRes.status).toBe(404);
+
+		const card = await pool.query<{ column_id: number; status_id: number }>(
+			`SELECT column_id, status_id FROM cards WHERE id = $1`,
+			[cardId],
+		);
+		expect(card.rows[0]).toEqual({ column_id: columnId, status_id: statusId });
+	});
+
+	it("lists board cards in GET /work-items with source=board", async () => {
+		const createRes = await request(app)
+			.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
+			.send({ columnId: inboxColumnId, title: "via work-items" });
+		const cardKey = createRes.body.key as string;
+
+		const listRes = await request(app).get(
+			`/api/workspaces/${WORKSPACE_ID}/work-items`,
+		);
+		expect(listRes.status).toBe(200);
+		const match = listRes.body.find(
+			(item: { key: string }) => item.key === cardKey,
+		);
+		expect(match).toMatchObject({
+			key: cardKey,
+			source: "board",
+			title: "via work-items",
 		});
+	});
 
-		it("lists board cards in GET /tracker/items with source=board", async () => {
-			const createRes = await request(app)
-				.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
-				.send({ columnId: inboxColumnId, title: "ppo" });
-			expect(createRes.status).toBe(201);
-			const cardKey = createRes.body.key as string;
-			expect(cardKey).toBeTruthy();
+	it("GET /tracker/items/:key resolves board cards", async () => {
+		const createRes = await request(app)
+			.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
+			.send({ columnId: inboxColumnId, title: "board detail" });
+		const cardKey = createRes.body.key as string;
 
-			const listRes = await request(app).get(
-				`/api/workspaces/${WORKSPACE_ID}/tracker/items`,
-			);
-			expect(listRes.status).toBe(200);
-			const match = listRes.body.find(
-				(item: { key: string }) => item.key === cardKey,
-			);
-			expect(match).toMatchObject({
-				key: cardKey,
-				source: "board",
-				title: "ppo",
-			});
+		const getRes = await request(app).get(
+			`/api/workspaces/${WORKSPACE_ID}/tracker/items/${cardKey}`,
+		);
+		expect(getRes.status).toBe(200);
+		expect(getRes.body).toMatchObject({
+			key: cardKey,
+			source: "board",
+			columnId: inboxColumnId,
+			columnName: "Requested",
 		});
+	});
 
-		it("does not list agent execution cards in Tracker", async () => {
-			await createAgentExecutionCard("Agent output must stay private");
+	it("rejects non-status PATCH on board items via tracker API", async () => {
+		const createRes = await request(app)
+			.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
+			.send({ columnId: inboxColumnId, title: "prio card" });
+		const cardKey = createRes.body.key as string;
 
-			const listRes = await request(app).get(
-				`/api/workspaces/${WORKSPACE_ID}/tracker/items`,
-			);
+		const patchRes = await request(app)
+			.patch(`/api/workspaces/${WORKSPACE_ID}/tracker/items/${cardKey}`)
+			.send({ priorityId: null, version: 1 });
+		expect(patchRes.status).toBe(409);
+		expect(patchRes.body.code).toBe("board_item_use_card_api");
+	});
 
-			expect(listRes.status).toBe(200);
-			expect(listRes.body).not.toEqual(
-				expect.arrayContaining([
-					expect.objectContaining({ title: "Agent output must stay private" }),
-				]),
-			);
-		});
-
-		it("does not resolve agent execution cards from Tracker detail", async () => {
-			const { key } = await createAgentExecutionCard(
-				"Agent detail must stay private",
-			);
-
-			const getRes = await request(app).get(
-				`/api/workspaces/${WORKSPACE_ID}/tracker/items/${key}`,
-			);
-
-			expect(getRes.status).toBe(404);
-		});
-
-		it("does not expose agent execution card events from Tracker", async () => {
-			const { key } = await createAgentExecutionCard(
-				"Agent events must stay private",
-			);
-
-			const eventsRes = await request(app).get(
-				`/api/workspaces/${WORKSPACE_ID}/tracker/items/${key}/events`,
-			);
-
-			expect(eventsRes.status).toBe(404);
-		});
-
-		it("does not mutate agent execution cards through Tracker status updates", async () => {
-			const { cardId, columnId, key, statusId } =
-				await createAgentExecutionCard("Agent status must stay private");
-
-			const patchRes = await request(app)
-				.patch(`/api/workspaces/${WORKSPACE_ID}/tracker/items/${key}`)
-				.send({ statusId, version: 1 });
-
-			expect(patchRes.status).toBe(404);
-
-			const card = await pool.query<{ column_id: number; status_id: number }>(
-				`SELECT column_id, status_id FROM cards WHERE id = $1`,
-				[cardId],
-			);
-			expect(card.rows[0]).toEqual({ column_id: columnId, status_id: statusId });
-		});
-
-		it("lists board cards in GET /work-items with source=board", async () => {
-			const createRes = await request(app)
-				.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
-				.send({ columnId: inboxColumnId, title: "via work-items" });
-			const cardKey = createRes.body.key as string;
-
-			const listRes = await request(app).get(
-				`/api/workspaces/${WORKSPACE_ID}/work-items`,
-			);
-			expect(listRes.status).toBe(200);
-			const match = listRes.body.find(
-				(item: { key: string }) => item.key === cardKey,
-			);
-			expect(match).toMatchObject({
-				key: cardKey,
-				source: "board",
-				title: "via work-items",
-			});
-		});
-
-		it("GET /tracker/items/:key resolves board cards", async () => {
-			const createRes = await request(app)
-				.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
-				.send({ columnId: inboxColumnId, title: "board detail" });
-			const cardKey = createRes.body.key as string;
-
-			const getRes = await request(app).get(
-				`/api/workspaces/${WORKSPACE_ID}/tracker/items/${cardKey}`,
-			);
-			expect(getRes.status).toBe(200);
-			expect(getRes.body).toMatchObject({
-				key: cardKey,
-				source: "board",
-				columnId: inboxColumnId,
-				columnName: "Requested",
-			});
-		});
-
-		it("rejects non-status PATCH on board items via tracker API", async () => {
-			const createRes = await request(app)
-				.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
-				.send({ columnId: inboxColumnId, title: "prio card" });
-			const cardKey = createRes.body.key as string;
-
-			const patchRes = await request(app)
-				.patch(`/api/workspaces/${WORKSPACE_ID}/tracker/items/${cardKey}`)
-				.send({ priorityId: null, version: 1 });
-			expect(patchRes.status).toBe(409);
-			expect(patchRes.body.code).toBe("board_item_use_card_api");
-		});
-
-		it("moves board card to done column when status changes to Done", async () => {
-			const backlog = await pool.query<{ id: number }>(
-				`SELECT id FROM tracker_vocabularies
+	it("moves board card to done column when status changes to Done", async () => {
+		const backlog = await pool.query<{ id: number }>(
+			`SELECT id FROM tracker_vocabularies
          WHERE workspace_id = $1 AND kind = 'status' AND slot = 'backlog'`,
-				[WORKSPACE_ID],
-			);
-			const done = await pool.query<{ id: number }>(
-				`SELECT id FROM tracker_vocabularies
+			[WORKSPACE_ID],
+		);
+		const done = await pool.query<{ id: number }>(
+			`SELECT id FROM tracker_vocabularies
          WHERE workspace_id = $1 AND kind = 'status' AND slot = 'done'`,
-				[WORKSPACE_ID],
-			);
-			const finished = await pool.query<{ id: number }>(
-				`SELECT id FROM columns WHERE workspace_id = $1 AND is_done = true`,
-				[WORKSPACE_ID],
-			);
+			[WORKSPACE_ID],
+		);
+		const finished = await pool.query<{ id: number }>(
+			`SELECT id FROM columns WHERE workspace_id = $1 AND is_done = true`,
+			[WORKSPACE_ID],
+		);
 
-			const createRes = await request(app)
-				.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
-				.send({ columnId: inboxColumnId, title: "move me" });
-			const cardKey = createRes.body.key as string;
-			expect(createRes.body.status?.id).toBe(backlog.rows[0]!.id);
+		const createRes = await request(app)
+			.post(`/api/workspaces/${WORKSPACE_ID}/cards`)
+			.send({ columnId: inboxColumnId, title: "move me" });
+		const cardKey = createRes.body.key as string;
+		expect(createRes.body.status?.id).toBe(backlog.rows[0]!.id);
 
-			const patchRes = await request(app)
-				.patch(`/api/workspaces/${WORKSPACE_ID}/tracker/items/${cardKey}`)
-				.send({ statusId: done.rows[0]!.id, version: 1 });
-			expect(patchRes.status).toBe(200);
-			expect(patchRes.body).toMatchObject({
-				source: "board",
-				columnId: finished.rows[0]!.id,
-			});
-			expect(patchRes.body.status.id).toBe(done.rows[0]!.id);
+		const patchRes = await request(app)
+			.patch(`/api/workspaces/${WORKSPACE_ID}/tracker/items/${cardKey}`)
+			.send({ statusId: done.rows[0]!.id, version: 1 });
+		expect(patchRes.status).toBe(200);
+		expect(patchRes.body).toMatchObject({
+			source: "board",
+			columnId: finished.rows[0]!.id,
 		});
-	},
-);
+		expect(patchRes.body.status.id).toBe(done.rows[0]!.id);
+	});
+});
 
 describe.skipIf(!process.env.RUN_INTEGRATION)(
 	"unified work item hybrid reverse",
@@ -581,7 +562,10 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 		});
 
 		it("keeps card in in_progress column when already there", async () => {
-			const card = await createBoardCard(columns.inProgressId, "already active");
+			const card = await createBoardCard(
+				columns.inProgressId,
+				"already active",
+			);
 			const patchRes = await patchBoardStatus(
 				card.key,
 				statuses.inProgressId,

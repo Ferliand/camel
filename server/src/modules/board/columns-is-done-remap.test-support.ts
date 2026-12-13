@@ -90,9 +90,6 @@ export type ActivityRow = {
 };
 
 export async function cleanup() {
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
-		WORKSPACE_ID,
-	]);
 	await pool.query("DELETE FROM card_events WHERE workspace_id = $1", [
 		WORKSPACE_ID,
 	]);
@@ -232,7 +229,7 @@ export async function cardActivities(cardIds: number[]) {
 
 export async function trackerEventCount() {
 	const result = await pool.query<{ count: string }>(
-		"SELECT count(*)::text AS count FROM tracker_events WHERE workspace_id = $1",
+		"SELECT count(*)::text AS count FROM card_events WHERE workspace_id = $1 AND event_type LIKE 'tracker\\_%'",
 		[WORKSPACE_ID],
 	);
 	return Number(result.rows[0].count);
