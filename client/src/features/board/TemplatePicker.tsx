@@ -109,7 +109,7 @@ export default function TemplatePicker({
 		<div className="flex w-full min-w-0 flex-col gap-6">
 			{/* Centered with auto margins, not justify-center: when the cards are
 			    wider than the Board, the row scrolls from the first card (#285). */}
-			<div className="overflow-x-auto pb-2">
+			<div className="overflow-x-auto pb-2 scrollbar-none">
 				<div className="mx-auto flex w-max gap-4">
 					{templates.map((template) => (
 						<TemplateCard
