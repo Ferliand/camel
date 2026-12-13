@@ -9,8 +9,6 @@ import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 const SERVER_SRC = join(REPO_ROOT, "server/src");
-// Still defines `insertInto("tracker_events")` itself until the old tables go (T21).
-const DEFINITION_FILE = "server/src/lib/tracker-activity.ts";
 const OLD_TABLES =
 	"(?:tracker_items|tracker_item_labels|tracker_item_assignees|tracker_events)";
 const WRITERS: RegExp[] = [
@@ -57,7 +55,7 @@ function findWriters(): string[] {
 	const hits: string[] = [];
 	for (const file of walk(SERVER_SRC)) {
 		const rel = relative(REPO_ROOT, file).replaceAll("\\", "/");
-		if (!isNonTestSource(rel) || rel === DEFINITION_FILE) continue;
+		if (!isNonTestSource(rel)) continue;
 		const text = stripComments(readFileSync(file, "utf8"));
 		for (const re of WRITERS) {
 			const match = re.exec(text);
@@ -96,7 +94,6 @@ describe("no writer to the old tracker tables remains", () => {
 		expect(entries.sort()).toEqual([
 			"server/src/db/seed.ts",
 			"server/src/lib/helpers.ts",
-			"server/src/lib/tracker-activity.ts",
 		]);
 	});
 });

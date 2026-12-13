@@ -84,9 +84,10 @@ export function myWorkCandidateIdentity(candidate: MyWorkCandidate): string {
 }
 
 /**
- * Merge source rows without a cross-workspace key collision. A tracker item
- * replaces a board card only for the same workspace and key number. Duplicate
- * rows caused by joins are collapsed deterministically by source/id.
+ * Merge Board and Tracker source rows. Both come from the single `cards`
+ * table, where (workspace_id, key_number) is unique, so the only overlap is a
+ * row repeated by a join; it collapses deterministically (lower id wins).
+ * Keys are scoped per workspace, never globally.
  */
 export function mergeMyWorkRows(
 	trackerRows: readonly MyWorkTrackerRow[],
@@ -97,20 +98,7 @@ export function mergeMyWorkRows(
 		if (candidate.row.key_number == null) return;
 		const scopeKey = `${candidate.row.workspace_id}:${candidate.row.key_number}`;
 		const previous = byWorkspaceKey.get(scopeKey);
-		if (!previous) {
-			byWorkspaceKey.set(scopeKey, candidate);
-			return;
-		}
-
-		// Tracker wins locally, never globally.
-		if (previous.source === "tracker" && candidate.source === "board") return;
-		if (previous.source === "board" && candidate.source === "tracker") {
-			byWorkspaceKey.set(scopeKey, candidate);
-			return;
-		}
-
-		// A repeated join row should not make response identity nondeterministic.
-		if (candidate.row.id < previous.row.id) {
+		if (!previous || candidate.row.id < previous.row.id) {
 			byWorkspaceKey.set(scopeKey, candidate);
 		}
 	};
@@ -119,8 +107,6 @@ export function mergeMyWorkRows(
 	for (const row of boardRows) add({ source: "board", row });
 	return [...byWorkspaceKey.values()];
 }
-
-export const mergeWorkItems = mergeMyWorkRows;
 
 function statusFields(row: {
 	status_category: string | null | undefined;

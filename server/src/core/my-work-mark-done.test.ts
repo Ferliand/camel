@@ -12,17 +12,12 @@ import { createMyWorkMarkDoneService } from "./my-work-mark-done.js";
 
 const mockPublishEvent = vi.hoisted(() => vi.fn());
 const mockRecordCardActivity = vi.hoisted(() => vi.fn());
-const mockRecordTrackerActivity = vi.hoisted(() => vi.fn());
 vi.mock("../realtime.js", () => ({
 	publishEvent: (...args: unknown[]) => mockPublishEvent(...args),
 	clearPresence: vi.fn(),
 }));
 vi.mock("../lib/helpers.js", () => ({
 	recordActivity: (...args: unknown[]) => mockRecordCardActivity(...args),
-}));
-vi.mock("../lib/tracker-activity.js", () => ({
-	recordTrackerActivity: (...args: unknown[]) =>
-		mockRecordTrackerActivity(...args),
 }));
 
 const actor = {
@@ -364,7 +359,6 @@ const mockBoardStatusChange = vi.fn();
 
 beforeEach(() => {
 	mockRecordCardActivity.mockReset();
-	mockRecordTrackerActivity.mockReset();
 	mockBoardStatusChange.mockReset();
 	mockPublishEvent.mockReset();
 	mockPublishEvent.mockResolvedValue(undefined);
@@ -624,7 +618,6 @@ describe("My Work Mark done command", () => {
 			tableQueries.filter((table) => table === "tracker_vocabularies"),
 		).toHaveLength(3);
 		expect(mockRecordCardActivity).not.toHaveBeenCalled();
-		expect(mockRecordTrackerActivity).not.toHaveBeenCalled();
 	});
 
 	it("rejects a Tracker mapping removal race before source or activity writes", async () => {
@@ -645,7 +638,6 @@ describe("My Work Mark done command", () => {
 		expect(tableQueries).not.toContain("tracker_items");
 		expect(tableQueries).not.toContain("tracker_item_assignees");
 		expect(mockRecordCardActivity).not.toHaveBeenCalled();
-		expect(mockRecordTrackerActivity).not.toHaveBeenCalled();
 	});
 });
 
