@@ -66,7 +66,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 
 		beforeAll(async () => {
 			s = await createScratchSchema("wim_alloc", { schema: SCHEMA });
-			await applySchema(s.client, { workItemMerge: true });
+			await applySchema(s.client);
 			mockCurrentUser.id = await insertUser(s, "alloc-owner");
 		});
 

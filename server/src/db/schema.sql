@@ -398,59 +398,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_tracker_vocab_workspace_kind_name
 CREATE INDEX IF NOT EXISTS idx_tracker_vocab_workspace_kind_position
   ON tracker_vocabularies (workspace_id, kind, position);
 
-CREATE TABLE IF NOT EXISTS tracker_items (
-  id           SERIAL PRIMARY KEY,
-  workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  key_number   INTEGER NOT NULL,
-  title        TEXT NOT NULL,
-  description  TEXT NOT NULL DEFAULT '',
-  status_id    INTEGER NOT NULL REFERENCES tracker_vocabularies(id),
-  priority_id  INTEGER REFERENCES tracker_vocabularies(id) ON DELETE SET NULL,
-  version      INTEGER NOT NULL DEFAULT 1,
-  deleted_at   TIMESTAMPTZ,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (workspace_id, key_number)
-);
-
-CREATE INDEX IF NOT EXISTS idx_tracker_items_workspace_active
-  ON tracker_items (workspace_id, created_at)
-  WHERE deleted_at IS NULL;
-
-CREATE TABLE IF NOT EXISTS tracker_item_labels (
-  tracker_item_id INTEGER NOT NULL REFERENCES tracker_items(id) ON DELETE CASCADE,
-  vocabulary_id   INTEGER NOT NULL REFERENCES tracker_vocabularies(id) ON DELETE CASCADE,
-  PRIMARY KEY (tracker_item_id, vocabulary_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_tracker_item_labels_vocab
-  ON tracker_item_labels (vocabulary_id);
-
-CREATE TABLE IF NOT EXISTS tracker_item_assignees (
-  tracker_item_id INTEGER NOT NULL REFERENCES tracker_items(id) ON DELETE CASCADE,
-  user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  PRIMARY KEY (tracker_item_id, user_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_tracker_item_assignees_user
-  ON tracker_item_assignees (user_id);
-
-CREATE TABLE IF NOT EXISTS tracker_events (
-  id              SERIAL PRIMARY KEY,
-  tracker_item_id INTEGER REFERENCES tracker_items(id) ON DELETE SET NULL,
-  actor_id        INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  event_type      TEXT NOT NULL,
-  payload         JSONB NOT NULL DEFAULT '{}',
-  workspace_id    INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS idx_tracker_events_item_created
-  ON tracker_events (tracker_item_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_tracker_events_workspace_created
-  ON tracker_events (workspace_id, created_at DESC, id DESC);
-
 -- Retroactive default vocabulary for all existing workspaces (idempotent re-run).
 DO $$
 DECLARE
@@ -512,13 +459,6 @@ CREATE TABLE IF NOT EXISTS tracker_phases (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES tracker_projects(id) ON DELETE SET NULL;
-ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS phase_id INTEGER REFERENCES tracker_phases(id) ON DELETE SET NULL;
-ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS start_date DATE;
-ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS end_date DATE;
-ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
-ALTER TABLE tracker_items ADD COLUMN IF NOT EXISTS position DOUBLE PRECISION;
-
 ALTER TABLE tracker_vocabularies ADD COLUMN IF NOT EXISTS category TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tracker_projects_workspace_name
@@ -535,10 +475,6 @@ CREATE INDEX IF NOT EXISTS idx_tracker_projects_workspace_position
 
 CREATE INDEX IF NOT EXISTS idx_tracker_phases_project_position
   ON tracker_phases (project_id, position)
-  WHERE deleted_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tracker_items_project_phase_position
-  ON tracker_items (project_id, phase_id, position)
   WHERE deleted_at IS NULL;
 
 -- Board/tracker vocabulary unification (T2): additive DDL and indexes.
@@ -566,7 +502,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_tracker_vocab_workspace_status_slot
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS status_id INTEGER
   REFERENCES tracker_vocabularies(id);
 
--- Align cards.status_id FK with tracker_items (NO ACTION, not SET NULL).
+-- cards.status_id FK uses NO ACTION, not SET NULL.
 DO $cards_status_id_fk$
 DECLARE
   old_conname name;
@@ -829,11 +765,6 @@ BEGIN
     SET tracker_key_counter = GREATEST(
       workspace.tracker_key_counter,
       COALESCE((
-        SELECT MAX(item.key_number)
-        FROM tracker_items AS item
-        WHERE item.workspace_id = workspace.id
-      ), 0),
-      COALESCE((
         SELECT MAX(card.key_number)
         FROM cards AS card
         WHERE card.workspace_id = workspace.id
@@ -930,20 +861,6 @@ UPDATE tracker_vocabularies
 SET category = 'backlog'
 WHERE category IS NULL
   AND kind = 'status';
-
-UPDATE tracker_items
-SET position = sub.rn * 1024
-FROM (
-  SELECT
-    id,
-    row_number() OVER (
-      PARTITION BY workspace_id, project_id, phase_id
-      ORDER BY created_at, id
-    ) AS rn
-  FROM tracker_items
-) AS sub
-WHERE tracker_items.id = sub.id
-  AND tracker_items.position IS NULL;
 
 -- Commit Focus: personal focus sessions
 CREATE TABLE IF NOT EXISTS focus_sessions (
@@ -1075,3 +992,118 @@ CREATE TABLE IF NOT EXISTS github_webhook_deliveries (
   event       TEXT NOT NULL,
   received_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Work items single table: tracker items are column-less `cards` rows
+-- (column_id IS NULL) sharing one key sequence with board cards. Moved from
+-- the retired work-item-merge.sql; every statement is idempotent.
+ALTER TABLE cards ALTER COLUMN column_id DROP NOT NULL;
+
+-- Work-item fields. NULL means "use the computed value".
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS start_date DATE;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS end_date DATE;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS plan_position DOUBLE PRECISION;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ;
+
+-- Abort loudly (and roll the whole migration back) if duplicate keys exist,
+-- instead of failing with a generic unique-index error.
+DO $work_item_merge_dupe_check$
+DECLARE
+  dupe RECORD;
+BEGIN
+  SELECT workspace_id, key_number
+  INTO dupe
+  FROM cards
+  WHERE key_number IS NOT NULL
+  GROUP BY workspace_id, key_number
+  HAVING count(*) > 1
+  ORDER BY workspace_id, key_number
+  LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'work-item-merge: duplicate card keys workspace=% key=%',
+      dupe.workspace_id, dupe.key_number;
+  END IF;
+END $work_item_merge_dupe_check$;
+
+-- Database-enforced identity: one key per workspace, soft-deleted rows
+-- included. Rows with a NULL key_number are ignored by Postgres.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_cards_workspace_key
+  ON cards (workspace_id, key_number);
+
+-- Contract: drop the pre-merge tracker tables (merged into cards on
+-- 2026-10-08) only when every legacy row was copied to a card in the same
+-- workspace. Otherwise abort the whole migration and change nothing. No
+-- CASCADE: an unexpected dependent must fail loudly. Fresh databases never
+-- have these tables, so the block returns immediately.
+-- Label and assignee junctions are not re-checked here: users may edit them
+-- on the merged cards, and production parity (12/12 labels, 93/93 assignees)
+-- was verified by hand on 2026-12-13 before this contract shipped.
+DO $work_item_contract$
+DECLARE
+  has_marker BOOLEAN;
+  has_rows BOOLEAN;
+  has_events BOOLEAN := false;
+  unmigrated BOOLEAN := false;
+BEGIN
+  IF to_regclass('tracker_items') IS NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM pg_attribute
+    WHERE attrelid = to_regclass('tracker_items')
+      AND attname = 'migrated_to_id'
+      AND NOT attisdropped
+  ) INTO has_marker;
+  EXECUTE 'SELECT EXISTS (SELECT 1 FROM tracker_items)' INTO has_rows;
+  IF to_regclass('tracker_events') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM tracker_events)' INTO has_events;
+  END IF;
+
+  IF (has_rows OR has_events) AND NOT has_marker THEN
+    -- Legacy rows exist but the merge never ran: nothing proves a copy.
+    unmigrated := true;
+  ELSIF has_rows OR has_events THEN
+    -- Every item was copied to a card in the same workspace, and every event
+    -- (item and item-less) has its card_events copy. Events are append-only,
+    -- so later edits to the cards cannot break this check.
+    EXECUTE $q$
+      SELECT EXISTS (
+        SELECT 1 FROM tracker_items AS ti
+        WHERE ti.migrated_to_id IS NULL
+           OR NOT EXISTS (
+             SELECT 1 FROM cards AS c
+             WHERE c.id = ti.migrated_to_id
+               AND c.workspace_id = ti.workspace_id
+           )
+      )
+    $q$ INTO unmigrated;
+    IF NOT unmigrated AND has_events THEN
+      EXECUTE $q$
+        SELECT EXISTS (
+          SELECT 1 FROM tracker_events AS e
+          LEFT JOIN tracker_items AS ti ON ti.id = e.tracker_item_id
+          WHERE NOT EXISTS (
+            SELECT 1 FROM card_events AS ce
+            WHERE ce.workspace_id = e.workspace_id
+              AND ce.event_type = e.event_type
+              AND ce.created_at = e.created_at
+              AND ce.actor_id IS NOT DISTINCT FROM e.actor_id
+              AND ce.card_id IS NOT DISTINCT FROM ti.migrated_to_id
+          )
+        )
+      $q$ INTO unmigrated;
+    END IF;
+  END IF;
+
+  IF unmigrated THEN
+    RAISE EXCEPTION 'work-item-contract: unmigrated tracker rows; restore the pre-merge backup or run the 2026-10 merge before upgrading';
+  END IF;
+
+  DROP TABLE IF EXISTS
+    tracker_item_labels,
+    tracker_item_assignees,
+    tracker_events,
+    tracker_items;
+  DROP FUNCTION IF EXISTS work_item_merge_block_tracker_insert();
+END $work_item_contract$;

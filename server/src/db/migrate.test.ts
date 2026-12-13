@@ -15,8 +15,8 @@ import { migrate } from "./migrate.js";
 function makeClient(notices: string[]) {
 	const client: any = new EventEmitter();
 	client.query = vi.fn(async (sql: string) => {
-		// Emit notices while the merge SQL runs, as Postgres would.
-		if (sql.includes("work-item-merge") || sql.length > 100) {
+		// Emit notices while the schema SQL runs, as Postgres would.
+		if (sql.length > 100) {
 			for (const message of notices) client.emit("notice", { message });
 		}
 		return {};
@@ -37,10 +37,11 @@ describe("migrate notices", () => {
 		log.mockRestore();
 	});
 
-	it("prints work-item-merge notices verbatim and removes the listener before release", async () => {
-		const gated = "work-item-merge: copy skipped (WORK_ITEM_MERGE not enabled)";
+	it("prints migration notices verbatim and removes the listener before release", async () => {
+		const gated =
+			'column "start_date" of relation "cards" already exists, skipping';
 		const summary =
-			"work-item-merge: workspace=7 tracker_before=2 cards_added=2";
+			'relation "uq_cards_workspace_key" already exists, skipping';
 		const client = makeClient([gated, summary]);
 		fakeClient.current = client;
 
@@ -54,7 +55,7 @@ describe("migrate notices", () => {
 		expect(client.listenerCount("notice")).toBe(0);
 	});
 
-	it("prints every notice, including non work-item-merge ones", async () => {
+	it("prints every notice", async () => {
 		const other = 'relation "cards" already exists, skipping';
 		const client = makeClient([other]);
 		fakeClient.current = client;
