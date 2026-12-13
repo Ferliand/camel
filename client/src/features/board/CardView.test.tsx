@@ -530,9 +530,12 @@ describe("CardView inline due date", () => {
 		expect(icon.parentElement?.className).toContain("order-last");
 	});
 
-	it("does not open the details when the body is clicked or Enter is pressed", () => {
+	it("reveals the details row but does not open the details when the body is clicked or Enter is pressed (#279)", () => {
 		const { onOpen } = renderCard();
 		fireEvent.click(screen.getByText("Keep the title visible"));
+		expect(screen.getByTestId("card-details-reveal").dataset.revealed).toBe(
+			"true",
+		);
 		const wrapper = screen
 			.getByText("Keep the title visible")
 			.closest("[aria-roledescription]") as HTMLElement;

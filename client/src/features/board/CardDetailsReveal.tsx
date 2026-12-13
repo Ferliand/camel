@@ -1,6 +1,7 @@
 import { useDndContext } from "@dnd-kit/core";
 import { PanelRightOpen } from "lucide-react";
 import {
+	type MouseEvent,
 	type PointerEvent,
 	useCallback,
 	useEffect,
@@ -18,7 +19,8 @@ export const CARD_DETAILS_LEAVE_MS = 150;
  * Hover intent for a board card's "Open details" row. Only a resting mouse
  * or pen reveals it, never while any card is being dragged, so swiping the
  * board stays light. A press collapses it at once (no animation) so the
- * drag measures the card at its normal height.
+ * drag measures the card at its normal height; a click on the card's own
+ * content then slides it out straight away (#279).
  */
 export function useCardDetailsHover() {
 	const { active } = useDndContext();
@@ -79,6 +81,22 @@ export function useCardDetailsHover() {
 		collapseNow();
 	};
 
+	/**
+	 * A click on the card's own content (title, padding, comment text) slides
+	 * the row out at once. Controls keep their own click. A click after a
+	 * drop never gets here: dnd-kit swallows it.
+	 */
+	const revealOnClick = (event: MouseEvent) => {
+		const card = event.currentTarget;
+		const target = event.target as Element;
+		if (dragging || !card.contains(target)) return;
+		const hit = target.closest(CARD_CONTROLS);
+		if (hit && hit !== card && card.contains(hit)) return;
+		clearTimer();
+		setInstant(false);
+		setRevealed(true);
+	};
+
 	return {
 		revealed,
 		instant,
@@ -86,8 +104,13 @@ export function useCardDetailsHover() {
 		onPointerLeave,
 		collapseNow,
 		collapseOnAction,
+		revealOnClick,
 	};
 }
+
+/** Things on a card that handle a click themselves. */
+const CARD_CONTROLS =
+	'button, a, input, textarea, [role="button"], [data-card-details-reveal]';
 
 /**
  * True when nothing on the card is in use: no chip popover is open and no
