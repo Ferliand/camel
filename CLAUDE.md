@@ -56,7 +56,7 @@ Several agents may work on this repo at once. Follow these rules so they do not 
 ### Stack
 
 - **Monorepo**: npm workspaces (`client/`, `server/`)
-- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS v4
+- **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS v4
 - **Backend**: Express 5 + TypeScript (NodeNext ESM)
 - **Database**: PostgreSQL 16 (Docker)
 - **Real-time**: Redis 7 (Docker) — presence + Pub/Sub → SSE
