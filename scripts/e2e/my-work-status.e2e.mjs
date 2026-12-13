@@ -150,7 +150,17 @@ test("the picker marks In Progress as current, and Done takes the row off Active
 		await choice("In Progress").getAttribute("aria-checked"),
 		"true",
 	);
-	await choice("Done").click();
+	// The row leaves the list optimistically, before the request lands, so wait
+	// for the POST itself before reading the status back.
+	const [saved] = await Promise.all([
+		page.waitForResponse(
+			(res) =>
+				res.request().method() === "POST" &&
+				new URL(res.url()).pathname.endsWith(`/board/${cardKey}/done`),
+		),
+		choice("Done").click(),
+	]);
+	assert.equal(saved.status(), 200, "marking the card done should succeed");
 	await row().waitFor({ state: "detached", timeout: 15_000 });
 	assert.equal((await cardStatus()).slot, "done");
 });

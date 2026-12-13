@@ -113,12 +113,17 @@ test("a card takes a checklist item and a comment", async () => {
 			exact: true,
 		})
 		.first();
-	// The Open details row slides out of the card after a short hover.
+	// A click on the card body slides the Open details row out at once (#279).
+	// The hover reveal waits on a one-shot pointerenter, which a re-render of
+	// the settling board can drop.
 	const card = page
 		.locator('[aria-roledescription="sortable"]', { has: openDetails })
 		.first();
-	await card.hover();
-	await card.locator("[data-card-details-reveal][data-revealed]").waitFor();
+	await card.waitFor();
+	await card.getByText(CARD_TITLE, { exact: true }).click();
+	await card
+		.locator("[data-card-details-reveal][data-revealed]")
+		.waitFor({ state: "attached" });
 	await openDetails.click();
 	const panel = page.getByRole("dialog", {
 		name: `Card details: ${CARD_TITLE}`,
