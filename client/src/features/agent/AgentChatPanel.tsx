@@ -39,7 +39,7 @@ interface AgentChatPanelProps {
 	tokenCount: number;
 	isLogExpanded: boolean;
 	setIsLogExpanded: Dispatch<SetStateAction<boolean>>;
-	logEndRef: React.RefObject<HTMLDivElement>;
+	logEndRef: React.RefObject<HTMLDivElement | null>;
 	activeWorkspaceId: number | null;
 	onSend: () => void;
 	onApprove: () => void;

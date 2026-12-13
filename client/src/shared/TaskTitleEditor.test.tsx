@@ -77,7 +77,7 @@ function EditorHarness({
 	fileCommands?: TaskFileCommandDefinition[];
 	initialDraft?: Partial<TaskMetadataDraft>;
 	onSubmit?: (title: string) => void;
-	editorRef?: React.RefObject<TaskTitleEditorHandle>;
+	editorRef?: React.RefObject<TaskTitleEditorHandle | null>;
 }) {
 	const [draft, dispatch] = useReducer(
 		taskMetadataReducer,

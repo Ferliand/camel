@@ -51,7 +51,7 @@ export interface TaskFieldCommandPopoverProps {
 	 * `anchorRef` when it returns null.
 	 */
 	getAnchorRect?: () => ViewportRect | null;
-	popoverRef?: RefObject<HTMLDivElement>;
+	popoverRef?: RefObject<HTMLDivElement | null>;
 	/** Commit the option at this index — the pointer equivalent of Enter. */
 	onSelect?: (index: number) => void;
 	/**
