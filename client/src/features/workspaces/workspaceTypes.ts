@@ -6,6 +6,8 @@ export interface Workspace {
 	role: WorkspaceRole;
 	isPersonal: boolean;
 	memberCount: number;
+	/** IANA timezone for workspace-local dates; only the workspace list sends it. */
+	timezone?: string;
 }
 
 export interface WorkspaceMember {

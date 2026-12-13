@@ -1,0 +1,64 @@
+import {
+	localDateInTimezone,
+	sundayOnOrAfter,
+} from "../../shared/workspaceDates";
+import type { Card } from "../../types";
+
+/** The Board's card filters (#283). Active dimensions combine with AND. */
+export interface BoardCardFilters {
+	labelId: number | null;
+	assigneeId: number | null;
+	projectId: number | null;
+	dueThisWeek: boolean;
+}
+
+export const EMPTY_BOARD_FILTERS: BoardCardFilters = {
+	labelId: null,
+	assigneeId: null,
+	projectId: null,
+	dueThisWeek: false,
+};
+
+/** Workspace-local today through the Sunday on or after it, inclusive. */
+export interface DueWeekWindow {
+	today: string;
+	weekEnd: string;
+}
+
+export function hasActiveBoardFilters(filters: BoardCardFilters): boolean {
+	return (
+		filters.labelId !== null ||
+		filters.assigneeId !== null ||
+		filters.projectId !== null ||
+		filters.dueThisWeek
+	);
+}
+
+export function dueThisWeekWindow(
+	now: Date,
+	timezone: string | null | undefined,
+): DueWeekWindow | null {
+	const today = localDateInTimezone(now, timezone);
+	return today ? { today, weekEnd: sundayOnOrAfter(today) } : null;
+}
+
+export function cardMatchesBoardFilters(
+	card: Card,
+	filters: BoardCardFilters,
+	week: DueWeekWindow | null,
+): boolean {
+	const { labelId, assigneeId, projectId, dueThisWeek } = filters;
+	if (labelId !== null && !card.labels?.some((label) => label.id === labelId))
+		return false;
+	if (
+		assigneeId !== null &&
+		!card.assignees.some((assignee) => assignee.id === assigneeId)
+	)
+		return false;
+	if (projectId !== null && card.projectId !== projectId) return false;
+	if (dueThisWeek) {
+		const due = card.dueDate;
+		if (!week || !due || due < week.today || due > week.weekEnd) return false;
+	}
+	return true;
+}

@@ -667,7 +667,10 @@ async function pickFieldValue(fieldLabel: string, valueLabel: string) {
 	await waitFor(() =>
 		expect(screen.getByRole("listbox", { name: "Task fields" })).toBeTruthy(),
 	);
-	const fieldOptions = screen.getAllByRole("option");
+	// Scope to the composer listbox: the toolbar filter selects have options too.
+	const fieldOptions = within(
+		screen.getByRole("listbox", { name: "Task fields" }),
+	).getAllByRole("option");
 	const fieldIndex = fieldOptions.findIndex((option) =>
 		option.textContent?.includes(fieldLabel),
 	);
@@ -680,7 +683,9 @@ async function pickFieldValue(fieldLabel: string, valueLabel: string) {
 			screen.getByRole("listbox", { name: `${fieldLabel} options` }),
 		).toBeTruthy(),
 	);
-	const valueOptions = screen.getAllByRole("option");
+	const valueOptions = within(
+		screen.getByRole("listbox", { name: `${fieldLabel} options` }),
+	).getAllByRole("option");
 	const valueIndex = valueOptions.findIndex((option) =>
 		option.textContent?.includes(valueLabel),
 	);

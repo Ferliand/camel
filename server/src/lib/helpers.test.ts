@@ -135,6 +135,33 @@ describe("serializeWorkspaceList", () => {
 		});
 	});
 
+	it("passes a workspace timezone through and omits an absent one", () => {
+		const result = serializeWorkspaceList({
+			workspaces: [
+				{
+					id: 1,
+					name: "A",
+					role: "owner",
+					isPersonal: false,
+					timezone: "Asia/Jakarta",
+				},
+				{ id: 2, name: "B", role: "owner", isPersonal: false },
+			],
+			invites: [],
+		});
+
+		expect(result.workspaces).toStrictEqual([
+			{
+				id: 1,
+				name: "A",
+				role: "owner",
+				isPersonal: false,
+				timezone: "Asia/Jakarta",
+			},
+			{ id: 2, name: "B", role: "owner", isPersonal: false },
+		]);
+	});
+
 	it("serializes empty lists", () => {
 		expect(serializeWorkspaceList({ workspaces: [], invites: [] })).toEqual({
 			workspaces: [],

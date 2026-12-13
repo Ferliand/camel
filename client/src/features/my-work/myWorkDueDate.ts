@@ -1,9 +1,6 @@
 import type { MyWorkItem } from "../../shared/myWorkTypes";
-import {
-	isMyWorkItemDueToday,
-	isMyWorkItemOverdue,
-	validDateOnly,
-} from "./myWorkOrdering";
+import { validDateOnly } from "../../shared/workspaceDates";
+import { isMyWorkItemDueToday, isMyWorkItemOverdue } from "./myWorkOrdering";
 
 export type MyWorkDueTone = "overdue" | "today" | "neutral";
 

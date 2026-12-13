@@ -34,6 +34,7 @@ export function serializeWorkspaceList(input: {
 		role: string;
 		isPersonal: boolean;
 		memberCount?: number;
+		timezone?: string;
 	}>;
 	invites: Array<{
 		id: number;
@@ -49,6 +50,7 @@ export function serializeWorkspaceList(input: {
 			role: ws.role,
 			isPersonal: ws.isPersonal,
 			...(ws.memberCount !== undefined ? { memberCount: ws.memberCount } : {}),
+			...(ws.timezone !== undefined ? { timezone: ws.timezone } : {}),
 		})),
 		pendingInvites: input.invites.map((inv) => ({
 			id: inv.id,

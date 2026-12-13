@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useId, useMemo, useRef } from "react";
+import { type ReactNode, useId, useMemo, useRef } from "react";
 import { wipStatus } from "../../shared/formatting";
 import type { Column } from "../../types";
 import type { BoardViewMode } from "./boardViewPrefs";
@@ -161,11 +161,14 @@ export function BoardToolbar({
 	boardViewMode,
 	setBoardViewMode,
 	onNewTask,
+	filters,
 }: {
 	columns: Column[];
 	boardViewMode: BoardViewMode;
 	setBoardViewMode: (mode: BoardViewMode) => void;
 	onNewTask?: (columnId: number) => void;
+	/** Card filter controls, shown in the Kanban view only (#283). */
+	filters?: ReactNode;
 }) {
 	const hasColumns = columns.length > 0;
 	const over = columns.filter(
@@ -175,6 +178,7 @@ export function BoardToolbar({
 	return (
 		<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:px-6">
 			<ViewSwitcher value={boardViewMode} onChange={setBoardViewMode} />
+			{boardViewMode === "board" && filters}
 			<div className="ml-auto flex flex-wrap items-center gap-2">
 				{hasColumns &&
 					(over > 0 ? (
