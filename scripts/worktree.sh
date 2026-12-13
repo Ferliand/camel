@@ -10,7 +10,8 @@
 #   scripts/worktree.sh rm   <slug> [--drop-db]
 set -euo pipefail
 
-main_root="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
+main_root="$(cd "$common_dir/.." && pwd)"
 wt_base="$main_root/.worktree"
 db_container="camel-kanban-db"
 
@@ -18,6 +19,8 @@ die() { echo "error: $*" >&2; exit 1; }
 
 valid_slug() {
 	[[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "slug must match [a-z0-9-]+ (got '$1')"
+	# camel_kanban_<slug> must stay under Postgres' 63-char identifier limit.
+	[ "${#1}" -le 40 ] || die "slug must be at most 40 characters"
 }
 
 port_busy() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
@@ -26,9 +29,9 @@ port_busy() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 set_env() {
 	local key="$1" value="$2" file="$3" tmp
 	tmp="$(mktemp)"
-	awk -v k="$key" -v v="$value" '
-		BEGIN { done = 0 }
-		$0 ~ "^" k "=" { print k "=" v; done = 1; next }
+	K="$key" V="$value" awk '
+		BEGIN { k = ENVIRON["K"]; v = ENVIRON["V"]; done = 0 }
+		index($0, k "=") == 1 { print k "=" v; done = 1; next }
 		{ print }
 		END { if (!done) print k "=" v }
 	' "$file" >"$tmp"
@@ -57,6 +60,31 @@ pick_slot() {
 	die "no free port slot found (1..50)"
 }
 
+# Serialises slot allocation between concurrent `new` runs. The slot counts
+# as claimed once .wt.env exists, so the lock is held until that file is
+# written (before the slow npm install).
+slot_lock="$common_dir/camel-wt-slot.lock"
+acquire_slot_lock() {
+	local tries=0 holder
+	until mkdir "$slot_lock" 2>/dev/null; do
+		holder="$(cat "$slot_lock/pid" 2>/dev/null || true)"
+		if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+			# Atomic takeover: only one waiter wins the rename.
+			mv "$slot_lock" "$slot_lock.stale.$$" 2>/dev/null && rm -rf "$slot_lock.stale.$$"
+			continue
+		fi
+		tries=$((tries + 1))
+		[ "$tries" -gt 240 ] && die "timed out waiting for slot lock $slot_lock"
+		sleep 0.5
+	done
+	echo "$$" >"$slot_lock/pid"
+}
+release_slot_lock() { rm -rf "$slot_lock"; }
+
+db_exists() {
+	docker exec "$db_container" psql -U camel -lqt | cut -d'|' -f1 | tr -d ' ' | grep -qxF "$1"
+}
+
 load_wt() {
 	valid_slug "$1"
 	dir="$wt_base/$1"
@@ -83,17 +111,35 @@ cmd_new() {
 	[ -e "$dir" ] && die "$dir already exists"
 	[ -f "$main_root/server/.env" ] || die "main checkout has no server/.env to copy"
 
+	local db_name=""
+	if [ "$own_db" = 1 ]; then
+		db_name="camel_kanban_$(echo "$slug" | tr '-' '_')"
+		db_exists "$db_name" && die "database $db_name already exists (left by an earlier worktree?). Drop it first: docker exec $db_container dropdb -U camel $db_name"
+	fi
+
+	git -C "$main_root" fetch -q origin main
+
 	local slot api_port client_port
+	acquire_slot_lock
+	trap release_slot_lock EXIT
 	slot="$(pick_slot)"
 	api_port=$((3001 + 10 * slot))
 	client_port=$((5173 + 10 * slot))
-
-	git -C "$main_root" fetch -q origin main
 	if git -C "$main_root" show-ref --verify --quiet "refs/heads/$branch"; then
 		git -C "$main_root" worktree add "$dir" "$branch"
 	else
 		git -C "$main_root" worktree add -b "$branch" "$dir" origin/main
 	fi
+	cat >"$dir/.wt.env" <<EOF
+WT_SLOT=$slot
+API_PORT=$api_port
+CLIENT_PORT=$client_port
+WT_OWN_DB=$own_db
+WT_DB_NAME=$db_name
+EOF
+	release_slot_lock
+	# From here on a failure leaves a managed, removable worktree.
+	trap '[ $? -eq 0 ] || echo "wt-new failed; clean up with: make wt-rm SLUG='"$slug"'" >&2' EXIT
 
 	local env_file="$dir/server/.env" client_url="http://localhost:$client_port"
 	cp "$main_root/server/.env" "$env_file"
@@ -103,15 +149,15 @@ cmd_new() {
 	set_env APP_BASE_URL "http://localhost:$api_port" "$env_file"
 	set_env CORS_ORIGIN "$client_url" "$env_file"
 
-	local db_name=""
 	if [ "$own_db" = 1 ]; then
-		db_name="camel_kanban_$(echo "$slug" | tr '-' '_')"
-		local url base rest query=""
+		local url base query=""
 		url="$(get_env DATABASE_URL "$env_file")"
 		[ -n "$url" ] || die "DATABASE_URL missing in server/.env"
-		base="${url%/*}"
-		rest="${url##*/}"
-		[[ "$rest" == *\?* ]] && query="?${rest#*\?}"
+		[[ "$url" =~ ^postgres(ql)?://[^/]+/[^/?\"\']+(\?[^\"\']*)?$ ]] ||
+			die "DATABASE_URL is not of the form postgres://host/db[?query]; set it by hand in $env_file"
+		base="${url%%\?*}"
+		base="${base%/*}"
+		[[ "$url" == *\?* ]] && query="?${url#*\?}"
 		set_env DATABASE_URL "$base/$db_name$query" "$env_file"
 	fi
 
@@ -123,14 +169,6 @@ cmd_new() {
 	for pat in /.wt.env /.wt/; do
 		grep -qxF "$pat" "$exclude" 2>/dev/null || echo "$pat" >>"$exclude"
 	done
-
-	cat >"$dir/.wt.env" <<EOF
-WT_SLOT=$slot
-API_PORT=$api_port
-CLIENT_PORT=$client_port
-WT_OWN_DB=$own_db
-WT_DB_NAME=$db_name
-EOF
 
 	(cd "$dir" && npm install --prefer-offline --no-audit --no-fund)
 
@@ -162,21 +200,38 @@ cmd_dev() {
 	port_busy "$client_port" && die "port $client_port already in use"
 	mkdir -p "$dir/.wt"
 	set -m
-	(cd "$dir" && nohup npm run dev --workspace=server) </dev/null >"$dir/.wt/server.log" 2>&1 &
+	# dotenv never overrides inherited vars, so drop any that the worktree's
+	# server/.env must control (e.g. an exported DATABASE_URL).
+	(cd "$dir" && env -u PORT -u DATABASE_URL -u CLIENT_URL -u APP_BASE_URL -u CORS_ORIGIN nohup npm run dev --workspace=server) </dev/null >"$dir/.wt/server.log" 2>&1 &
 	echo $! >"$dir/.wt/server.pid"
-	wait_port "$api_port" || die "server did not start; see $dir/.wt/server.log"
+	wait_port "$api_port" || { kill_group "$dir/.wt/server.pid"; die "server did not start; see $dir/.wt/server.log"; }
 	(cd "$dir" && CLIENT_PORT="$client_port" API_PORT="$api_port" nohup npm run dev --workspace=client) </dev/null >"$dir/.wt/client.log" 2>&1 &
 	echo $! >"$dir/.wt/client.pid"
-	wait_port "$client_port" || die "client did not start; see $dir/.wt/client.log"
+	wait_port "$client_port" || {
+		kill_group "$dir/.wt/client.pid"
+		kill_group "$dir/.wt/server.pid"
+		die "client did not start; see $dir/.wt/client.log"
+	}
 	set +m
 	echo "Running: http://localhost:$client_port  (API $api_port, logs in $dir/.wt/)"
+}
+
+# True when the process' working directory is inside this worktree, so a
+# stale pid file or a foreign listener on our port is never killed.
+owned_by_wt() {
+	local cwd
+	cwd="$(lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -n1)"
+	[[ "$cwd" == "$dir" || "$cwd" == "$dir"/* ]]
 }
 
 kill_group() {
 	local pid_file="$1" pid
 	[ -f "$pid_file" ] || return 0
 	pid="$(cat "$pid_file")"
-	kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+	if [[ "$pid" =~ ^[0-9]+$ ]] && owned_by_wt "$pid" &&
+		[ "$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" = "$pid" ]; then
+		kill -TERM -- "-$pid" 2>/dev/null || true
+	fi
 	rm -f "$pid_file"
 }
 
@@ -184,10 +239,12 @@ cmd_stop() {
 	load_wt "${1:-}"
 	kill_group "$dir/.wt/client.pid"
 	kill_group "$dir/.wt/server.pid"
-	# Fallback: anything still listening on this worktree's ports.
-	local p
+	# Fallback: listeners on this worktree's ports that run from this worktree.
+	local p lp
 	for p in "$client_port" "$api_port"; do
-		lsof -nP -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null | xargs kill -TERM 2>/dev/null || true
+		for lp in $(lsof -nP -tiTCP:"$p" -sTCP:LISTEN 2>/dev/null || true); do
+			owned_by_wt "$lp" && kill -TERM "$lp" 2>/dev/null || true
+		done
 	done
 	echo "Stopped $1"
 }
@@ -212,6 +269,8 @@ cmd_rm() {
 	local slug="${1:-}" drop_db=0
 	[ "${2:-}" = "--drop-db" ] && drop_db=1
 	load_wt "$slug"
+	[ -z "$(git -C "$dir" status --porcelain)" ] ||
+		die "$dir has uncommitted changes; commit or discard them first (not removing)"
 	cmd_stop "$slug"
 	# No --force: git refuses to remove a worktree with uncommitted changes.
 	git -C "$main_root" worktree remove "$dir"

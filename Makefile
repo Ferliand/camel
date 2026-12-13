@@ -71,7 +71,7 @@ test-gate: ## Full test suite behind a cross-worktree lock (use once, right befo
 
 wt-new: ## Create .worktree/$(SLUG) with own ports, server/.env, deps (OWN_DB=1 for schema work)
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
-	@./scripts/worktree.sh new "$(SLUG)" $(BRANCH) $(if $(OWN_DB),--own-db,)
+	@./scripts/worktree.sh new "$(SLUG)" $(BRANCH) $(if $(filter 1,$(OWN_DB)),--own-db,)
 
 wt-dev: ## Start dev server + client for worktree $(SLUG) in the background
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
@@ -86,7 +86,7 @@ wt-list: ## List managed worktrees with ports and status
 
 wt-rm: ## Stop + remove worktree $(SLUG) (branch kept; DROP_DB=1 drops its own DB)
 	@test -n "$(SLUG)" || (echo "Set SLUG=<slug>" >&2; exit 2)
-	@./scripts/worktree.sh rm "$(SLUG)" $(if $(DROP_DB),--drop-db,)
+	@./scripts/worktree.sh rm "$(SLUG)" $(if $(filter 1,$(DROP_DB)),--drop-db,)
 
 # ---- Database & Services ---------------------------------------------------
 
