@@ -20,8 +20,8 @@
 
 | # | Scope | Completes | Advances | Status | Commit |
 |---|-------|-----------|----------|--------|--------|
-| C1 | Card filter model + shared workspace date helpers | — | AC1, AC2 | DONE | see log |
-| C2 | Expose workspace timezone in the workspace list | — | AC2 | TODO | — |
+| C1 | Card filter model + shared workspace date helpers | — | AC1, AC2 | DONE | d4c831f |
+| C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | see log |
 | C3 | Board filter UI: menu, chips, clear, filtered columns, empty states | AC1, AC2, AC3, AC4 | — | TODO | — |
 | C4 | Playwright e2e for board filters (CI ui-screenshots job) | — | AC1, AC3 | TODO | — |
 
@@ -29,5 +29,7 @@
 
 - 2026-12-13 C1 plan reviewed (APPROVED round 1, 2 WARNING adopted): (1) move validDateOnly/localDateInTimezone/sundayOnOrAfter into client/src/shared/workspaceDates.ts, my-work imports them directly (no shim); (2) boardCardFilters.test.ts first: no filters, label among several, assignee by user id, project, AND, due window in workspace tz, Sunday-only window, overdue/null excluded, done cards still match (W2), null window matches nothing (W1); (3) boardCardFilters.ts pure functions; (4) verify focused tests + my-work tests + typecheck + lint + feature-module check; (5) one commit.
 - 2026-12-13 C1 DONE (commit "feat(board): add card filter model (refs #283)"). Verify: test red first (module missing, vitest exit 1), then `npm run test --workspace=client -- src/features/board/boardCardFilters.test.ts src/features/my-work` → Test Files 33 passed, Tests 305 passed; client typecheck clean; biome clean; check:feature-modules passed.
+- 2026-12-13 C2 plan reviewed (APPROVED round 1; W1 adopted: serializer contract test in server/src/lib/helpers.test.ts; W2 adopted: compact select keeps workspaces.ts at 300 lines): (1) tests first: serializer passes/omits timezone, new RUN_INTEGRATION test GET /api/workspaces → "UTC" without settings row, "Asia/Jakarta" with one (workspace id 93); (2) GET list leftJoins workspace_settings, coalesce UTC; serializer passes timezone when defined; (3) client Workspace.timezone optional; (4) verify; (5) one commit. Note from review: nothing in the app writes workspace_settings yet, so the window is UTC in practice until a setter ships.
+- 2026-12-13 C2 DONE (commit "feat(workspaces): include timezone in workspace list (refs #283)"). Verify: red first (helpers 1 failed; integration "expected undefined to be 'UTC'"), then `npx vitest run src/lib/helpers.test.ts src/workspaces.test.ts` → 16 passed; `RUN_INTEGRATION=1 npx vitest run src/modules/workspaces/workspaces.list.integration.test.ts` → 2 passed; typecheck clean; biome clean; check:inline-400 and check:feature-modules passed.
 
 ## Amendments
