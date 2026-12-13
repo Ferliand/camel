@@ -74,12 +74,6 @@ async function cleanupWorkspace() {
 		WORKSPACE_ID,
 	]);
 	await pool.query("DELETE FROM cards WHERE workspace_id = $1", [WORKSPACE_ID]);
-	await pool.query("DELETE FROM tracker_events WHERE workspace_id = $1", [
-		WORKSPACE_ID,
-	]);
-	await pool.query("DELETE FROM tracker_items WHERE workspace_id = $1", [
-		WORKSPACE_ID,
-	]);
 	await pool.query(
 		"UPDATE workspaces SET tracker_key_counter = 0, name = 'Camel' WHERE id = $1",
 		[WORKSPACE_ID],
@@ -132,14 +126,6 @@ async function eventTypes(cardId: number): Promise<string[]> {
 	return rows.map((r) => r.event_type);
 }
 
-async function count(table: string): Promise<number> {
-	const { rows } = await pool.query(
-		`SELECT count(*)::int AS n FROM ${table} WHERE workspace_id = $1`,
-		[WORKSPACE_ID],
-	);
-	return rows[0].n;
-}
-
 beforeEach(async () => {
 	await setupFixtures();
 	await cleanupWorkspace();
@@ -181,8 +167,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				expect(row.version).toBe(1);
 				expect(row.updated_at).not.toBeNull();
 			}
-			expect(await count("tracker_items")).toBe(0);
-			expect(await count("tracker_events")).toBe(0);
 			expect(await eventTypes(first.body.id)).toEqual(["tracker_item_created"]);
 
 			const patched = await request(app)
@@ -211,8 +195,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				version: 2,
 			});
 			expect(await eventTypes(first.body.id)).toHaveLength(2);
-			expect(await count("tracker_items")).toBe(0);
-			expect(await count("tracker_events")).toBe(0);
 		});
 
 		describe("soft-delete and reorder", () => {
@@ -265,7 +247,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					"tracker_item_updated",
 				]);
 				expect(await eventTypes(a)).toEqual(["tracker_item_created"]);
-				expect(await count("tracker_items")).toBe(0);
 			});
 
 			it("rebalances plan_position when neighbors are too close", async () => {
@@ -311,7 +292,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					.delete(`${BASE}/tracker/items/CA-2`)
 					.send({ version: 1 });
 				expect(again.status).toBe(404);
-				expect(await count("tracker_items")).toBe(0);
 			});
 		});
 
@@ -377,8 +357,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					"tracker_item_updated",
 				]);
 				expect(events[1].payload.changed).toEqual(["status"]);
-				expect(await count("tracker_items")).toBe(0);
-				expect(await count("tracker_events")).toBe(0);
 			});
 
 			it("returns 409 on a stale version and 400 on an unknown status", async () => {
@@ -419,18 +397,9 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					"SELECT user_id FROM card_assignees WHERE card_id = $1 ORDER BY 1",
 					[cardId],
 				);
-				const legacy = await pool.query(
-					`SELECT
-					   (SELECT count(*)::int FROM tracker_item_labels til
-					      JOIN tracker_vocabularies v ON v.id = til.vocabulary_id
-					      WHERE v.workspace_id = $2) AS labels,
-					   (SELECT count(*)::int FROM tracker_item_assignees WHERE user_id = $1) AS assignees`,
-					[ASSIGNEE_ID, WORKSPACE_ID],
-				);
 				return {
 					labels: labels.rows.map((r) => r.vocabulary_id),
 					assignees: assignees.rows.map((r) => r.user_id),
-					legacy: legacy.rows[0],
 				};
 			}
 
@@ -481,7 +450,6 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				const after = await junctions(id);
 				expect(after.labels).toEqual([]);
 				expect(after.assignees).toEqual([]);
-				expect(after.legacy).toEqual({ labels: 0, assignees: 0 });
 
 				const events = await pool.query(
 					"SELECT payload FROM card_events WHERE card_id = $1 AND event_type = 'tracker_item_updated' ORDER BY id",
