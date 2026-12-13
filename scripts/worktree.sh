@@ -115,6 +115,15 @@ cmd_new() {
 		set_env DATABASE_URL "$base/$db_name$query" "$env_file"
 	fi
 
+	# Ignore helper files via the shared info/exclude too, so worktrees on
+	# branches without the .gitignore entries can still be removed cleanly.
+	local exclude pat
+	exclude="$(cd "$(git rev-parse --git-common-dir)" && pwd)/info/exclude"
+	mkdir -p "$(dirname "$exclude")"
+	for pat in /.wt.env /.wt/; do
+		grep -qxF "$pat" "$exclude" 2>/dev/null || echo "$pat" >>"$exclude"
+	done
+
 	cat >"$dir/.wt.env" <<EOF
 WT_SLOT=$slot
 API_PORT=$api_port

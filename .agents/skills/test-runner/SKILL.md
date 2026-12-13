@@ -38,4 +38,4 @@ Server tests can load `server/.env` through application imports. Inspect only th
 ANTHROPIC_THINKING_ENABLED=true npm run test --workspace=server -- src/modules/agent/llm.test.ts
 ```
 
-After the focused regression passes, use `npm run test` for the default server, client, and repository guard suites. Integration tests gated by environment variables are opt-in.
+After the focused regression passes, run the default server, client, and repository guard suites once, at the closing gate before a PR, with `make test-gate` (a cross-worktree lock around `npm run test`). Integration tests gated by environment variables are opt-in.
