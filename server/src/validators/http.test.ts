@@ -48,22 +48,42 @@ describe("parseWith", () => {
 		});
 	});
 
-	it("keeps field names that collide with Object.prototype members", () => {
+	it("validates toString and strips a declared __proto__ key from object data", () => {
+		const fields = z.object({
+			toString: z.string({ error: "a" }),
+			["__proto__"]: z.string({ error: "b" }),
+		});
 		const input = JSON.parse('{"toString":1,"__proto__":1}');
+		expect(parseWith(fields, input, { fieldErrors: true })).toEqual({
+			ok: false,
+			body: { error: "a", fieldErrors: { toString: "a" } },
+		});
+
 		const result = parseWith(
-			z.object({
-				toString: z.string({ error: "a" }),
-				["__proto__"]: z.string({ error: "b" }),
-			}),
-			input,
-			{ fieldErrors: true },
+			fields,
+			JSON.parse('{"toString":"valid","__proto__":1}'),
 		);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(result.data.toString).toBe("valid");
+		expect(Object.hasOwn(result.data, "__proto__")).toBe(false);
+		expect(Object.getPrototypeOf(result.data)).toBe(Object.prototype);
+	});
+
+	it("keeps field names that collide with Object.prototype members", () => {
+		// Exercise issue mapping independently of Zod’s object key filtering.
+		const fields = z.unknown().superRefine((_, ctx) => {
+			ctx.addIssue({ code: "custom", path: ["toString"], message: "a" });
+			ctx.addIssue({ code: "custom", path: ["__proto__"], message: "b" });
+		});
+		const result = parseWith(fields, {}, { fieldErrors: true });
 		expect(result.ok).toBe(false);
 		if (result.ok) return;
-		expect(Object.keys(result.body.fieldErrors ?? {}).sort()).toEqual([
-			"__proto__",
-			"toString",
-		]);
+		const errors = result.body.fieldErrors ?? {};
+		expect(Object.keys(errors).sort()).toEqual(["__proto__", "toString"]);
+		expect(errors.toString).toBe("a");
+		expect(errors["__proto__"]).toBe("b");
+		expect(Object.getPrototypeOf(errors)).toBe(Object.prototype);
 	});
 
 	it("omits fieldErrors when issues have no field path", () => {

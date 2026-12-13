@@ -22,7 +22,7 @@ export function useAddCardDetailCommands({
 	popoversEnabled,
 }: {
 	state: ReturnType<typeof useAddCardDetails>;
-	editorShellRef: RefObject<HTMLDivElement>;
+	editorShellRef: RefObject<HTMLDivElement | null>;
 	fieldErrors: TaskCreateFieldErrors;
 	popoversEnabled: boolean;
 }) {

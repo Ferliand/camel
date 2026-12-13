@@ -16,7 +16,7 @@ const POPOVER_HEIGHT = 250;
 
 export interface ImageUploadPopoverProps {
 	open: boolean;
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	accept?: string;
 	multiple?: boolean;
 	onFilesSelected: (files: File[]) => void;

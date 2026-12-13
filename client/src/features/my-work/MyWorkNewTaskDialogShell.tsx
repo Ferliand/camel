@@ -9,7 +9,7 @@ export function MyWorkNewTaskDialogShell({
 	onClose,
 	children,
 }: {
-	panelRef: RefObject<HTMLDivElement>;
+	panelRef: RefObject<HTMLDivElement | null>;
 	pending: boolean;
 	onClose: () => void;
 	children: ReactNode;

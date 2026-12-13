@@ -11,8 +11,8 @@ export type AnchoredPopoverCloseReason = "escape" | "outside";
 
 interface UseAnchoredPopoverOptions {
 	open: boolean;
-	anchorRef: RefObject<HTMLElement>;
-	popoverRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
+	popoverRef: RefObject<HTMLElement | null>;
 	onClose: (reason: AnchoredPopoverCloseReason) => void;
 	/** Size used until the panel has been measured. */
 	fallbackWidth: number;

@@ -44,14 +44,14 @@ export interface TaskFieldCommandPopoverProps {
 	catalogState?: TaskFieldCatalogState;
 	onRetry?: () => void;
 	listboxId: string;
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	/**
 	 * Preferred anchor, re-measured on every reposition. Lets the caller point
 	 * the popover at the caret instead of the whole field. Falls back to
 	 * `anchorRef` when it returns null.
 	 */
 	getAnchorRect?: () => ViewportRect | null;
-	popoverRef?: RefObject<HTMLDivElement>;
+	popoverRef?: RefObject<HTMLDivElement | null>;
 	/** Commit the option at this index — the pointer equivalent of Enter. */
 	onSelect?: (index: number) => void;
 	/**

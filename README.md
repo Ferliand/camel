@@ -9,7 +9,7 @@
   LLM agent pipeline for research and reporting.
 
   ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?style=flat-square&logo=typescript)
-  ![React](https://img.shields.io/badge/React-18-61dafb?style=flat-square&logo=react)
+  ![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react)
   ![Express](https://img.shields.io/badge/Express-5-000000?style=flat-square&logo=express)
   ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169e1?style=flat-square&logo=postgresql)
   ![Redis](https://img.shields.io/badge/Redis-7-dc382d?style=flat-square&logo=redis)
@@ -38,7 +38,7 @@ Camel Kanban is a full-stack, multi-user kanban board designed for small and gro
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | React 18 + TypeScript + Vite + Tailwind CSS v4 |
+| Frontend | React 19 + TypeScript + Vite + Tailwind CSS v4 |
 | Backend | Express 5 + TypeScript (NodeNext ESM) |
 | Database | PostgreSQL 16 (Docker) |
 | Real-time | Redis 7 (Docker) — presence tracking + Pub/Sub fan-out to SSE |

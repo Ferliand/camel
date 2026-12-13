@@ -24,7 +24,7 @@ const DETAIL_KEY =
 
 interface DetailSheetHeaderProps {
 	keyValue: string;
-	closeButtonRef: RefObject<HTMLButtonElement>;
+	closeButtonRef: RefObject<HTMLButtonElement | null>;
 	onClose: () => void;
 }
 
@@ -79,7 +79,7 @@ async function refreshDetailAfterFailure(
 
 type DetailSheetFrameProps = DetailSheetHeaderProps &
 	Omit<DetailSheetBodyProps, "onRefresh"> & {
-		dialogRef: RefObject<HTMLElement>;
+		dialogRef: RefObject<HTMLElement | null>;
 		closing: boolean;
 		onRefresh?: () => void | Promise<void>;
 	};

@@ -7,7 +7,7 @@ import { CARD_DESCRIPTION_MAX_LENGTH } from "./addCardDetailLimits";
 
 interface Props {
 	open: boolean;
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	value: string;
 	onChange: (value: string) => void;
 	onClose: (reason: AddCardDetailCloseReason) => void;

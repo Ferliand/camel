@@ -17,7 +17,7 @@ import {
 
 interface Props {
 	open: boolean;
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	items: string[];
 	draft: string;
 	onDraftChange: (value: string) => void;

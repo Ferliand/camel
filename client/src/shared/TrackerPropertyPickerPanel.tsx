@@ -15,7 +15,7 @@ interface Props {
 	onActiveChange: (index: number) => void;
 	onChoose: (id: string) => void;
 	/** Lets a host focus the search itself when `autoFocus` can't (hidden panel). */
-	inputRef?: RefObject<HTMLInputElement>;
+	inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 export function TrackerPropertyPickerPanel({

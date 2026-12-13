@@ -10,7 +10,7 @@ export type AddCardDetailCloseReason = AnchoredPopoverCloseReason | "done";
 
 interface Props {
 	open: boolean;
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	title: string;
 	fallbackHeight: number;
 	onClose: (reason: AddCardDetailCloseReason) => void;

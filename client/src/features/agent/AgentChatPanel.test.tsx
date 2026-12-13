@@ -55,7 +55,7 @@ function makeProps(overrides: Partial<Props> = {}): Props {
 		tokenCount: 0,
 		isLogExpanded: false,
 		setIsLogExpanded: vi.fn(),
-		logEndRef: createRef<HTMLDivElement>() as React.RefObject<HTMLDivElement>,
+		logEndRef: createRef<HTMLDivElement>(),
 		activeWorkspaceId: 1,
 		onSend: vi.fn(),
 		onApprove: vi.fn(),

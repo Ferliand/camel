@@ -1,6 +1,6 @@
 # Client Directory Index
 
-React 18 + Vite + Tailwind v4 frontend for Camel Kanban.
+React 19 + Vite + Tailwind v4 frontend for Camel Kanban.
 
 ## Files
 

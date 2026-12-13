@@ -32,7 +32,7 @@ function BellDialog({
 	onClose,
 	onDismiss,
 }: {
-	anchorRef: RefObject<HTMLButtonElement>;
+	anchorRef: RefObject<HTMLButtonElement | null>;
 	/** Closes and returns focus to the bell. */
 	onClose: () => void;
 	/** Closes and leaves focus with whatever took over. */

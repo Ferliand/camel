@@ -415,8 +415,10 @@ describe("bug-hunting: multi-turn conversation", () => {
 		render(<AgentPage />);
 		await waitForAgentPanel();
 
-		expect(screen.getByText("What were the findings?")).toBeTruthy();
-		expect(screen.getByText("Stored assistant reply from DB")).toBeTruthy();
+		await waitFor(() => {
+			expect(screen.getByText("What were the findings?")).toBeTruthy();
+			expect(screen.getByText("Stored assistant reply from DB")).toBeTruthy();
+		});
 	});
 
 	it("shows streamed ASK response once via SSE when streamed flag is set", async () => {

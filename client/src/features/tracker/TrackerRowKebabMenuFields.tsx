@@ -1,5 +1,7 @@
 import { Folder, Signpost, Tag, UserRound } from "lucide-react";
 import type { RefObject } from "react";
+import { Avatar, LabelDot, PriorityGlyph } from "../../shared/TrackerGlyphs";
+import { TrackerPropertyPicker } from "../../shared/TrackerPropertyPicker";
 import { NO_PRIORITY } from "../../shared/trackerUtils";
 import type {
 	TrackerItem,
@@ -7,8 +9,6 @@ import type {
 	TrackerVocabulary,
 	WorkspaceMember,
 } from "../../types";
-import { Avatar, LabelDot, PriorityGlyph } from "../../shared/TrackerGlyphs";
-import { TrackerPropertyPicker } from "../../shared/TrackerPropertyPicker";
 import {
 	TrackerRowDatePopover,
 	type TrackerRowDatePopoverHandle,
@@ -25,7 +25,7 @@ export interface TrackerRowKebabMenuFieldsProps {
 	item: TrackerItem;
 	activeField: KebabActiveField;
 	requestField: (next: KebabActiveField) => void;
-	datePopoverRef: RefObject<TrackerRowDatePopoverHandle>;
+	datePopoverRef: RefObject<TrackerRowDatePopoverHandle | null>;
 	projects?: TrackerProject[];
 	priorities: TrackerVocabulary[];
 	labels?: TrackerVocabulary[];

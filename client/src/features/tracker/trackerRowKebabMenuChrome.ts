@@ -27,7 +27,7 @@ export function useTrackerRowKebabMenuChrome({
 	open,
 	onOpenChange,
 }: {
-	anchorRef: RefObject<HTMLElement>;
+	anchorRef: RefObject<HTMLElement | null>;
 	idPrefix: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;

@@ -11,7 +11,7 @@ import type { OpenPicker } from "./useTrackerRowOpenPicker";
 
 export interface TrackerRowKebabTriggerProps {
 	item: TrackerItem;
-	kebabRef: RefObject<HTMLButtonElement>;
+	kebabRef: RefObject<HTMLButtonElement | null>;
 	openPicker: OpenPicker;
 	requestPicker: (next: OpenPicker) => void;
 	projects?: TrackerProject[];

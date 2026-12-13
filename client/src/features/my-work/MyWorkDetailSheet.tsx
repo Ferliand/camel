@@ -32,7 +32,7 @@ function getDialogFocusableElements(dialog: HTMLElement): HTMLElement[] {
 
 function captureDetailTrigger(
 	triggerRef: { current: HTMLElement | null },
-	dialogRef: RefObject<HTMLElement>,
+	dialogRef: RefObject<HTMLElement | null>,
 ) {
 	const activeElement = document.activeElement;
 	if (
@@ -93,8 +93,8 @@ function trapDetailSheetFocus(
 
 function useDetailSheetFocusLifecycle(
 	selection: MyWorkDetailSelection | null,
-	closeButtonRef: RefObject<HTMLButtonElement>,
-	dialogRef: RefObject<HTMLElement>,
+	closeButtonRef: RefObject<HTMLButtonElement | null>,
+	dialogRef: RefObject<HTMLElement | null>,
 	triggerRef: { current: HTMLElement | null },
 ) {
 	useEffect(() => {
@@ -108,8 +108,8 @@ function useDetailSheetFocusLifecycle(
 function useDetailSheetKeyboard(
 	selection: MyWorkDetailSelection | null,
 	onClose: () => void,
-	closeButtonRef: RefObject<HTMLButtonElement>,
-	dialogRef: RefObject<HTMLElement>,
+	closeButtonRef: RefObject<HTMLButtonElement | null>,
+	dialogRef: RefObject<HTMLElement | null>,
 	higherPriorityOverlayOpen: boolean,
 ) {
 	const triggerRef = useRef<HTMLElement | null>(null);
