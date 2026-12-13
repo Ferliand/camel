@@ -629,6 +629,23 @@ describe("Filtered column (#283)", () => {
 		expect(section.textContent).toContain("3 / 3");
 	});
 
+	it("says no cards match when a column's cards are all filtered out", () => {
+		const section = renderFiltered(
+			makeColumn({ cards: [makeCard(1), makeCard(2)] }),
+			() => false,
+		);
+
+		expect(within(section).getByText("No matching cards")).toBeTruthy();
+		expect(within(section).queryByText("Nothing here yet.")).toBeNull();
+	});
+
+	it("keeps the empty column message for a column with no cards", () => {
+		const section = renderFiltered(makeColumn({ cards: [] }), () => false);
+
+		expect(within(section).getByText("Nothing here yet.")).toBeTruthy();
+		expect(within(section).queryByText("No matching cards")).toBeNull();
+	});
+
 	it("stacks a Done column by its matching cards only", () => {
 		const section = renderFiltered(
 			makeColumn({

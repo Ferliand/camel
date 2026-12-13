@@ -32,6 +32,7 @@ const BUG = {
 	position: 1,
 	colour: "",
 };
+const DOCS = { ...BUG, id: 21, name: "Docs", position: 2 };
 
 function card(id: number, title: string, overrides: Partial<Card> = {}): Card {
 	return {
@@ -112,20 +113,20 @@ const board = [
 	column(2, "Doing", [card(3, "Polish header")]),
 ];
 
-function view() {
+function view(initial: Column[] = board) {
 	return (
 		<MemoryRouter>
 			<ToastProvider>
-				<Fixture initial={board} />
+				<Fixture initial={initial} />
 			</ToastProvider>
 		</MemoryRouter>
 	);
 }
 
-async function renderBoard() {
+async function renderBoard(initial: Column[] = board) {
 	let result: ReturnType<typeof render> | undefined;
 	await act(async () => {
-		result = render(view());
+		result = render(view(initial));
 	});
 	return result!;
 }
@@ -144,7 +145,7 @@ beforeEach(() => {
 	workspace.id = 7;
 	vi.spyOn(api, "getWorkspaceMembers").mockResolvedValue({ members: [] });
 	vi.spyOn(api, "listTrackerVocabularies").mockImplementation(
-		async (_workspaceId, kind) => (kind === "label" ? [BUG] : []),
+		async (_workspaceId, kind) => (kind === "label" ? [BUG, DOCS] : []),
 	);
 	vi.spyOn(api, "listTrackerProjects").mockResolvedValue([]);
 });
@@ -185,5 +186,43 @@ describe("BoardPageSurface filters", () => {
 				}) as HTMLSelectElement
 			).value,
 		).toBe("");
+	});
+
+	it("says no cards match, then Clear all brings every card back", async () => {
+		await renderBoard();
+		chooseLabel("21");
+
+		expect(screen.getByText("No cards match these filters.")).toBeTruthy();
+		expect(screen.getByRole("heading", { name: "Ready" })).toBeTruthy();
+		expect(screen.getAllByText("No matching cards")).toHaveLength(2);
+
+		fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+
+		expect(screen.queryByText("No cards match these filters.")).toBeNull();
+		expect(screen.getByText("Fix login")).toBeTruthy();
+		expect(screen.getByText("Write docs")).toBeTruthy();
+		expect(screen.getByText("Polish header")).toBeTruthy();
+	});
+
+	it("removes one filter from its badge and keeps the others", async () => {
+		await renderBoard();
+		chooseLabel("20");
+		fireEvent.click(screen.getByRole("button", { name: "Due this week" }));
+		expect(screen.queryByText("Fix login")).toBeNull();
+
+		fireEvent.click(
+			screen.getByRole("button", { name: "Remove filter Due this week" }),
+		);
+
+		expect(screen.getByText("Fix login")).toBeTruthy();
+		expect(screen.queryByText("Write docs")).toBeNull();
+	});
+
+	it("keeps the empty board message apart from a no-match one", async () => {
+		await renderBoard([column(1, "Ready", []), column(2, "Doing", [])]);
+		chooseLabel("20");
+
+		expect(screen.queryByText("No cards match these filters.")).toBeNull();
+		expect(screen.getAllByText("Nothing here yet.")).toHaveLength(2);
 	});
 });

@@ -23,8 +23,8 @@
 | C1 | Card filter model + shared workspace date helpers | — | AC1, AC2 | DONE | d4c831f |
 | C2 | Expose workspace timezone in the workspace list | — | AC2 | DONE | 6537261 |
 | C3 | Board filter UI (SPLIT into C3a + C3b, see log) | — | — | SPLIT | — |
-| C3a | Toolbar filter controls + filtered columns (WIP and drag on full data) | AC1, AC2, AC4 | — | DONE | see log |
-| C3b | Active filter badges with ×, Clear all, column and board empty states | AC3 | — | TODO | — |
+| C3a | Toolbar filter controls + filtered columns (WIP and drag on full data) | AC1, AC2, AC4 | — | DONE | 0a89199 |
+| C3b | Active filter badges with ×, Clear all, column and board empty states | AC3 | — | DONE | see log |
 | C4 | Playwright e2e for board filters (CI ui-screenshots job) | — | AC1, AC3 | TODO | — |
 
 ## Log
@@ -36,5 +36,7 @@
 - 2026-12-13 C3 SPLIT into C3a (controls + filtering) and C3b (active filter row + empty states) to keep each commit small.
 - 2026-12-13 C3a plan reviewed (APPROVED round 1, warnings adopted): (1) tests first: ColumnView with cardFilter shows only matching cards, sortable ids, WIP badge/sr text on full count, Done stack counts shown cards; BoardFilterControls renders label/assignee/project selects from catalogs + Due this week toggle (aria-pressed); BoardPageSurface.filters test: picking a label hides others while toolbar WIP warning stays, switching workspace resets filters; (2) ColumnView `cardFilter` prop, Done stack uses shown cards; (3) BoardFilterControls with classes from shared/atomClasses (no my-work import); (4) BoardPageSurface: filters keyed to workspace id, cardFilter memo keyed on filters/timezone/today, TaskMetadataCatalogProvider lifted to wrap toolbar + body only in board mode with Outlet outside; filter slot only when the board has columns; (5) verify; (6) one commit.
 - 2026-12-13 C3a DONE (commit "feat(board): filter board cards by label, assignee, project, due week (refs #283)"). Verify: red first (4 failed: ColumnView filter tests, no "Filter cards" group, BoardFilterControls missing), then focused 3 files → 24 passed. Full client suite surfaced 3 failures in src/pages/BoardPage.test.tsx: its pickFieldValue helper counted every role=option on the page, which now includes the filter selects; scoped the helper to the composer listboxes. Then `vitest run src/pages/BoardPage.test.tsx src/features/board` → 62 files, 593 passed (rest of full suite: 234 files passed before the fix); typecheck clean; biome clean; check:feature-modules and check:inline-400 passed.
+- 2026-12-13 C3b plan reviewed (CHANGES NEEDED round 1, all adopted): W1 board says no cards match only when the Board has cards (test: empty columns + filter keep "Nothing here yet."); W2 focus moves to the next badge (or Clear all) after a remove and to the label select after Clear all (test); N1 status line stays mounted, only its text changes; N2 badges primary-200/-800, lighter primary-100 on hover per brief; N4 row uses px-6. Plan: tests first (ColumnView "No matching cards", BoardActiveFilters badges/remove/Clear all/Unavailable/status/focus, surface no-match + Clear all + single remove + empty board), then ColumnView message, BoardActiveFilters.tsx, useBoardFilterOptions.ts shared with BoardFilterControls, surface wiring.
+- 2026-12-13 C3b DONE (commit "feat(board): show active board filters and no-match states (refs #283)"). Verify: red first (BoardActiveFilters import missing; 3 failed), then focused 4 files → 34 passed; `vitest run src/features/board src/pages` → 79 files, 901 passed; typecheck clean; biome clean; check:feature-modules and check:inline-400 passed.
 
 ## Amendments

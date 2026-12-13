@@ -13,6 +13,7 @@ import { useWorkspace } from "../../shared/WorkspaceContext";
 import { localDateInTimezone } from "../../shared/workspaceDates";
 import type { Card } from "../../types";
 import { AddColumn } from "./AddColumn";
+import { BoardActiveFilters } from "./BoardActiveFilters";
 import type { useBoard } from "./BoardContext";
 import { BoardFilterControls } from "./BoardFilterControls";
 import BoardTimelinePanel from "./BoardTimelinePanel";
@@ -74,6 +75,13 @@ export function BoardPageSurface({
 			today === null ? null : dueThisWeekWindow(new Date(), timezone);
 		return (card: Card) => cardMatchesBoardFilters(card, filters, week);
 	}, [filters, timezone, today]);
+	// An empty Board is not a "no match": it needs at least one card.
+	const noMatches = useMemo(() => {
+		if (!cardFilter || !columns) return false;
+		const cards = columns.flatMap((column) => column.cards);
+		return cards.length > 0 && !cards.some(cardFilter);
+	}, [columns, cardFilter]);
+	const labelSelectRef = useRef<HTMLSelectElement>(null);
 	const hasBoardColumns =
 		boardViewMode === "board" && !loadError && Boolean(columns?.length);
 	const showToast = useShowToast();
@@ -141,10 +149,22 @@ export function BoardPageSurface({
 								: undefined
 						}
 						filters={
-							columns.length > 0 && (
-								<BoardFilterControls filters={filters} onChange={setFilters} />
+							hasBoardColumns && (
+								<BoardFilterControls
+									filters={filters}
+									onChange={setFilters}
+									labelSelectRef={labelSelectRef}
+								/>
 							)
 						}
+					/>
+				)}
+				{hasBoardColumns && (
+					<BoardActiveFilters
+						filters={filters}
+						onChange={setFilters}
+						noMatches={noMatches}
+						focusAfterClearRef={labelSelectRef}
 					/>
 				)}
 

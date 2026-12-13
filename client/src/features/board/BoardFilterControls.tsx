@@ -1,17 +1,16 @@
 import { CalendarClock } from "lucide-react";
+import type { Ref } from "react";
 import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
-import { useTaskMetadataCatalogs } from "../../shared/TaskMetadataCatalogProvider";
 import type { BoardCardFilters } from "./boardCardFilters";
+import {
+	type BoardFilterOption,
+	useBoardFilterOptions,
+} from "./useBoardFilterOptions";
 
 const PILL_INPUT_CLASS = inputBaseClass.replace("rounded-md", "rounded-full");
 const SELECT_CLASS = `h-9 max-w-[11rem] px-3 text-sm transition-colors motion-reduce:transition-none ${PILL_INPUT_CLASS} ${inputOkClass}`;
 
 type IdKey = "labelId" | "assigneeId" | "projectId";
-
-interface Option {
-	id: number;
-	name: string;
-}
 
 function FilterSelect({
 	label,
@@ -19,12 +18,14 @@ function FilterSelect({
 	options,
 	value,
 	onChange,
+	selectRef,
 }: {
 	label: string;
 	anyLabel: string;
-	options: Option[];
+	options: BoardFilterOption[];
 	value: number | null;
 	onChange: (value: number | null) => void;
+	selectRef?: Ref<HTMLSelectElement>;
 }) {
 	// Keep a selection visible even after its option leaves the catalog.
 	const shown =
@@ -33,6 +34,7 @@ function FilterSelect({
 			: options;
 	return (
 		<select
+			ref={selectRef}
 			aria-label={label}
 			value={value === null ? "" : String(value)}
 			onChange={(event) =>
@@ -54,13 +56,14 @@ function FilterSelect({
 export function BoardFilterControls({
 	filters,
 	onChange,
+	labelSelectRef,
 }: {
 	filters: BoardCardFilters;
 	onChange: (filters: BoardCardFilters) => void;
+	/** Focus lands here after the active filters are cleared. */
+	labelSelectRef?: Ref<HTMLSelectElement>;
 }) {
-	const catalogs = useTaskMetadataCatalogs();
-	const ready = <T,>(entry: { status: string; items?: T[] }) =>
-		entry.status === "ready" ? (entry.items ?? []) : [];
+	const options = useBoardFilterOptions();
 	const set = (key: IdKey) => (value: number | null) =>
 		onChange({ ...filters, [key]: value });
 
@@ -73,24 +76,22 @@ export function BoardFilterControls({
 			<FilterSelect
 				label="Filter by label"
 				anyLabel="Any label"
-				options={ready(catalogs.label)}
+				options={options.label}
 				value={filters.labelId}
 				onChange={set("labelId")}
+				selectRef={labelSelectRef}
 			/>
 			<FilterSelect
 				label="Filter by assignee"
 				anyLabel="Any assignee"
-				options={ready(catalogs.assignee).map((member) => ({
-					id: member.userId,
-					name: member.displayName,
-				}))}
+				options={options.assignee}
 				value={filters.assigneeId}
 				onChange={set("assigneeId")}
 			/>
 			<FilterSelect
 				label="Filter by project"
 				anyLabel="Any project"
-				options={ready(catalogs.project)}
+				options={options.project}
 				value={filters.projectId}
 				onChange={set("projectId")}
 			/>

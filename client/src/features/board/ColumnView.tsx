@@ -201,9 +201,11 @@ function ColumnView({
 							isOver ? "bg-primary-100/40" : ""
 						}`}
 					>
-						{column.cards.length === 0 && (
+						{shownCards.length === 0 && (
 							<p className="rounded-lg border border-dashed border-neutral-300 bg-white/60 px-3 py-6 text-center text-xs text-neutral-700">
-								Nothing here yet.
+								{column.cards.length === 0
+									? "Nothing here yet."
+									: "No matching cards"}
 							</p>
 						)}
 						{visibleCards.map((card) => (
