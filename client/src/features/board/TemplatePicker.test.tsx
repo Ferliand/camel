@@ -69,6 +69,17 @@ describe("TemplatePicker", () => {
 		expect(onStartBlank).toHaveBeenCalledTimes(1);
 	});
 
+	// Class-contract test: jsdom cannot paint scrollbars. Guards that the row
+	// stays scrollable (#285) while its scrollbar is hidden.
+	it("keeps the template row scrollable but hides its scrollbar", () => {
+		renderPicker();
+		const scroller = screen
+			.getByText(WORKSPACE_TEMPLATES[0].name)
+			.closest(".overflow-x-auto");
+		expect(scroller).toBeTruthy();
+		expect(scroller?.classList.contains("scrollbar-none")).toBe(true);
+	});
+
 	it("shows a loading indicator and disables apply when state='loading'", () => {
 		renderPicker({ state: "loading" });
 		expect(screen.getByTestId("loading-camel")).toBeTruthy();
