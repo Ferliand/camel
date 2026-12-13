@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AgentEvent } from "../../types";
 import { deriveColumnState } from "./agentColumnState";

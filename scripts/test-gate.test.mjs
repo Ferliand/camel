@@ -43,13 +43,14 @@ function runGate(repo, args = [], extraEnv = {}) {
 			stdio: ["ignore", "pipe", "pipe"],
 		});
 		let out = "";
+		let err = "";
 		child.stdout.on("data", (d) => {
 			out += d;
 		});
 		child.stderr.on("data", (d) => {
-			out += d;
+			err += d;
 		});
-		child.on("exit", (code) => resolve({ code, out }));
+		child.on("close", (code) => resolve({ code, out, err }));
 	});
 }
 
@@ -107,9 +108,9 @@ test("the child sees the holder pid as marker", async () => {
 test("a lock held by a live pid exits 75 without running the command", async () => {
 	await withRepo(async (repo) => {
 		holdLock(repo, process.pid);
-		const { code, out } = await runGate(repo, ["sh", "-c", "touch ran"]);
+		const { code, err } = await runGate(repo, ["sh", "-c", "touch ran"]);
 		assert.equal(code, 75);
-		assert.match(out, /already running/);
+		assert.match(err, /already running/);
 		assert.equal(existsSync(join(repo.dir, "ran")), false);
 		assert.equal(existsSync(repo.lock), true);
 	});
@@ -143,9 +144,9 @@ test("a dead marker is ignored and the gate still locks", async () => {
 test("a stale lock from a dead pid is recovered", async () => {
 	await withRepo(async (repo) => {
 		holdLock(repo, await deadPid());
-		const { code, out } = await runGate(repo, ["true"]);
+		const { code, err } = await runGate(repo, ["true"]);
 		assert.equal(code, 0);
-		assert.match(out, /stale/i);
+		assert.match(err, /stale/i);
 		assert.equal(existsSync(repo.lock), false);
 	});
 });
@@ -180,3 +181,20 @@ function deadPid() {
 		child.on("exit", () => resolve(child.pid));
 	});
 }
+
+test("nested gate preserves both streams and failure status", {
+	timeout: 10000,
+}, async () => {
+	await withRepo(async (repo) => {
+		const { code, out, err } = await runGate(repo, [
+			"scripts/test-gate.sh",
+			"sh",
+			"-c",
+			"echo out; echo err >&2; exit 7",
+		]);
+		assert.equal(code, 7);
+		assert.equal(out, "out\n");
+		assert.equal(err, "err\n");
+		assert.equal(existsSync(repo.lock), false);
+	});
+});
