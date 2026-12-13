@@ -10,7 +10,6 @@ import EmptyState from "../../shared/EmptyState";
 import { TaskMetadataCatalogProvider } from "../../shared/TaskMetadataCatalogProvider";
 import { useShowToast } from "../../shared/ToastContext";
 import { useWorkspace } from "../../shared/WorkspaceContext";
-import { localDateInTimezone } from "../../shared/workspaceDates";
 import type { Card } from "../../types";
 import { AddColumn } from "./AddColumn";
 import { BoardActiveFilters } from "./BoardActiveFilters";
@@ -35,6 +34,7 @@ import TrashZone from "./TrashZone";
 import { WORKSPACE_TEMPLATES } from "./templates";
 import { useBoardDragInteractions } from "./useBoardDragInteractions";
 import { useBoardPageActions } from "./useBoardPageActions";
+import { useWorkspaceToday } from "./useWorkspaceToday";
 
 export function BoardPageSurface({
 	board,
@@ -68,7 +68,7 @@ export function BoardPageSurface({
 	const setFilters = (next: BoardCardFilters) =>
 		setFilterState({ workspaceId: activeWorkspaceId, filters: next });
 	const timezone = activeWorkspace?.timezone;
-	const today = localDateInTimezone(new Date(), timezone);
+	const today = useWorkspaceToday(timezone, filters.dueThisWeek);
 	const cardFilter = useMemo(() => {
 		if (!hasActiveBoardFilters(filters)) return undefined;
 		const week =
