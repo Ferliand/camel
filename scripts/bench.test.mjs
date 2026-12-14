@@ -350,7 +350,8 @@ test("abortAll kills the whole process group without orphans", {
 }, async () => {
 	await withTempDirAsync(async (dir) => {
 		const pidFile = join(dir, "grandchild.pid");
-		const script = `sleep 30 & echo $! > "${pidFile}"; wait`;
+		const script =
+			"sleep 30 & echo $! > pid.tmp && mv pid.tmp grandchild.pid; wait";
 		const pending = runStep({
 			argv: ["sh", "-c", script],
 			cwd: dir,
@@ -358,16 +359,37 @@ test("abortAll kills the whole process group without orphans", {
 			wrap: identity,
 			sampler: null,
 		});
+		let grandchild;
+		let step;
+		try {
+			const deadline = Date.now() + 5000;
+			while (!existsSync(pidFile) && Date.now() < deadline) {
+				await new Promise((r) => setTimeout(r, 50));
+			}
+			grandchild = Number(readFileSync(pidFile, "utf8").trim());
+			assert.ok(Number.isSafeInteger(grandchild) && grandchild > 0);
+		} finally {
+			abortAll("SIGTERM");
+			step = await pending;
+		}
+		assert.equal(step.status, "signal");
+
+		// A terminated grandchild can remain visible until its new parent reaps it.
 		const deadline = Date.now() + 5000;
-		while (!existsSync(pidFile) && Date.now() < deadline) {
+		while (true) {
+			try {
+				process.kill(grandchild, 0);
+			} catch (error) {
+				if (error.code === "ESRCH") return;
+				throw error;
+			}
+			if (Date.now() >= deadline) {
+				assert.fail(
+					`Grandchild PID ${grandchild} still present 5s after abort`,
+				);
+			}
 			await new Promise((r) => setTimeout(r, 50));
 		}
-		const grandchild = Number(readFileSync(pidFile, "utf8").trim());
-		abortAll("SIGTERM");
-		const step = await pending;
-		assert.equal(step.status, "signal");
-		await new Promise((r) => setTimeout(r, 200));
-		assert.throws(() => process.kill(grandchild, 0));
 	});
 });
 
