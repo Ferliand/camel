@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
+import { fixtureFor, makeCard } from "./smoke-fixtures.mjs";
 
 const target = process.argv[2] ?? "client/dist";
 const dev = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(target);
@@ -18,57 +19,7 @@ page.on("pageerror", (error) => issues.push(error.message));
 page.on("console", (msg) => {
 	if (["warning", "error"].includes(msg.type())) issues.push(msg.text());
 });
-const user = {
-	id: 1,
-	username: "tester",
-	displayName: "Tester",
-	emailVerified: true,
-};
-const workspace = {
-	id: 7,
-	name: "Workspace",
-	role: "owner",
-	isPersonal: false,
-	memberCount: 1,
-};
-const status = {
-	id: 1,
-	kind: "status",
-	name: "Backlog",
-	position: 1,
-	colour: "#888888",
-	slot: "backlog",
-	category: "unstarted",
-};
-const now = new Date().toISOString();
-const card = {
-	id: 12,
-	key: "QA-12",
-	title: "Review release",
-	description: "",
-	columnId: 1,
-	version: 1,
-	position: 1024,
-	createdAt: now,
-	updatedAt: now,
-	startedAt: null,
-	doneAt: null,
-	dueDate: null,
-	labels: [],
-	assignees: [],
-	attachments: [],
-};
-const metrics = {
-	throughput: 5,
-	wipCount: 3,
-	avgLeadTimeMs: 86400000,
-	avgCycleTimeMs: 43200000,
-};
-const weeks = [2, 1, 0].map((n) => ({
-	...metrics,
-	weekStart: new Date(Date.now() - n * 604800000).toISOString(),
-	throughput: 5 + n,
-}));
+const card = makeCard();
 const move = Promise.withResolvers();
 const acknowledge = Promise.withResolvers();
 let moves = 0;
@@ -90,55 +41,7 @@ async function api(route, url) {
 		return route.abort();
 	}
 	if (path === "/board") reads++;
-	const columns = ["Queue", "Working"].map((title, index) => ({
-		id: index + 1,
-		title,
-		position: (index + 1) * 1024,
-		wipLimit: null,
-		policy: "",
-		isDone: false,
-		isSignable: false,
-		color: null,
-		cards: card.columnId === index + 1 ? [card] : [],
-	}));
-	const fixtures = {
-		"/auth/me": { user },
-		"/workspaces": { workspaces: [workspace], pendingInvites: [] },
-		"/board": { columns },
-		"/settings": { settings: {} },
-		"/activity": { events: [] },
-		"/presence": { users: [] },
-		"/workload": { members: [], unassigned: 0 },
-		"/metrics": metrics,
-		"/metrics/history": { weeks },
-		"/tracker/vocabularies":
-			url.searchParams.get("kind") === "status" ? [status] : [],
-		"/tracker/projects": [],
-		"/stars": [],
-		"/work-items": [
-			{
-				...card,
-				id: 13,
-				key: "QA-13",
-				title: "Tracker review",
-				source: "tracker",
-				status,
-				priority: null,
-			},
-		],
-		"/chat/threads": [{ id: 42, title: "Conversation" }],
-		"/chat/threads/42": [],
-	};
-	return route.fulfill({
-		json: fixtures[path] ?? {
-			items: [],
-			members: [],
-			enabled: false,
-			notifications: [],
-			unreadCount: 0,
-			users: [],
-		},
-	});
+	return route.fulfill({ json: fixtureFor(path, url, card) });
 }
 
 await page.route("**/*", (route) => {
