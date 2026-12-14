@@ -26,7 +26,7 @@ dev-client: ## Start client dev server only
 
 # ---- Build & Test ----------------------------------------------------------
 
-.PHONY: lint build build-cached build-server-cached build-uncached test test-focused test-gate test-integration test-llm-integration test-watch start typecheck check
+.PHONY: lint build build-cached build-server-cached build-uncached test test-focused test-profile test-gate test-integration test-llm-integration test-watch start typecheck check
 
 build: ## Build server and client
 	@$(NPM) run build
@@ -80,6 +80,10 @@ test-focused: export FOCUSED_FILE := $(value FILE)
 test-focused: export FOCUSED_TEST_NAME := $(value TEST_NAME)
 test-focused: ## Run one test file with WORKSPACE=server|client FILE=src/...test.ts[x] [TEST_NAME=regex]
 	@node scripts/test-focused.mjs
+
+test-profile: export PROFILE_WORKSPACE := $(value WORKSPACE)
+test-profile: ## Profile one default suite (phases, imports, inventory) with WORKSPACE=server|client; writes .bench/
+	@node scripts/test-profile.mjs
 
 check: ## Lint + architecture guards
 	@$(NPM) run lint

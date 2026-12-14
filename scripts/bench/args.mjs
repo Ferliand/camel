@@ -75,11 +75,13 @@ export function parseArgs(argv) {
 			opts.scenarios === DEFAULT_SCENARIOS ||
 			opts.mode !== "warm" ||
 			!opts.scenarios.length ||
-			opts.scenarios.includes("test:full") ||
+			opts.scenarios.some((name) =>
+				SCENARIOS[name]?.steps.some((step) => step.gate),
+			) ||
 			new Set(opts.scenarios).size !== opts.scenarios.length)
 	)
 		errors.push(
-			"--peers requires explicit unique warm scenarios excluding test:full",
+			"--peers requires explicit unique warm scenarios without the test gate",
 		);
 	for (const name of opts.scenarios) {
 		if (!Object.hasOwn(SCENARIOS, name))

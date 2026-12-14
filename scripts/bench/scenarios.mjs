@@ -5,6 +5,24 @@ import { join, relative, sep } from "node:path";
 
 const npmRun = (...args) => ["npm", "run", ...args];
 
+// One whole workspace suite through the gate. Opt-in (`default: false`) so a
+// plain `make bench` does not repeat what test:full already runs.
+const workspaceSuite = (workspace) => ({
+	warmup: false,
+	default: false,
+	steps: [
+		{
+			label: "test-gate",
+			gate: true,
+			argv: [
+				"scripts/test-gate.sh",
+				...npmRun("test", `--workspace=${workspace}`),
+			],
+		},
+	],
+	note: `Default ${workspace} Vitest suite through the cross-worktree test gate (lock held per trial only; no warm-up).`,
+});
+
 export const SCENARIOS = {
 	lint: { steps: [{ label: "lint", argv: npmRun("lint") }] },
 	check: {
@@ -84,6 +102,8 @@ export const SCENARIOS = {
 		],
 		note: "Full default suite through the cross-worktree test gate (lock held per trial only; no warm-up).",
 	},
+	"test:server": workspaceSuite("server"),
+	"test:client": workspaceSuite("client"),
 	prepush: {
 		cold: true,
 		steps: [
@@ -94,7 +114,9 @@ export const SCENARIOS = {
 	},
 };
 
-export const DEFAULT_SCENARIOS = Object.keys(SCENARIOS);
+export const DEFAULT_SCENARIOS = Object.keys(SCENARIOS).filter(
+	(name) => SCENARIOS[name].default !== false,
+);
 
 // Only these paths are deleted in cold mode. Anchored at the checkout root.
 export const COLD_ALLOWLIST = [

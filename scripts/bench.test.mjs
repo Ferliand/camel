@@ -24,7 +24,11 @@ import {
 import { parseBsdTime, redact } from "./bench/parse.mjs";
 import { renderReport } from "./bench/report.mjs";
 import { abortAll, runExitCode, runStep } from "./bench/run.mjs";
-import { resolveColdTargets, SCENARIOS } from "./bench/scenarios.mjs";
+import {
+	DEFAULT_SCENARIOS,
+	resolveColdTargets,
+	SCENARIOS,
+} from "./bench/scenarios.mjs";
 import { formatStat, summarize, summarizeScenario } from "./bench/stats.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -449,6 +453,44 @@ test("test:full is accepted warm, rejected cold, and runs through the gate", () 
 		"test",
 	]);
 	assert.equal(steps[0].gate, true);
+});
+
+test("test:server and test:client run one gated workspace suite outside the default set", () => {
+	for (const workspace of ["server", "client"]) {
+		const name = `test:${workspace}`;
+		const { steps, warmup } = SCENARIOS[name];
+		assert.equal(warmup, false);
+		assert.equal(SCENARIOS[name].default, false);
+		assert.deepEqual(steps[0].argv, [
+			"scripts/test-gate.sh",
+			"npm",
+			"run",
+			"test",
+			`--workspace=${workspace}`,
+		]);
+		assert.equal(steps[0].gate, true);
+		assert.ok(!DEFAULT_SCENARIOS.includes(name));
+		assert.equal(
+			parseArgs(["--scenarios", name, "--trials", "1"]).exitCode,
+			undefined,
+		);
+		assert.equal(
+			parseArgs(["--scenarios", name, "--peers", "../x"]).exitCode,
+			2,
+		);
+		assert.equal(
+			parseArgs(["--scenarios", name, "--mode", "cold"]).exitCode,
+			2,
+		);
+	}
+	assert.ok(DEFAULT_SCENARIOS.includes("test:full"));
+	assert.ok(DEFAULT_SCENARIOS.includes("lint"));
+	assert.equal(parseArgs([]).scenarios, DEFAULT_SCENARIOS);
+});
+
+test("--peers with an unknown scenario fails validation instead of throwing", () => {
+	const parsed = parseArgs(["--scenarios", "nope", "--peers", "../x"]);
+	assert.equal(parsed.exitCode, 2);
 });
 
 test("runStep maps exit 75 to skipped only for gate steps", async () => {
