@@ -1,0 +1,419 @@
+{
+  "meta": {
+    "runId": "2026-12-14T13-37-16-006Z-warm",
+    "baseline": false,
+    "smoke": false,
+    "mode": "warm",
+    "trials": 5,
+    "noisyLoad": 4.5,
+    "scenarios": [
+      "test:server",
+      "test:client",
+      "test:full"
+    ],
+    "aborted": "interrupted"
+  },
+  "env": {
+    "createdAt": "2026-12-14T13:37:15.900Z",
+    "headSha": "b1aa297519a27ccc147d2ddfa606db74753e17c5",
+    "mergeBase": "61e227364fee8c33ff056abd025f6d0478e90e9e",
+    "dirty": [],
+    "linkedWorktree": true,
+    "hw": {
+      "cpu": "Apple A18 Pro",
+      "ncpu": 6,
+      "memBytes": 8589934592
+    },
+    "os": "macOS 27.0.1 26A434",
+    "nvmrc": "22",
+    "node": "v22.23.4",
+    "npm": "10.9.9",
+    "tools": {
+      "biome": "2.5.0",
+      "typescript": "7.0.2",
+      "vite": "8.4.2",
+      "vitest": "4.1.10"
+    },
+    "lockSha256": "94417c9cf85f2dcf0b2f8495ed90bc7a05c74f8f8ab3edeecc50b4db9a46b664",
+    "load": [
+      2.73486328125,
+      3.22412109375,
+      3.9951171875
+    ],
+    "swap": "total = 2048.00M  used = 1052.88M  free = 995.12M  (encrypted)",
+    "thermal": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+    "battery": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=23461987)\t54%; discharging; 2:36 remaining present: true",
+    "lowPowerMode": false,
+    "topProcesses": [
+      {
+        "cpu": 16.1,
+        "name": "WindowServer"
+      },
+      {
+        "cpu": 8.1,
+        "name": "node"
+      },
+      {
+        "cpu": 7.6,
+        "name": "T3 Code (Beta) Helper (Renderer)"
+      },
+      {
+        "cpu": 7,
+        "name": "node"
+      },
+      {
+        "cpu": 4.7,
+        "name": "loginwindow"
+      },
+      {
+        "cpu": 4.6,
+        "name": "T3 Code (Beta) Helper"
+      },
+      {
+        "cpu": 4.6,
+        "name": "T3 Code (Beta)"
+      },
+      {
+        "cpu": 4.2,
+        "name": "syspolicyd"
+      },
+      {
+        "cpu": 3.7,
+        "name": "launchservicesd"
+      },
+      {
+        "cpu": 3.4,
+        "name": "Battery"
+      }
+    ],
+    "toolProcesses": 5,
+    "refusalInputs": {
+      "nvmrcMajor": 22,
+      "nodeMajor": 22,
+      "npmOk": true
+    }
+  },
+  "trials": [
+    {
+      "scenario": "test:server",
+      "mode": "warm",
+      "trial": 1,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 68398.411542,
+      "userS": 71.73,
+      "sysS": 12.33,
+      "maxRssBytes": 190431232,
+      "treeRssBytes": 406077440,
+      "loadBefore": 2.73486328125,
+      "loadAfter": 2.9931640625,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 68398.411542,
+          "userS": 71.73,
+          "sysS": 12.33,
+          "maxRssBytes": 190431232,
+          "treeRssBytes": 406077440
+        }
+      ]
+    },
+    {
+      "scenario": "test:server",
+      "mode": "warm",
+      "trial": 2,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 73555.926417,
+      "userS": 76.32,
+      "sysS": 13.39,
+      "maxRssBytes": 189366272,
+      "treeRssBytes": 410583040,
+      "loadBefore": 2.9931640625,
+      "loadAfter": 3.89501953125,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 73555.926417,
+          "userS": 76.32,
+          "sysS": 13.39,
+          "maxRssBytes": 189366272,
+          "treeRssBytes": 410583040
+        }
+      ]
+    },
+    {
+      "scenario": "test:server",
+      "mode": "warm",
+      "trial": 3,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 73737.0095,
+      "userS": 76.93,
+      "sysS": 13.23,
+      "maxRssBytes": 183517184,
+      "treeRssBytes": 420708352,
+      "loadBefore": 3.89501953125,
+      "loadAfter": 3.93505859375,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 73737.0095,
+          "userS": 76.93,
+          "sysS": 13.23,
+          "maxRssBytes": 183517184,
+          "treeRssBytes": 420708352
+        }
+      ]
+    },
+    {
+      "scenario": "test:server",
+      "mode": "warm",
+      "trial": 4,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 79593.606834,
+      "userS": 79.75,
+      "sysS": 14.62,
+      "maxRssBytes": 186957824,
+      "treeRssBytes": 412925952,
+      "loadBefore": 3.93505859375,
+      "loadAfter": 6.26953125,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 79593.606834,
+          "userS": 79.75,
+          "sysS": 14.62,
+          "maxRssBytes": 186957824,
+          "treeRssBytes": 412925952
+        }
+      ]
+    },
+    {
+      "scenario": "test:server",
+      "mode": "warm",
+      "trial": 5,
+      "status": "ok",
+      "noisy": true,
+      "wallMs": 71664.331583,
+      "userS": 75.72,
+      "sysS": 13.01,
+      "maxRssBytes": 190857216,
+      "treeRssBytes": 418185216,
+      "loadBefore": 6.26953125,
+      "loadAfter": 3.97412109375,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 71664.331583,
+          "userS": 75.72,
+          "sysS": 13.01,
+          "maxRssBytes": 190857216,
+          "treeRssBytes": 418185216
+        }
+      ]
+    },
+    {
+      "scenario": "test:client",
+      "mode": "warm",
+      "trial": 1,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 291681.105958,
+      "userS": 328.75,
+      "sysS": 45.13,
+      "maxRssBytes": 380387328,
+      "treeRssBytes": 574717952,
+      "loadBefore": 3.97412109375,
+      "loadAfter": 3.1767578125,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 291681.105958,
+          "userS": 328.75,
+          "sysS": 45.13,
+          "maxRssBytes": 380387328,
+          "treeRssBytes": 574717952
+        }
+      ]
+    },
+    {
+      "scenario": "test:client",
+      "mode": "warm",
+      "trial": 2,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 242071.644708,
+      "userS": 299.45,
+      "sysS": 34.5,
+      "maxRssBytes": 396214272,
+      "treeRssBytes": 634126336,
+      "loadBefore": 3.1767578125,
+      "loadAfter": 3.03076171875,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 242071.644708,
+          "userS": 299.45,
+          "sysS": 34.5,
+          "maxRssBytes": 396214272,
+          "treeRssBytes": 634126336
+        }
+      ]
+    },
+    {
+      "scenario": "test:client",
+      "mode": "warm",
+      "trial": 3,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 250783.501375,
+      "userS": 304.5,
+      "sysS": 36.63,
+      "maxRssBytes": 373669888,
+      "treeRssBytes": 602947584,
+      "loadBefore": 3.03076171875,
+      "loadAfter": 3.591796875,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 250783.501375,
+          "userS": 304.5,
+          "sysS": 36.63,
+          "maxRssBytes": 373669888,
+          "treeRssBytes": 602947584
+        }
+      ]
+    },
+    {
+      "scenario": "test:client",
+      "mode": "warm",
+      "trial": 4,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 252612.1645,
+      "userS": 304.46,
+      "sysS": 36.93,
+      "maxRssBytes": 369508352,
+      "treeRssBytes": 612974592,
+      "loadBefore": 3.591796875,
+      "loadAfter": 4.09375,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 252612.1645,
+          "userS": 304.46,
+          "sysS": 36.93,
+          "maxRssBytes": 369508352,
+          "treeRssBytes": 612974592
+        }
+      ]
+    },
+    {
+      "scenario": "test:client",
+      "mode": "warm",
+      "trial": 5,
+      "status": "ok",
+      "noisy": false,
+      "wallMs": 248778.829416,
+      "userS": 300.38,
+      "sysS": 36.42,
+      "maxRssBytes": 396623872,
+      "treeRssBytes": 667828224,
+      "loadBefore": 4.09375,
+      "loadAfter": 4.744140625,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "ok",
+          "exitCode": 0,
+          "signal": null,
+          "abnormal": false,
+          "wallMs": 248778.829416,
+          "userS": 300.38,
+          "sysS": 36.42,
+          "maxRssBytes": 396623872,
+          "treeRssBytes": 667828224
+        }
+      ]
+    },
+    {
+      "scenario": "test:full",
+      "mode": "warm",
+      "trial": 1,
+      "status": "signal",
+      "noisy": true,
+      "wallMs": 766.632167,
+      "userS": null,
+      "sysS": null,
+      "maxRssBytes": null,
+      "treeRssBytes": 582778880,
+      "loadBefore": 4.744140625,
+      "loadAfter": 4.744140625,
+      "deleted": [],
+      "steps": [
+        {
+          "label": "test-gate",
+          "status": "signal",
+          "exitCode": null,
+          "signal": "SIGTERM",
+          "abnormal": true,
+          "wallMs": 766.632167,
+          "userS": null,
+          "sysS": null,
+          "maxRssBytes": null,
+          "treeRssBytes": 582778880,
+          "log": "logs/test-full-t1-test-gate.log",
+          "logTail": "\n> camel-kanban@0.1.0 test\n> npm run test:guards && npm run test --workspace=server && npm run test --workspace=client && npm run test:feature-modules\n\n\n> camel-kanban@0.1.0 test:guards\n> node --test scripts/*.test.mjs\n\nTAP version 13"
+        }
+      ]
+    }
+  ]
+}
