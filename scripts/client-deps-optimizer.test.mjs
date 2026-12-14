@@ -36,6 +36,14 @@ test("both Testing Library packages are pre-bundled together", () => {
 	assert.equal(rtl, dom);
 });
 
+test("packages whose chain resolves Node entries are not pre-bundled", () => {
+	// react-markdown pulls micromark's development build (debug) and vfile,
+	// which call util.deprecate and process.cwd on the browser stubs (#317).
+	for (const id of OPTIMIZER_INCLUDE) {
+		assert.notEqual(packageOf(id), "react-markdown", id);
+	}
+});
+
 test("react subpaths are pre-bundled with react and react-dom", () => {
 	for (const id of [
 		"react",
