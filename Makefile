@@ -46,10 +46,11 @@ build-cached: build-server-cached ## Build server through the Turbo local cache 
 
 build-server-cached: ## Build only the server through the Turbo local cache pilot
 	@test -n "$(TURBO_GIT_DIR)" || { echo "build-cached needs a git checkout" >&2; exit 2; }
+	@test -x "$(CURDIR)/node_modules/.bin/turbo" || { echo "turbo not found at $(CURDIR)/node_modules/.bin/turbo; run npm ci" >&2; exit 2; }
 	@rm -rf "$(CURDIR)/server/dist"
 	@TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 TURBO_NO_UPDATE_NOTIFIER=1 \
 		CAMEL_NODE_VERSION="$$(node --version)" \
-		$(NPM) exec --no -- turbo run build --filter=@camel/server \
+		"$(CURDIR)/node_modules/.bin/turbo" run build --filter=@camel/server \
 		--cache=local:rw --cache-dir="$(TURBO_GIT_DIR)/turbo-cache" --summarize
 
 test: ## Run the default server, client, and guard test suites

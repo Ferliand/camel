@@ -5,7 +5,7 @@
 //   node scripts/bench/turbo-pairs.mjs
 //
 // A = `npm run build --workspace=server` from an empty dist (removal untimed).
-// B = `make build-server-cached` (its dist removal, make, npm exec and Turbo
+// B = `make build-server-cached` (its dist removal, make, the Turbo shim and Turbo
 // startup are timed: that is the real cost of the target).
 // Five pairs per scenario, AB/BA alternating, in a disposable snapshot (see
 // turbo-snapshot.mjs). Sequential scenarios run A and B in the same tree;
