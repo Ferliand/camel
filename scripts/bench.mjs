@@ -28,6 +28,7 @@ import {
 import { logTail, stepLogName } from "./bench/logs.mjs";
 import { redact } from "./bench/parse.mjs";
 import { compareBatches, peerRoot, runBatch } from "./bench/peers.mjs";
+import { PROBE_ARGV, probeWhile, summarizeProbe } from "./bench/probe.mjs";
 import { renderReport } from "./bench/report.mjs";
 import {
 	abortAll,
@@ -130,6 +131,7 @@ if (opts.peer) {
 		);
 	lanes.unshift({ cwd, record: peer, lane: "A" });
 	meta.interleave = opts.interleave;
+	meta.probe = opts.probe;
 	meta.comparisons = {};
 }
 let stepId = 0;
@@ -185,6 +187,28 @@ const sum = (steps, key) =>
 const max = (steps, key) =>
 	Math.max(0, ...steps.map((s) => s[key] ?? 0)) || null;
 
+/** One probe run in the peer worktree; its log is kept only when it fails. */
+async function runProbe(cwd, name, trial, lane, n) {
+	const logName = stepLogName({
+		scenario: name,
+		lane,
+		trial,
+		label: `probe-${n}`,
+	});
+	const logFile = join(logDir, logName);
+	const result = await runStep({
+		argv: PROBE_ARGV,
+		cwd,
+		env,
+		wrap: (argv) => argv,
+		sampler: null,
+		gate: false,
+		logFile,
+	});
+	if (result.status === "ok") rmSync(logFile, { force: true });
+	return { status: result.status, wallMs: result.wallMs };
+}
+
 const trials = [];
 let anyFailed = false;
 let anySkipped = false;
@@ -195,7 +219,19 @@ async function measure(name, i, { cwd, lane }) {
 		for (const path of deleted) rmSync(path, { recursive: true, force: true });
 	}
 	const loadBefore = loadNow();
-	const steps = await runScenarioOnce(name, cwd, i, lane);
+	const peerCwd = opts.probe ? lanes.find((l) => l.cwd !== cwd)?.cwd : null;
+	let probe = null;
+	let steps;
+	if (peerCwd) {
+		let probeId = 0;
+		const result = await probeWhile(
+			runScenarioOnce(name, cwd, i, lane),
+			() => runProbe(peerCwd, name, i, lane, ++probeId),
+			() => interrupted,
+		);
+		steps = result.value;
+		probe = summarizeProbe(result.probes);
+	} else steps = await runScenarioOnce(name, cwd, i, lane);
 	const loadAfter = loadNow();
 	const failedStep = steps.find((s) => s.status !== "ok");
 	return {
@@ -213,6 +249,7 @@ async function measure(name, i, { cwd, lane }) {
 		loadBefore,
 		loadAfter,
 		deleted: deleted.map((p) => p.slice(root.length)),
+		...(probe ? { probe } : {}),
 		steps,
 	};
 }

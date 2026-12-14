@@ -125,12 +125,16 @@ wt-rm: ## Stop + remove worktree $(SLUG) (branch kept; DROP_DB=1 drops its own D
 # 1 trial failed, 2 bad arguments, 3 environment refused, 75 test gate busy (test:full skipped), 130 interrupted.
 
 # Add PEERS=../dx-perf-b for parallel warm runs, INTERLEAVE=1 for A (peer) then B (local).
+# Gated test scenarios (test:server, test:client, test:full) pair only with INTERLEAVE=1.
+# PROBE=1 (with PEERS and INTERLEAVE=1) times a focused test in the other worktree while
+# each lane runs; probe runs are a responsiveness measure, not wall/CPU/memory trials.
 .PHONY: bench bench-env
 
 bench: export BENCH_PEER := $(value PEERS)
 bench: ## Benchmark lint/typecheck/build/tests/pre-push (Node per .nvmrc, macOS); results in .bench/
 	@case "$$INTERLEAVE" in ""|0|1) ;; *) echo "INTERLEAVE must be 0 or 1" >&2; exit 2 ;; esac
-	@node scripts/bench.mjs $(if $(PEERS),--peers "$$BENCH_PEER") $(if $(filter 1,$(INTERLEAVE)),--interleave) $(if $(SCENARIOS),--scenarios "$(SCENARIOS)") $(if $(TRIALS),--trials "$(TRIALS)") $(if $(MODE),--mode "$(MODE)") $(if $(filter 1,$(SMOKE)),--smoke) $(if $(NOISY_LOAD),--noisy-load "$(NOISY_LOAD)")
+	@case "$$PROBE" in ""|0|1) ;; *) echo "PROBE must be 0 or 1" >&2; exit 2 ;; esac
+	@node scripts/bench.mjs $(if $(PEERS),--peers "$$BENCH_PEER") $(if $(filter 1,$(INTERLEAVE)),--interleave) $(if $(filter 1,$(PROBE)),--probe) $(if $(SCENARIOS),--scenarios "$(SCENARIOS)") $(if $(TRIALS),--trials "$(TRIALS)") $(if $(MODE),--mode "$(MODE)") $(if $(filter 1,$(SMOKE)),--smoke) $(if $(NOISY_LOAD),--noisy-load "$(NOISY_LOAD)")
 
 bench-env: ## Print the benchmark environment record and any refusals
 	@node scripts/bench.mjs --env-only $(if $(filter 1,$(SMOKE)),--smoke)
