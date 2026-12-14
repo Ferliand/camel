@@ -1,29 +1,29 @@
-import { createActivityApi } from "./features/activity";
-import { createAgentApi } from "./features/agent";
-import { createAuthApi } from "./features/auth";
-import { createBoardApi } from "./features/board";
-import { createChatApi } from "./features/chat";
-import { createChecklistApi } from "./features/checklist";
-import { createCommentsApi } from "./features/comments";
-import { createFocusApi } from "./features/focus";
-import { createMyWorkApi } from "./features/my-work";
-import { createNotificationsApi } from "./features/notifications";
-import { createSettingsApi } from "./features/settings";
-import { createTrackerApi, createWorkItemApi } from "./features/tracker";
-import { createWorkspacesApi } from "./features/workspaces";
+import { createActivityApi } from "./features/activity/api";
+import { createAgentApi } from "./features/agent/api";
+import { createAuthApi } from "./features/auth/api";
+import { createBoardApi } from "./features/board/api";
+import { createChatApi } from "./features/chat/api";
+import { createChecklistApi } from "./features/checklist/api";
+import { createCommentsApi } from "./features/comments/api";
+import { createFocusApi } from "./features/focus/api";
+import { createMyWorkApi } from "./features/my-work/api";
+import { createNotificationsApi } from "./features/notifications/api";
+import { createSettingsApi } from "./features/settings/api";
+import { createTrackerApi, createWorkItemApi } from "./features/tracker/api";
+import { createWorkspacesApi } from "./features/workspaces/api";
 import { createApiRequest } from "./shared/apiRequest";
 
 export {
 	type TicketHistoryEntry,
 	type TicketIntakeChatResponse,
 	type TicketIntakeDraft,
-} from "./features/agent";
+} from "./features/agent/api";
 export {
 	type CardAttachmentUploadResponse,
 	cardAttachmentDownloadUrl,
 	cardAttachmentOriginalUrl,
 	cardAttachmentThumbnailUrl,
-} from "./features/board";
+} from "./features/board/api";
 export {
 	ApiError,
 	configureRequestBoundaryForTests,

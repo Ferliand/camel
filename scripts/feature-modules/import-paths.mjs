@@ -23,16 +23,11 @@ export const FORBIDDEN_PRODUCT_FEATURES = new Set(["work-items"]);
 /**
  * Hub→pure-leaf edges that prevent hub↔barrel cycles; leaf must keep zero runtime imports.
  * Each entry is an { importer, target } POSIX pair without extension.
- * E.g. client/src/api.ts must use the pure factory leaf ./features/my-work/myWork
- * (type-only imports) — never the barrel — because the barrel transitively imports
- * the hub back (myWorkNavigation, myWorkDataLoader, workItemMutations), and the cycle
- * splits the module identity under vi.mock (see T4 intake investigation).
+ * E.g. client/src/types.ts imports ./features/chat/chatTypes. client/src/api.ts now
+ * reaches every feature through its transport entry (features/<f>/api.ts, see
+ * transport-entry.mjs), which replaced the earlier api.ts → my-work/myWork edge.
  */
 export const HUB_TO_LEAF_ALLOWLIST = [
-	{
-		importer: "client/src/api.ts",
-		target: "client/src/features/my-work/myWork",
-	},
 	{
 		importer: "client/src/types.ts",
 		target: "client/src/features/chat/chatTypes",

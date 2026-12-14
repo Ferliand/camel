@@ -3,11 +3,12 @@ import { join } from "node:path";
 
 import { FORBIDDEN_PRODUCT_FEATURES, toPosix } from "./import-paths.mjs";
 import {
-	FORBIDDEN_FEATURE_RULE_ID,
 	checkImports,
+	FORBIDDEN_FEATURE_RULE_ID,
 	MISSING_INDEX_RULE_ID,
 } from "./import-wall-rules.mjs";
 import { SCAN_ROOTS } from "./map.mjs";
+import { checkTransportEntries } from "./transport-entry.mjs";
 
 const TS_SOURCE = /\.(ts|tsx)$/i;
 const TEST_FILE = /\.(test|integration\.test)\.(ts|tsx)$/i;
@@ -117,6 +118,7 @@ export function collectImportViolations({ rootDir, map: mapConfig }) {
 	}
 
 	violations.push(...checkMissingModuleIndexes({ rootDir, map: mapConfig }));
+	violations.push(...checkTransportEntries({ rootDir }));
 
 	return violations;
 }
