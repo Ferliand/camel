@@ -52,6 +52,13 @@ export const KERNEL_IN_WAITING = [];
  * POSIX paths relative to repo root.
  */
 export const LINE_BUDGET_WAIVERS = new Map([
+	// Test module imported by MyWorkPage.integration.test.tsx; its name does not
+	// match the test-file pattern. #317 only removed a line-1 environment
+	// directive (a no-op outside a test entry file).
+	[
+		"client/src/pages/myWorkPage.integration.states.tsx",
+		"test module, directive-only edit (#317); rename to a test-support name to drop",
+	],
 	// Legacy shared type barrel. The per-module split lives in #232; until it
 	// merges, #226's 2-line hasPassword addition would otherwise trip
 	// 300-on-touch on a file it only extends by 2 lines.
