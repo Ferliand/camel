@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -8,6 +14,7 @@ import {
 	compareBudgets,
 	gzipSum,
 	jsPathname,
+	packageVersion,
 	ROUTES,
 } from "./route-budget-lib.mjs";
 
@@ -133,4 +140,59 @@ test("compareBudgets reports per-route rows and a total", () => {
 			["total", 1500, 1400, -100],
 		],
 	);
+});
+
+function tree(files) {
+	const root = mkdtempSync(join(tmpdir(), "route-budget-pkg-"));
+	for (const [path, body] of Object.entries(files)) {
+		const file = join(root, path);
+		mkdirSync(join(file, ".."), { recursive: true });
+		writeFileSync(file, body);
+	}
+	return root;
+}
+const pkg = (version) => JSON.stringify({ version });
+
+test("packageVersion stops at the repo root and prefers the nearest install", () => {
+	const root = tree({
+		"node_modules/rollup/package.json": pkg("4.62.0"),
+		"repo/.git": "gitdir: elsewhere",
+		"repo/package-lock.json": "{}",
+		"repo/node_modules/vite/package.json": pkg("8.4.2"),
+		"repo/node_modules/rolldown/package.json": pkg("1.4.0"),
+		"repo/client/node_modules/@vitejs/plugin-react/package.json": pkg("6.3.1"),
+		"repo/node_modules/@vitejs/plugin-react/package.json": pkg("4.7.0"),
+		"repo/.bench/c5c/package-lock.json": "{}",
+		"repo/.bench/c5c/node_modules/vite/package.json": pkg("8.0.0"),
+		"repo/.bench/c5c/client/index.html": "",
+	});
+	try {
+		const client = join(root, "repo", "client");
+		assert.equal(packageVersion(client, "rollup"), null);
+		assert.equal(packageVersion(client, "vite"), "8.4.2");
+		assert.equal(packageVersion(client, "@vitejs/plugin-react"), "6.3.1");
+		const snapshot = join(root, "repo", ".bench", "c5c", "client");
+		assert.equal(packageVersion(snapshot, "vite"), "8.0.0");
+		assert.equal(packageVersion(snapshot, "rolldown"), null);
+		assert.equal(packageVersion(client, "no-such-package-309"), null);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("packageVersion follows a symlinked node_modules", () => {
+	const root = tree({
+		"repo/.git": "gitdir: elsewhere",
+		"repo/shared/vite/package.json": pkg("8.4.2"),
+		"repo/client/index.html": "",
+	});
+	try {
+		symlinkSync(
+			join(root, "repo", "shared"),
+			join(root, "repo", "client", "node_modules"),
+		);
+		assert.equal(packageVersion(join(root, "repo", "client"), "vite"), "8.4.2");
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
 });

@@ -5,8 +5,8 @@
 // Requests made after that, until network idle, are kept as postLandmarkJs
 // and never count toward the budget. Size is the sum of gzip level 9 over
 // each file's bytes on disk, which is a local proxy, not transfer size.
-import { readFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 
 // One landmark per route. Texts come from the client source and from
@@ -22,6 +22,23 @@ export const ROUTES = {
 	"/agent": { auth: true, heading: "What should the agent look into?" },
 	"/chat": { auth: true, placeholder: "Message Camel…" },
 };
+
+// Version of the package Node would resolve from startDir, read from its
+// package.json (some exports maps hide it from require). The walk stops after
+// the first directory holding .git or package-lock.json, so a worktree nested
+// in another checkout, or a scratch snapshot with its own install, never
+// reports packages from outside its own install.
+export function packageVersion(startDir, name) {
+	for (let dir = resolve(startDir); ; dir = dirname(dir)) {
+		const file = join(dir, "node_modules", name, "package.json");
+		if (statSync(file, { throwIfNoEntry: false }))
+			return JSON.parse(readFileSync(file, "utf8")).version;
+		const boundary =
+			existsSync(join(dir, ".git")) ||
+			existsSync(join(dir, "package-lock.json"));
+		if (boundary || dirname(dir) === dir) return null;
+	}
+}
 
 export function jsPathname(url) {
 	const pathname = decodeURIComponent(new URL(url).pathname);

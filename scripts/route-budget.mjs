@@ -10,12 +10,13 @@
 // control, or when either side shows a gap. See route-budget-lib.mjs for the
 // cutoff rule.
 import { readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import {
 	compareBudgets,
 	gzipSum,
 	jsPathname,
+	packageVersion,
 	ROUTES,
 } from "./route-budget-lib.mjs";
 import { fixtureFor, makeCard } from "./smoke-fixtures.mjs";
@@ -27,21 +28,10 @@ const option = (name, fallback) => {
 	return at === -1 ? fallback : args.splice(at, 2)[1];
 };
 
-// Walk node_modules upward like Node resolution does. Reading package.json
-// directly avoids packages whose exports map hides it.
 function versions(clientDir) {
 	const out = {};
-	for (const name of ["vite", "@vitejs/plugin-react", "rollup", "rolldown"]) {
-		out[name] = null;
-		for (let dir = resolve(clientDir); ; dir = dirname(dir)) {
-			const file = join(dir, "node_modules", name, "package.json");
-			if (statSync(file, { throwIfNoEntry: false })) {
-				out[name] = JSON.parse(readFileSync(file, "utf8")).version;
-				break;
-			}
-			if (dirname(dir) === dir) break;
-		}
-	}
+	for (const name of ["vite", "@vitejs/plugin-react", "rollup", "rolldown"])
+		out[name] = packageVersion(clientDir, name);
 	return out;
 }
 
