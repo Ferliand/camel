@@ -106,4 +106,35 @@ Each script works in a disposable snapshot under the system temp dir with its ow
 - One machine, five pairs per scenario per variant, under rising and high background load.
 - Client builds, CI and remote caching are out of scope.
 - `node_modules` content is not hashed, only the lockfile-resolved dependencies, so run `npm ci` after lockfile changes.
-- Roll back by running `make build-uncached` or `make build`, which is unchanged. The full rollback (remove the targets, `turbo.json`, the dependency and `packageManager`) is verified in a separate step.
+
+## Decision
+
+The gate was applied to run 2 before any default change, and it failed. `make build` stays `npm run build`. `make build-cached` and `make build-server-cached` stay as opt-in targets, and `make build-uncached` stays as the explicit npm route.
+
+## Rollback
+
+The rollback was rehearsed at 812b6495 in a disposable linked worktree, which was removed afterwards. The rehearsal took these steps:
+1. Restore `package.json`, `package-lock.json`, `Makefile` and `.gitignore` from the baseline c0f190ac, and delete `turbo.json`. The four files then matched the baseline exactly. The lockfile had no `turbo` entries and `package.json` had no `packageManager`.
+2. Run `npm ci`. Neither `node_modules/turbo` nor `node_modules/.bin/turbo` was installed, and `make build-cached` failed with `No rule to make target`.
+3. Run `make build`, which is uncached npm for both workspaces. The guard tests under `scripts/*.test.mjs` still passed 87 of 87.
+
+A digest is the sha256 of the sorted relative paths and file contents, the same method as `scripts/bench/turbo-snapshot.mjs`. The rolled-back build matched the pilot byte for byte:
+
+| Build | Server dist | Client dist |
+|---|---|---|
+| Pilot, `make build-uncached`, run 1 | `af49af2152da2c4c`/345 | `099646a337e147a2`/35 |
+| Pilot, `make build-uncached`, run 2 | `af49af2152da2c4c`/345 | `099646a337e147a2`/35 |
+| Pilot, `make build-server-cached` (hit) | `af49af2152da2c4c`/345 | — |
+| Rollback, `make build` | `af49af2152da2c4c`/345 | `099646a337e147a2`/35 |
+
+The two pilot runs show that the client build is deterministic.
+
+To roll back for real:
+1. Revert the pilot commits, or restore the four files and delete `turbo.json` as in the rehearsal.
+2. Run `npm ci`.
+3. Delete each worktree's `.turbo/` directory and the shared cache at `$(git rev-parse --git-common-dir)/turbo-cache`. These are not cleaned automatically. Once `.gitignore` no longer lists `.turbo/`, leftover run logs show up as untracked files.
+
+The following files have no effect once Turbo is removed and can be kept as history or deleted:
+- `scripts/bench/turbo-*.mjs` call `make build-server-cached` or the Turbo binary and do not import Turbo.
+- `scripts/bench/turbo-gate.mjs` and its test `scripts/bench-turbo-gate.test.mjs` are pure and keep passing.
+
