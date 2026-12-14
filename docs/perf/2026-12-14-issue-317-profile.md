@@ -197,3 +197,20 @@ make test-profile WORKSPACE=client
 ```
 
 `make bench` writes `.bench/<stamp>-warm/` (`trials.jsonl`, `summary.json`, `report.md`, `logs/` for failed steps). `make test-profile` writes `.bench/profile-<workspace>-<stamp>.json`. The committed `profile-summary.json` replaces the temp JSON report path in `argv` with `<tmpdir>`. `.bench/` is gitignored; the committed copies live in [`2026-12-14-issue-317-baseline/`](2026-12-14-issue-317-baseline/).
+
+## Rollback
+
+Each adopted change is its own commit. Revert one commit per command, in the order below, and run `npm ci` after any revert that touches `package-lock.json`. A single multi-argument `git revert` sorts commits by date, which would revert the line-budget waiver before C5 and trip FM-RULE-3 in between. The C1a/C1a2 profiling harness (`make test-profile`, the `test:server`/`test:client` bench scenarios and kept step logs) does not change how tests run and stays.
+
+| Order | Commit | Change | What the revert restores |
+|---|---|---|---|
+| 1 | `03ce1d37` | C5d: per-feature `features/<f>/api.ts` transport entries, guard check, ADR amendment | `client/src/api.ts` imports feature barrels again; client suite about 25 s slower |
+| 2 | `5add3d4b` | C5c: drop the widened optimizer include | Re-adds `recharts`, `@assistant-ui/react`, `remark-gfm` to the include (only as a step toward reverting 3) |
+| 3 | `3433188f` | C5c: widened include, react-markdown guard, GitHub settings load-failure test | Removes the guard test and the explicit test |
+| 4 | `e3da5847` | C5b: Vitest deps optimizer for unmocked UI packages | Optimizer off; needs 2 and 3 reverted first (otherwise modify/delete conflicts in `client/vitest.optimizer-include.mjs` and `scripts/client-deps-optimizer.test.mjs`) |
+| 5 | `adf1dde6` | C5: happy-dom default environment, `happy-dom` devDependency, storage setup | jsdom default again; run `npm ci` |
+| 6 | `0fcbea3e` | Line-budget waiver for the C5 directive edit | Revert only after 5 |
+| 7 | `53f73396` | C2: 56 audited pure client suites on the node environment | Those suites run in the default DOM environment again (happy-dom if C5 is still in place) |
+| 8 | `39f81179` | C3: server default run excludes fully gated integration files | Gated files are collected (and skipped) in every default server run again |
+
+Single changes revert cleanly on their own (checked with `git merge-tree`), except C5b, which needs rows 2 and 3 first, and the waiver, which follows C5.

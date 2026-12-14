@@ -30,6 +30,18 @@ Read the target suite's gate and service requirements. Verify that the configure
 RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/workspaces/invite-always-lifecycle.integration.test.ts
 ```
 
+The default server run excludes every integration file that is fully gated by `RUN_INTEGRATION` or `RUN_LLM_IT` ([`scripts/gated-integration-tests.mjs`](../../../scripts/gated-integration-tests.mjs)). Without the gate, a focused run of such a file reports "No test files found" and exits 1; set the gate instead of editing the exclude list.
+
+## Client environment and dependency optimizer
+
+Client suites run on happy-dom by default. Pin `// @vitest-environment jsdom` on line 1 only when a suite needs jsdom behaviour (CSS colour parsing, `<dialog>`, caret geometry, jsdom storage), and `// @vitest-environment node` for suites that touch no DOM. If a suite fails only under happy-dom, check whether the assertion depends on jsdom-specific behaviour before pinning it.
+
+Vitest pre-bundles the packages in [`client/vitest.optimizer-include.mjs`](../../../client/vitest.optimizer-include.mjs). Never list a package that a test mocks with `vi.mock`: a pre-bundled module ignores the mock factory. [`scripts/client-deps-optimizer.test.mjs`](../../../scripts/client-deps-optimizer.test.mjs) enforces this. The first run after the list changes rebuilds the cache in `client/node_modules/.vite/vitest`, which adds a few seconds once.
+
+## Profile and benchmark
+
+`make test-profile WORKSPACE=server|client` runs one default suite through the gate and writes phase timings, the slowest imports and the test inventory to `.bench/profile-<workspace>-<stamp>.json`. `make bench SCENARIOS=test:server,test:client TRIALS=5` times whole suites; failed and skipped steps keep their logs under `.bench/<run>/logs/`. To judge a change, alternate runs of the change and a control in the same session, keep the machine idle, and compare total duration rather than one phase. See the [#317 profile record](../../../docs/perf/2026-12-14-issue-317-profile.md).
+
 ## Check local configuration on unexpected failures
 
 Server tests can load `server/.env` through application imports. Inspect only the setting relevant to a failure and keep secrets out of output. For mocked extended-thinking tests that inherit `ANTHROPIC_THINKING_ENABLED=false` from development, rerun with a command-scoped override.
