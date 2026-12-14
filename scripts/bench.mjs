@@ -6,7 +6,13 @@
 // HEAD changed, 1 a trial failed, 75 a test:full trial skipped because the
 // test gate was busy, 0 ok; 2 bad arguments. macOS only (/usr/bin/time -l).
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+	appendFileSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +25,7 @@ import {
 	loadNow,
 	redactionContext,
 } from "./bench/env.mjs";
+import { logTail, stepLogName } from "./bench/logs.mjs";
 import { redact } from "./bench/parse.mjs";
 import { compareBatches, peerRoot, runBatch } from "./bench/peers.mjs";
 import { renderReport } from "./bench/report.mjs";
@@ -127,7 +134,10 @@ if (opts.peer) {
 }
 let stepId = 0;
 
-async function runScenarioOnce(name, cwd) {
+const logDir = join(outDir, "logs");
+mkdirSync(logDir, { recursive: true });
+
+async function runScenarioOnce(name, cwd, trial, lane) {
 	const steps = [];
 	for (const step of SCENARIOS[name].steps) {
 		if (interrupted) break;
@@ -135,6 +145,13 @@ async function runScenarioOnce(name, cwd) {
 			tmpdir(),
 			`bench-${process.pid}-${Date.now()}-${++stepId}.time`,
 		);
+		const logName = stepLogName({
+			scenario: name,
+			lane,
+			trial,
+			label: step.label,
+		});
+		const logFile = join(logDir, logName);
 		const result = await runStep({
 			argv: step.argv,
 			cwd,
@@ -143,7 +160,18 @@ async function runScenarioOnce(name, cwd) {
 			sampler: psGroupRss,
 			gate: Boolean(step.gate),
 			timeFile,
+			logFile,
 		});
+		// Raw logs stay unredacted under the gitignored .bench/; only the tail is redacted.
+		if (result.status === "ok") rmSync(logFile, { force: true });
+		else {
+			result.log = `logs/${logName}`;
+			try {
+				result.logTail = logTail(readFileSync(logFile, "utf8"), ctx);
+			} catch {
+				result.logTail = null;
+			}
+		}
 		steps.push({ label: step.label, ...result });
 		if (result.status !== "ok") break;
 	}
@@ -167,7 +195,7 @@ async function measure(name, i, { cwd, lane }) {
 		for (const path of deleted) rmSync(path, { recursive: true, force: true });
 	}
 	const loadBefore = loadNow();
-	const steps = await runScenarioOnce(name, cwd);
+	const steps = await runScenarioOnce(name, cwd, i, lane);
 	const loadAfter = loadNow();
 	const failedStep = steps.find((s) => s.status !== "ok");
 	return {
@@ -202,7 +230,13 @@ outer: for (const name of opts.scenarios) {
 			i === 0,
 		);
 		if (i === 0 && batch.rows.some((t) => t.status !== "ok")) {
-			console.error(`bench: ${name} warm-up failed`);
+			const kept = batch.rows
+				.flatMap((t) => t.steps)
+				.filter((s) => s.log)
+				.map((s) => s.log);
+			console.error(
+				`bench: ${name} warm-up failed${kept.length ? `; log ${kept.join(", ")}` : ""}`,
+			);
 			anyFailed = true;
 			break outer;
 		}
