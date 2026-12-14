@@ -20,7 +20,4 @@ export const OPTIMIZER_INCLUDE = [
 	"@testing-library/dom",
 	"lucide-react",
 	"date-fns",
-	"recharts",
-	"@assistant-ui/react",
-	"remark-gfm",
 ];
