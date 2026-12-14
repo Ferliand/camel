@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Characterization tests for DashboardView (the /dashboard page body): loading, error banner, the four
 // flow-metric tiles with week-over-week deltas, and recent activity. Charts
 // render at 0×0 in jsdom, so chart internals are not asserted.

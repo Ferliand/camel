@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // client/src/pages/TrackerPage.test.tsx
 import {
 	act,

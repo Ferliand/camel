@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Characterization tests for AgentChatPanel: pin the transcript, execution log,
 // docked actions and composer behavior so the panel can be split and reskinned
 // without changing what it does.

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Shared inbox pieces that a second surface (the bell popover) relies on:
 // opaque unread rows, prefixable tab ids and an always-visible back button.
 

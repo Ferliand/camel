@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // client/src/components/ColumnView.test.tsx — jsdom; no jest-dom (see TemplatePicker.test.tsx)
 import {
 	cleanup,
