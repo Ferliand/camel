@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { OPTIMIZER_INCLUDE } from "./vitest.optimizer-include.mjs";
 
 export default defineConfig({
 	test: {
@@ -8,6 +9,15 @@ export default defineConfig({
 		// with a per-file @vitest-environment directive.
 		environment: "jsdom",
 		setupFiles: ["./src/shared/testSetup.ts"],
+		// Pre-bundle heavy, never-mocked dependencies once instead of importing
+		// them per test file (#317). Only jsdom suites use the client optimizer;
+		// node suites keep the ssr optimizer off.
+		deps: {
+			optimizer: {
+				client: { enabled: true, include: OPTIMIZER_INCLUDE },
+				ssr: { enabled: false },
+			},
+		},
 		include: ["src/**/*.test.{ts,tsx}"],
 		env: {
 			NODE_ENV: "test",
