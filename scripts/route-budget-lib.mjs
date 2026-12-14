@@ -5,6 +5,12 @@
 // Requests made after that, until network idle, are kept as postLandmarkJs
 // and never count toward the budget. Size is the sum of gzip level 9 over
 // each file's bytes on disk, which is a local proxy, not transfer size.
+//
+// Landmark styles compare font size and weight exactly and color as the
+// rendered 8-bit sRGB pixel, so oklch() and its lowered lab()/hex forms match
+// while any visible change fails. The raw computed text is kept as colorText
+// for diagnostics only. Blind spots: changes smaller than one 8-bit step and
+// differences between colors outside sRGB, which both clamp to one pixel.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -107,7 +113,7 @@ export function compareBudgets(control, candidate) {
 			reasons.push(`${path}: candidate ${b.jsGzip} > control ${a.jsGzip}`);
 		if (JSON.stringify(a.style) !== JSON.stringify(b.style))
 			reasons.push(
-				`${path}: style ${JSON.stringify(a.style)} != ${JSON.stringify(b.style)}`,
+				`${path}: style ${JSON.stringify(a.style)} != ${JSON.stringify(b.style)} (color text ${a.colorText} vs ${b.colorText})`,
 			);
 		rows.push({
 			path,

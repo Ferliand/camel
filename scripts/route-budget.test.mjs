@@ -196,3 +196,20 @@ test("packageVersion follows a symlinked node_modules", () => {
 		rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("compareBudgets ignores colorText but reports it on a style mismatch", () => {
+	const same = both(
+		route({ colorText: "oklch(0.28 0.099 290)" }),
+		route({ colorText: "lab(14.9 19.7 -33.1)" }),
+	);
+	assert.equal(same.ok, true);
+	const diff = both(
+		route({ colorText: "oklch(0.28 0.099 290)" }),
+		route({
+			colorText: "lab(20 19.7 -33.1)",
+			style: { ...route().style, color: "rgba(60,40,90,255)" },
+		}),
+	);
+	assert.equal(diff.ok, false);
+	assert.match(diff.reasons.join("\n"), /oklch\(0\.28 0\.099 290\).*lab\(20/);
+});

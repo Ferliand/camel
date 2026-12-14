@@ -103,15 +103,48 @@ async function measureOnce(browser, root, path, spec) {
 	});
 	let found = true;
 	let style = null;
+	let colorText = null;
 	try {
 		await page.goto(path);
 		const landmark = locate(page, spec);
 		await landmark.waitFor({ state: "visible", timeout: 15000 });
 		landmarkSeen = true;
-		style = await landmark.evaluate((el) => {
+		const probe = await landmark.evaluate((el) => {
 			const s = getComputedStyle(el);
-			return { fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color };
+			// Resolve the color to the pixel the browser paints. A sentinel
+			// shows when fillStyle silently rejected the value.
+			const canvas = document.createElement("canvas");
+			canvas.width = 1;
+			canvas.height = 1;
+			const ctx = canvas.getContext("2d", {
+				colorSpace: "srgb",
+				willReadFrequently: true,
+			});
+			ctx.clearRect(0, 0, 1, 1);
+			ctx.fillStyle = "#010203";
+			ctx.fillStyle = s.color;
+			const accepted =
+				ctx.fillStyle !== "#010203" || /^rgb\(1, 2, 3\)$/.test(s.color);
+			ctx.fillRect(0, 0, 1, 1);
+			const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1, {
+				colorSpace: "srgb",
+			}).data;
+			return {
+				accepted,
+				colorText: s.color,
+				style: {
+					fontSize: s.fontSize,
+					fontWeight: s.fontWeight,
+					color: `rgba(${r},${g},${b},${a})`,
+				},
+			};
 		});
+		style = probe.style;
+		colorText = probe.colorText;
+		if (!probe.accepted)
+			errors.push(`landmark color not parseable: ${probe.colorText}`);
+		else if (!style.color.endsWith(",255)"))
+			errors.push(`landmark color not opaque: ${probe.colorText}`);
 		await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {
 			// Long polling can keep the network busy; post-landmark JS is
 			// informational, so stop collecting instead of failing.
@@ -123,6 +156,7 @@ async function measureOnce(browser, root, path, spec) {
 	return {
 		found,
 		style,
+		colorText,
 		pre,
 		post,
 		missing,
@@ -136,6 +170,7 @@ async function measureOnce(browser, root, path, spec) {
 async function measure(dist, out, clientDir, runs) {
 	const root = resolve(dist);
 	const browser = await chromium.launch();
+	const browserVersion = browser.version();
 	const routes = {};
 	try {
 		for (const [path, spec] of Object.entries(ROUTES)) {
@@ -154,6 +189,7 @@ async function measure(dist, out, clientDir, runs) {
 				cssCount: first.cssCount,
 				cssFailed: first.cssFailed,
 				style: first.style,
+				colorText: first.colorText,
 				missing: [
 					...new Set([...sum.missing, ...samples.flatMap((s) => s.missing)]),
 				],
@@ -168,7 +204,11 @@ async function measure(dist, out, clientDir, runs) {
 	} finally {
 		await browser.close();
 	}
-	const report = { versions: versions(clientDir), dist: root, routes };
+	const report = {
+		versions: { ...versions(clientDir), chromium: browserVersion },
+		dist: root,
+		routes,
+	};
 	writeFileSync(out, `${JSON.stringify(report, null, "\t")}\n`);
 }
 
