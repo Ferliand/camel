@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { initialQueue, routeNext, settle, submit } from "./agentQueue.js";
 

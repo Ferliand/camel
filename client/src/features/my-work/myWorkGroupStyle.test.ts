@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { MY_WORK_GROUP_STYLE } from "./myWorkGroupStyle";
 import type { MyWorkStatusGroup } from "./myWorkStatus";

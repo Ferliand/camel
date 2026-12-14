@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { dragDays, shiftSpan } from "../../shared/gantt/ganttDates";
 import { rescheduleChange } from "./timelineReschedule";
