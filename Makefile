@@ -26,10 +26,32 @@ dev-client: ## Start client dev server only
 
 # ---- Build & Test ----------------------------------------------------------
 
-.PHONY: lint build test test-focused test-gate test-integration test-llm-integration test-watch start typecheck check
+.PHONY: lint build build-cached build-server-cached build-uncached test test-focused test-gate test-integration test-llm-integration test-watch start typecheck check
 
 build: ## Build server and client
 	@$(NPM) run build
+
+build-uncached: ## Build server and client with npm, no cache (explicit uncached route)
+	@$(NPM) run build
+
+# Turbo local cache pilot (#308). The cache is local-only and shared by every
+# worktree under the git common dir. Limit: node_modules content is not hashed,
+# only the lockfile-resolved dependencies, so run `npm ci` after lockfile changes.
+# --summarize writes ~55 KB per run to the gitignored .turbo/runs/ of each
+# worktree (never pruned) so scripts/bench/turbo-stats.mjs can report hit rates.
+TURBO_GIT_DIR = $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+
+build-cached: build-server-cached ## Build server through the Turbo local cache pilot, then client with npm
+	@$(NPM) run build --workspace=client
+
+build-server-cached: ## Build only the server through the Turbo local cache pilot
+	@test -n "$(TURBO_GIT_DIR)" || { echo "build-cached needs a git checkout" >&2; exit 2; }
+	@test -x "$(CURDIR)/node_modules/.bin/turbo" || { echo "turbo not found at $(CURDIR)/node_modules/.bin/turbo; run npm ci" >&2; exit 2; }
+	@rm -rf "$(CURDIR)/server/dist"
+	@TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 TURBO_NO_UPDATE_NOTIFIER=1 \
+		CAMEL_NODE_VERSION="$$(node --version)" \
+		"$(CURDIR)/node_modules/.bin/turbo" run build --filter=@camel/server \
+		--cache=local:rw --cache-dir="$(TURBO_GIT_DIR)/turbo-cache" --summarize
 
 test: ## Run the default server, client, and guard test suites
 	@$(NPM) run test
