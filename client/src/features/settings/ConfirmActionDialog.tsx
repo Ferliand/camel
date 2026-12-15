@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 const FOCUSABLE_SELECTOR =
 	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function focusableIn(container: HTMLElement): HTMLElement[] {
+export function focusableIn(container: HTMLElement): HTMLElement[] {
 	return Array.from(
 		container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
 	);

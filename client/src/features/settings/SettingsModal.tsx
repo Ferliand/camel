@@ -1,0 +1,128 @@
+import { X } from "lucide-react";
+import { type KeyboardEvent, useEffect, useId, useRef } from "react";
+import { focusableIn } from "./ConfirmActionDialog";
+import { ProfileSettingsPanel, WorkspaceSettingsPanel } from "./SettingsPanels";
+
+export type SettingsSectionId = "profile" | "workspace";
+
+const SECTIONS: { id: SettingsSectionId; label: string }[] = [
+	{ id: "profile", label: "Profile" },
+	{ id: "workspace", label: "Workspace" },
+];
+
+const navBase =
+	"flex w-full items-center rounded-md px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600";
+const navActive = `${navBase} bg-primary-100 font-medium text-primary-800`;
+const navIdle = `${navBase} text-neutral-700 hover:bg-neutral-900/5 hover:text-neutral-900`;
+
+export interface SettingsModalProps {
+	section: SettingsSectionId;
+	focusInvite: boolean;
+	onSectionChange: (section: SettingsSectionId) => void;
+	onClose: () => void;
+}
+
+/**
+ * Settings dialog over the current view (#325). Nested confirms inside the
+ * sections render their own `aria-modal` overlays; while one is open, Escape
+ * belongs to it, so this dialog only closes when none is open.
+ * No transform/filter on these containers: nested `fixed` overlays must stay
+ * positioned against the viewport.
+ */
+export function SettingsModal({
+	section,
+	focusInvite,
+	onSectionChange,
+	onClose,
+}: SettingsModalProps) {
+	const titleId = useId();
+	const panelRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		// Children focus first (the invite field); only take focus if none did.
+		const panel = panelRef.current;
+		if (panel && !panel.contains(document.activeElement)) panel.focus();
+	}, []);
+
+	function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+		const panel = panelRef.current;
+		if (!panel) return;
+		if (event.key === "Escape") {
+			if (panel.querySelector('[aria-modal="true"]')) return;
+			onClose();
+			return;
+		}
+		if (event.key !== "Tab") return;
+		const items = focusableIn(panel);
+		const first = items[0];
+		const last = items[items.length - 1];
+		if (!first || !last) return;
+		const active = document.activeElement;
+		if (event.shiftKey && (active === first || active === panel)) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && active === last) {
+			event.preventDefault();
+			first.focus();
+		}
+	}
+
+	return (
+		<div
+			data-testid="settings-backdrop"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 md:p-6"
+			onClick={(e) => {
+				if (e.target === e.currentTarget) onClose();
+			}}
+		>
+			<div
+				ref={panelRef}
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby={titleId}
+				tabIndex={-1}
+				onKeyDown={handleKeyDown}
+				className="flex h-full w-full flex-col overflow-hidden bg-white shadow-xl outline-none md:h-[min(85dvh,760px)] md:max-w-4xl md:rounded-xl"
+			>
+				<div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-3">
+					<h2 id={titleId} className="text-lg font-semibold text-ink">
+						Settings
+					</h2>
+					<button
+						type="button"
+						onClick={onClose}
+						aria-label="Close settings"
+						className="inline-flex size-9 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					>
+						<X size={18} aria-hidden />
+					</button>
+				</div>
+				<div className="flex min-h-0 flex-1 flex-col md:flex-row">
+					<nav
+						aria-label="Settings sections"
+						className="flex shrink-0 gap-1 border-b border-neutral-200 p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
+					>
+						{SECTIONS.map(({ id, label }) => (
+							<button
+								key={id}
+								type="button"
+								aria-current={section === id ? "page" : undefined}
+								className={section === id ? navActive : navIdle}
+								onClick={() => onSectionChange(id)}
+							>
+								{label}
+							</button>
+						))}
+					</nav>
+					<div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
+						{section === "profile" ? (
+							<ProfileSettingsPanel />
+						) : (
+							<WorkspaceSettingsPanel focusInvite={focusInvite} />
+						)}
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+}

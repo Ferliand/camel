@@ -13,6 +13,15 @@ export {
 	type ManageMembersSectionProps,
 } from "./ManageMembersSection";
 export { PasswordSettings } from "./PasswordSettings";
+export {
+	SettingsModalProvider,
+	type SettingsSectionId,
+	useSettingsModal,
+} from "./SettingsModalContext";
+export {
+	ProfileSettingsPanel,
+	WorkspaceSettingsPanel,
+} from "./SettingsPanels";
 export { SettingsSection } from "./SettingsSection";
 export {
 	type GithubConnection,

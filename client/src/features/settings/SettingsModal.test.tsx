@@ -1,0 +1,239 @@
+// Settings modal shell (#325): Profile and Workspace navigation, what each
+// panel holds, and how the dialog opens and closes. Section internals are
+// stubbed here; their behavior has its own tests.
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockUseWorkspace = vi.fn();
+vi.mock("../../shared/WorkspaceContext", () => ({
+	useWorkspace: () => mockUseWorkspace(),
+}));
+vi.mock("../../shared/ToastContext", () => ({ useShowToast: () => vi.fn() }));
+
+function stub(testId: string) {
+	return () => <div data-testid={testId} />;
+}
+vi.mock("./AvatarSection", () => ({ AvatarSection: stub("avatar") }));
+vi.mock("./PasswordSettings", () => ({ PasswordSettings: stub("password") }));
+vi.mock("./InviteMemberSection", () => ({
+	InviteMemberSection: ({ focusUsername }: { focusUsername?: boolean }) => (
+		<div data-testid="invite" data-focus={String(Boolean(focusUsername))} />
+	),
+}));
+vi.mock("./ManageMembersSection", () => ({ default: stub("members") }));
+vi.mock("./WorkspaceIdentitySection", () => ({
+	WorkspaceIdentitySection: stub("identity"),
+}));
+vi.mock("./WorkloadLimitSection", () => ({
+	WorkloadLimitSection: stub("workload"),
+}));
+vi.mock("./GithubSyncSection", () => ({ GithubSyncSection: stub("github") }));
+vi.mock("./DangerZoneSection", () => ({ DangerZoneSection: stub("danger") }));
+// Mirrors the real Leave confirm: focus stays on the trigger and Escape is
+// handled by a document bubble listener.
+vi.mock("./LeaveWorkspaceSection", async () => {
+	const { useEffect, useState } = await import("react");
+	return {
+		default: function LeaveStub() {
+			const [open, setOpen] = useState(false);
+			useEffect(() => {
+				if (!open) return;
+				const onKey = (e: KeyboardEvent) => {
+					if (e.key === "Escape") setOpen(false);
+				};
+				document.addEventListener("keydown", onKey);
+				return () => document.removeEventListener("keydown", onKey);
+			}, [open]);
+			return (
+				<div data-testid="leave">
+					<button type="button" onClick={() => setOpen(true)}>
+						Leave workspace
+					</button>
+					{open && (
+						<div role="dialog" aria-modal="true" aria-label="Leave confirm" />
+					)}
+				</div>
+			);
+		},
+	};
+});
+
+import {
+	SettingsModalProvider,
+	type SettingsSectionId,
+	useSettingsModal,
+} from "./SettingsModalContext";
+
+const WORKSPACE_IDS = [
+	"invite",
+	"members",
+	"leave",
+	"identity",
+	"workload",
+	"github",
+	"danger",
+];
+
+function workspaceState(role = "owner", withWorkspace = true) {
+	return {
+		user: { id: 1, username: "demo" },
+		activeWorkspaceId: withWorkspace ? 7 : null,
+		activeWorkspace: withWorkspace
+			? { id: 7, name: "Beta WS", role, isPersonal: false, memberCount: 3 }
+			: null,
+		settings: { boardName: "Board", logoPath: "/logo-beta.png" },
+		reloadWorkspaces: vi.fn(),
+	};
+}
+
+function Opener({
+	section,
+	focusInvite,
+}: {
+	section?: SettingsSectionId;
+	focusInvite?: boolean;
+}) {
+	const { openSettings } = useSettingsModal();
+	return (
+		<button
+			type="button"
+			onClick={() => openSettings(section, { focusInvite })}
+		>
+			Open settings
+		</button>
+	);
+}
+
+function open(props: Parameters<typeof Opener>[0] = {}) {
+	render(
+		<SettingsModalProvider>
+			<Opener {...props} />
+		</SettingsModalProvider>,
+	);
+	const opener = screen.getByRole("button", { name: "Open settings" });
+	opener.focus();
+	fireEvent.click(opener);
+	return { opener, dialog: screen.getByRole("dialog", { name: "Settings" }) };
+}
+
+function navItem(name: "Profile" | "Workspace") {
+	const nav = screen.getByRole("navigation", { name: "Settings sections" });
+	return within(nav).getByRole("button", { name });
+}
+
+function pressKey(key: string, shiftKey = false) {
+	fireEvent.keyDown(document.activeElement ?? document.body, {
+		key,
+		shiftKey,
+	});
+}
+
+beforeEach(() => mockUseWorkspace.mockReturnValue(workspaceState()));
+afterEach(cleanup);
+
+describe("SettingsModal", () => {
+	it("opens on Profile with only personal controls, focus inside", () => {
+		const { dialog } = open();
+		expect(dialog.contains(document.activeElement)).toBe(true);
+		expect(navItem("Profile").getAttribute("aria-current")).toBe("page");
+		expect(navItem("Profile").className).toContain("bg-primary-100");
+		expect(navItem("Workspace").getAttribute("aria-current")).toBeNull();
+		expect(navItem("Workspace").className).not.toContain("bg-primary-100");
+		expect(screen.getByTestId("avatar")).toBeTruthy();
+		expect(screen.getByTestId("password")).toBeTruthy();
+		for (const id of WORKSPACE_IDS) expect(screen.queryByTestId(id)).toBeNull();
+	});
+
+	it("switches to Workspace, highlights it and names the workspace", () => {
+		open();
+		fireEvent.click(navItem("Workspace"));
+		expect(navItem("Workspace").getAttribute("aria-current")).toBe("page");
+		expect(navItem("Workspace").className).toContain("bg-primary-100");
+		expect(navItem("Profile").getAttribute("aria-current")).toBeNull();
+		for (const id of WORKSPACE_IDS) expect(screen.getByTestId(id)).toBeTruthy();
+		expect(screen.queryByTestId("avatar")).toBeNull();
+		expect(screen.queryByTestId("password")).toBeNull();
+		expect(screen.getByText("Beta WS")).toBeTruthy();
+		const logo = screen.getByRole("img", { name: "Beta WS logo" });
+		expect(logo.getAttribute("src")).toBe("/logo-beta.png");
+		expect(screen.queryByText(/Only workspace owners and admins/)).toBeNull();
+	});
+
+	it("shows the read-only notice to members", () => {
+		mockUseWorkspace.mockReturnValue(workspaceState("member"));
+		open({ section: "workspace" });
+		expect(
+			screen.getByText("Only workspace owners and admins can edit settings."),
+		).toBeTruthy();
+	});
+
+	it("keeps Profile usable without an active workspace", () => {
+		mockUseWorkspace.mockReturnValue(workspaceState("owner", false));
+		open();
+		expect(screen.getByTestId("avatar")).toBeTruthy();
+		fireEvent.click(navItem("Workspace"));
+		expect(
+			screen.getByText("Select a workspace to view settings."),
+		).toBeTruthy();
+	});
+
+	it.each([
+		[
+			"close button",
+			() => fireEvent.click(screen.getByLabelText("Close settings")),
+		],
+		["Escape", () => pressKey("Escape")],
+		[
+			"backdrop click",
+			() => fireEvent.click(screen.getByTestId("settings-backdrop")),
+		],
+	])("closes on %s and returns focus to the opener", (_label, close) => {
+		const { opener } = open();
+		close();
+		expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+		expect(document.activeElement).toBe(opener);
+	});
+
+	it("does not close when clicking inside the panel", () => {
+		const { dialog } = open();
+		fireEvent.click(dialog);
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+	});
+
+	it("leaves Escape to a nested confirm and stays open", () => {
+		open({ section: "workspace" });
+		const trigger = screen.getByRole("button", { name: "Leave workspace" });
+		trigger.focus();
+		fireEvent.click(trigger);
+		expect(screen.getByRole("dialog", { name: "Leave confirm" })).toBeTruthy();
+		pressKey("Escape");
+		expect(screen.queryByRole("dialog", { name: "Leave confirm" })).toBeNull();
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+	});
+
+	it("wraps Tab from the last control back to the first", () => {
+		open();
+		const close = screen.getByLabelText("Close settings");
+		navItem("Workspace").focus();
+		// Profile panel stubs have no controls, so Workspace is the last one.
+		pressKey("Tab");
+		expect(document.activeElement).toBe(close);
+		pressKey("Tab", true);
+		expect(document.activeElement).toBe(navItem("Workspace"));
+	});
+
+	it("opens Workspace with invite focus when asked", () => {
+		open({ section: "workspace", focusInvite: true });
+		expect(navItem("Workspace").getAttribute("aria-current")).toBe("page");
+		expect(screen.getByTestId("invite").dataset.focus).toBe("true");
+		fireEvent.click(navItem("Profile"));
+		fireEvent.click(navItem("Workspace"));
+		expect(screen.getByTestId("invite").dataset.focus).toBe("false");
+	});
+});
