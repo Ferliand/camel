@@ -47,6 +47,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				is_signable: false,
 				signable_assignee_id: null,
 				color: null,
+				status_role: "todo",
 			});
 			const doingAfter = await readCard(doingCard);
 			const finishedAfter = await readCard(finishedCard);

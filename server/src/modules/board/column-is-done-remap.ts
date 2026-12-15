@@ -11,18 +11,7 @@ import {
 	loadRemapPlan,
 	type RemapCardEvent,
 } from "./column-remap-cards.js";
-
-const RETURNING_COLUMNS = [
-	"id",
-	"title",
-	"position",
-	"wip_limit",
-	"policy",
-	"is_done",
-	"is_signable",
-	"signable_assignee_id",
-	"color",
-] as const;
+import { RETURNING_COLUMNS } from "./column-returning.js";
 
 export type ColumnPatchFields = {
 	title?: string;
@@ -44,6 +33,7 @@ type ColumnRow = {
 	is_signable: boolean;
 	signable_assignee_id: number | null;
 	color: string | null;
+	status_role: "backlog" | "todo" | "in_progress";
 };
 
 export type IsDoneRemapResult =

@@ -1,0 +1,56 @@
+# Hotfix Loop — #284: Add explicit Board column roles for Tracker and My Work status sync
+
+- Issue: https://github.com/rfxlamia/camel/issues/284
+- Branch: feat/284-column-roles (worktree `.worktree/284-column-roles`, OWN_DB `camel_kanban_284_column_roles`)
+- Baseline SHA: 4805b7af
+- Education: implement-by-agent (guard N/A — no `## Pocket Education` heading)
+- Sync: off
+- Pacing: checkpoint
+
+## Decisions (user, 2026-12-15)
+
+- D1 Data model: new `columns.status_role IN ('backlog','todo','in_progress')`; effective slot = `is_done ? 'done' : status_role`. `is_done` code and the single-Done-column rule stay. A Done column keeps a stored fallback role used when Done is cleared. UI: one select with 4 options.
+- D2 started_at: entering a column whose effective slot is not `backlog` sets `started_at` when NULL (move, create, status change, role change). Existing `started_at` is never cleared. `done_at` keeps today's rule (set on Done, cleared when leaving Done).
+- D3 Default role when none is chosen: first missing of backlog → todo on that board, else in_progress.
+- D4 Issue sync off.
+
+## Acceptance Criteria (frozen 2026-12-15)
+
+| AC | Statement | Status | Evidence |
+|----|-----------|--------|----------|
+| AC1 | Column Settings displays and saves the configured role (Backlog/Todo/In Progress/Done). New columns (`POST /columns`) and template-created columns (`POST /columns/batch`) get a role through explicit selection or the D3 default. | FAILING | — |
+| AC2a | Creating or moving a Board card sets its status from the destination column's saved role (effective slot), independent of column position. | FAILING | — |
+| AC2b | Changing a column's role updates the status of live cards in that column in place, in one transaction, with `version + 1`, `recordActivity`, and `card.updated` + `column.updated` events. | FAILING | — |
+| AC2c | Changing column display order, adding a column, or deleting another column does not change the status of cards in other columns. | FAILING | — |
+| AC3 | Status changes for Board-backed cards from Tracker, and from My Work (In Progress / Done), resolve to a column whose effective slot matches. A card already in a matching column stays; otherwise the first matching column by `(position, id)` is used. With no matching column the transition is reported unavailable (`unmappable`). | FAILING | — |
+| AC4a | Migration backfills `status_role` so every existing column's effective slot equals the current positional mapping per `(workspace_id, board_id)`; re-running the migration is a no-op. | FAILING | — |
+| AC4b | Done and canceled semantics are unchanged, and column configuration changes do not rewrite existing `started_at`/`done_at` beyond rule D2. | FAILING | — |
+| AC5 | Tracker shows the precise status (backlog/todo/in_progress/done). My Work groups Backlog and Todo under **Not started** and In Progress in its existing group. | FAILING | — |
+
+## Chunks
+
+| # | Scope | Completes | Advances | Status | Commit |
+|---|-------|-----------|----------|--------|--------|
+| C1 | Schema `columns.status_role` + backfill + DB types + selects/RETURNING | AC4a | AC1 | IN_PROGRESS | — |
+| C2 | `mapColumnSlots` + started_at boundary use role (create/move paths) | AC2a, AC2c | — | TODO | — |
+| C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | TODO | — |
+| C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | TODO | — |
+| C5 | D3 default role: POST /columns, templates/batch, agent boards, seed | — | AC1 | TODO | — |
+| C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | TODO | — |
+| C7 | (removed) AC5 verified manually by user on dev server after C6, from a checklist | AC5 | — | MANUAL | — |
+
+## Log
+
+- 2026-12-15 User: "verifikasi di c7 ga perlu jadi chunk yg kamu eksekusi. cukup list dengan point lalu nyalakan dev server dan client utk aku verifikasi" → C7 is a manual checklist; AC5 PASS only on user-reported manual check. ACs frozen.
+- 2026-12-15 Setup: worktree created with OWN_DB. Node v26.15.0 vs `.nvmrc` 22 (mismatch noted; user env).
+- 2026-12-15 C1 plan reviewed (APPROVED round 1, 0 CRITICAL, 7 WARNING):
+  1. Schema (`server/src/db/schema.sql`, new block after `$board_tracker_status_backfill$`): `ALTER TABLE columns ADD COLUMN IF NOT EXISTS status_role TEXT`; named CHECK `columns_status_role_check` (`status_role IN ('backlog','todo','in_progress')`) added idempotently via a pg_constraint lookup.
+  2. Backfill `DO $column_status_role_backfill$` with the `has_board_id` guard (EXECUTE), `UPDATE ... WHERE status_role IS NULL`: non-done columns ranked `row_number() OVER (PARTITION BY workspace_id[, board_id] ORDER BY position, id)` → 1 backlog, 2 todo, else in_progress; done columns get fallback `in_progress`. Then `ALTER COLUMN status_role SET NOT NULL`. Idempotent on re-run.
+  3. Default for new rows: BEFORE INSERT trigger `columns_status_role_default` fills NULL `status_role` with D3: first of backlog, todo not held by a non-done sibling on the same workspace and board (board compared via `to_jsonb(row)->>'board_id'`), else in_progress. Explicit values untouched.
+  4. Types/selects: `types.ts` `Columns.status_role: Generated<...>`; add `status_role` to `RETURNING_COLUMNS`, `getHumanColumns` + `HumanColumn`, columns-batch `created` type. No mapping behavior change (C2).
+  5. Test first: `server/src/db/column-status-role-migration.integration.test.ts` (scratch schema): simulate pre-migration, re-apply → effective slot equals `mapColumnSlots`; re-apply → no-op; insert without role → D3; explicit kept. Verify `make db-migrate`, typecheck, server suite.
+  Applied warnings: W1 update helpers.test select assertion; W2 drop duplicate RETURNING_COLUMNS in column-is-done-remap.ts, import shared one; W3 trigger: NEW.is_done → in_progress directly; W4 test multi-row INSERT + comment on concurrent-insert race; W5 trigger comment (safety net for raw inserts); W6 constraint lookup scoped by conrelid, test drop+reapply; W7 typecheck.
+
+## Amendments
+
+(none)

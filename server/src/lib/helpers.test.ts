@@ -98,6 +98,7 @@ describe("getHumanColumns", () => {
 			"is_signable",
 			"signable_assignee_id",
 			"color",
+			"status_role",
 		]);
 		expect(chain.where).toHaveBeenCalledWith("workspace_id", "=", 7);
 		expect(chain.where).toHaveBeenCalledWith("board_id", "is", null);
