@@ -9,6 +9,7 @@ import type { BoardCreatePayload } from "../../shared/taskCreateContracts";
 import type { Card, Column } from "../../types";
 import { wipStatus } from "../../types";
 import AddCard from "./AddCard";
+import type { ColumnPatch } from "./boardTypes";
 import CardView, { type CardSaveHandler } from "./CardView";
 import ColumnSettings from "./ColumnSettings";
 import { resolveColumnAppearance } from "./columnStyleResolver";
@@ -22,18 +23,7 @@ interface Props {
 	onOpenRequested?: () => void;
 	/** Shows only matching cards; WIP and the Done stack count stay honest (#283). */
 	cardFilter?: (card: Card) => boolean;
-	onUpdateColumn: (
-		id: number,
-		patch: {
-			title?: string;
-			wipLimit?: number | null;
-			policy?: string;
-			isDone?: boolean;
-			isSignable?: boolean;
-			signableAssigneeId?: number | null;
-			color?: string | null;
-		},
-	) => Promise<void>;
+	onUpdateColumn: (id: number, patch: ColumnPatch) => Promise<void>;
 	onDeleteColumn: (id: number) => Promise<void>;
 }
 

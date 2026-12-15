@@ -39,8 +39,8 @@
 | C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | DONE | 17ca84ee |
 | C5 | (split → C5a, C5b) | — | — | SPLIT | — |
 | C5a | Server: optional statusRole on POST /columns + /columns/batch (D3 default via trigger), GET board returns statusRole | — | AC1 | DONE | a07bb16a |
-| C5b | Client: Column.statusRole type, templates with explicit roles, API patch type, test fixtures | — | AC1 | IN_PROGRESS | — |
-| C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | TODO | — |
+| C5b | Client: Column.statusRole type, templates with explicit roles, API patch type, test fixtures | — | AC1 | DONE | 51655b33 |
+| C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | IN_PROGRESS | — |
 | C7 | (removed) AC5 verified manually by user on dev server after C6, from a checklist | AC5 | — | MANUAL | — |
 
 ## Log
@@ -106,6 +106,14 @@
   3. Fixtures: typecheck-driven statusRole additions.
   4. Verify client typecheck, client tests, make lint, make check.
   Applied warnings: W1 typecheck is the fixture source of truth; W2 C6 must widen onUpdateColumn types in useBoardPageActions.ts and ColumnSettings.tsx; W3 test wording "template omits role on Done columns (server trigger stores in_progress)"; W4 pin all remaining non-done columns in_progress. INFO: POST/PATCH responses are snake_case — C6 must read roles from refreshed GET board, not mutation return values.
+- 2026-12-15 C5b DONE 51655b33. Verify: templates.test red (1 failed) → green; client tsc app + test clean (26 fixture errors in 17 files fixed via typecheck list); `npm run test --workspace=client` → 248 files, 2487 passed; make lint exit 0; make check exit 0. Reverted 14 out-of-scope files that a broad `biome --write client/src` had reformatted.
+- 2026-12-15 C6 plan reviewed (APPROVED round 1, 0 CRITICAL):
+  1. New ColumnStatusRoleField.tsx: native select "Status" (Backlog/Todo/In Progress/Done) + per-value helper.
+  2. ColumnSettings: single slot state replaces the Done checkbox; clearing note when column.isDone && slot !== "done"; stays ≤300 lines.
+  3. Save: isDone = slot === "done"; statusRole sent only when not done (stored fallback kept on Done).
+  4. TDD in ColumnSettings.test (display, save in_progress, save Done without statusRole, Done→Backlog + note).
+  5. Verify client typecheck, client tests, make lint, make check; manual pass is C7/AC5.
+  Applied warnings: W1 one exported ColumnPatch type reused by ColumnSettings, ColumnView, useBoardPageActions (and boardApi); W2 feature-accurate copy — Backlog/Todo "count as Not started in My Work"; W3 labels Backlog/Todo/In Progress/Done used verbatim in copy and tests. INFO: unchanged save adds only statusRole to the activity payload (no extra remap); ColumnView/TemplatePicker only read isDone — out of scope.
 
 ## Amendments
 

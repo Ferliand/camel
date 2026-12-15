@@ -9,7 +9,7 @@ import type {
 	FlowMetrics,
 	MetricsHistoryBucket,
 } from "../../types";
-import type { ColumnStatusRole } from "./boardTypes";
+import type { ColumnPatch } from "./boardTypes";
 import type { TemplateColumn } from "./templates";
 
 export type CardAttachmentUploadResponse = {
@@ -219,20 +219,7 @@ export function createBoardApi(request: ApiRequest) {
 				body: JSON.stringify(body),
 			}),
 
-		updateColumn: (
-			workspaceId: number,
-			id: number,
-			patch: {
-				title?: string;
-				wipLimit?: number | null;
-				policy?: string;
-				isDone?: boolean;
-				isSignable?: boolean;
-				signableAssigneeId?: number | null;
-				color?: string | null;
-				statusRole?: ColumnStatusRole;
-			},
-		) =>
+		updateColumn: (workspaceId: number, id: number, patch: ColumnPatch) =>
 			request<Column>(`/workspaces/${workspaceId}/columns/${id}`, {
 				method: "PATCH",
 				body: JSON.stringify(patch),

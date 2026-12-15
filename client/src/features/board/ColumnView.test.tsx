@@ -541,7 +541,9 @@ describe("ColumnSettings color shuffle", () => {
 describe("ColumnSettings isDone tip", () => {
 	it("shows a copy-only tip when clearing a Done column", () => {
 		const { onUpdate } = openSettings(makeColumn({ isDone: true }));
-		fireEvent.click(screen.getByRole("checkbox", { name: /mark as done/i }));
+		fireEvent.change(screen.getByRole("combobox", { name: "Status" }), {
+			target: { value: "in_progress" },
+		});
 
 		expect(
 			screen.getByText(
