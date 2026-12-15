@@ -23,7 +23,13 @@ export function positionBetween(
 	if (after - before < MIN_SPACING) {
 		throw new RangeError("positions too close: rebalance required");
 	}
-	return (before + after) / 2;
+	const mid = (before + after) / 2;
+	// At large magnitudes the gap between adjacent doubles exceeds MIN_SPACING,
+	// so the midpoint can round onto a neighbour. Written so NaN also throws.
+	if (!(before < mid && mid < after)) {
+		throw new RangeError("positions too close: rebalance required");
+	}
+	return mid;
 }
 
 /** Map a target index in an ordered list of positions to (before, after). */

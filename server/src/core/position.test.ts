@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	MIN_SPACING,
 	neighborsAt,
 	POSITION_GAP,
 	positionBetween,
@@ -38,6 +39,69 @@ describe("positionBetween", () => {
 
 	it("throws when neighbors are too close to split", () => {
 		expect(() => positionBetween(1, 1 + 1e-12)).toThrow(RangeError);
+	});
+
+	describe("adjacent doubles at large magnitudes (#323)", () => {
+		// For a power of two `b`, the next double above `b` is b + EPSILON * b.
+		const adjacentAbove = (b: number) => b + Number.EPSILON * b;
+
+		it("builds truly adjacent pairs whose gap exceeds MIN_SPACING", () => {
+			for (const b of [2 ** 23, 2 ** 24]) {
+				const a = adjacentAbove(b);
+				expect(a).toBeGreaterThan(b);
+				expect(a - b).toBeGreaterThan(MIN_SPACING);
+				// Nothing representable lies strictly between them.
+				const mid = (a + b) / 2;
+				expect(mid === a || mid === b).toBe(true);
+			}
+		});
+
+		it("still throws just below 2^23, where the gap guard applies", () => {
+			const after = 2 ** 23;
+			const before = after - 2 ** -30;
+			expect(before).toBeLessThan(after);
+			expect(() => positionBetween(before, after)).toThrow(RangeError);
+		});
+
+		it.each([
+			["2^23", 2 ** 23],
+			["2^24", 2 ** 24],
+		])("throws for adjacent doubles at %s", (_label, b) => {
+			expect(() => positionBetween(b, adjacentAbove(b))).toThrow(RangeError);
+		});
+
+		it.each([
+			["-2^23", 2 ** 23],
+			["-2^24", 2 ** 24],
+		])("throws for adjacent doubles at %s", (_label, magnitude) => {
+			// Mirror the positive pair so the negative pair stays adjacent.
+			const before = -adjacentAbove(magnitude);
+			const after = -magnitude;
+			expect(before).toBeLessThan(after);
+			expect(() => positionBetween(before, after)).toThrow(RangeError);
+		});
+
+		it("still splits a normal gap at large magnitudes", () => {
+			const before = 2 ** 20;
+			const after = before + POSITION_GAP;
+			expect(positionBetween(before, after)).toBe(before + POSITION_GAP / 2);
+		});
+
+		it("recovers via rebalance and retry", () => {
+			const b = 2 ** 23;
+			const positions = [b - POSITION_GAP, b, adjacentAbove(b)];
+			const index = 2;
+			const { before, after } = neighborsAt(positions, index);
+			expect(() => positionBetween(before as number, after as number)).toThrow(
+				RangeError,
+			);
+
+			const fresh = rebalance(positions.length);
+			const retry = neighborsAt(fresh, index);
+			const mid = positionBetween(retry.before, retry.after);
+			expect(mid).toBeGreaterThan(retry.before as number);
+			expect(mid).toBeLessThan(retry.after as number);
+		});
 	});
 });
 
