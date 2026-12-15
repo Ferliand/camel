@@ -18,14 +18,14 @@
 
 | AC | Statement | Status | Evidence |
 |----|-----------|--------|----------|
-| AC1 | Column Settings displays and saves the configured role (Backlog/Todo/In Progress/Done). New columns (`POST /columns`) and template-created columns (`POST /columns/batch`) get a role through explicit selection or the D3 default. | FAILING | — |
+| AC1 | Column Settings displays and saves the configured role (Backlog/Todo/In Progress/Done). New columns (`POST /columns`) and template-created columns (`POST /columns/batch`) get a role through explicit selection or the D3 default. | PASS | a07bb16a + 255503ff — columns.batch IT 8 passed (explicit/default/invalid roles on POST /columns and /columns/batch); ColumnSettings.test 7 passed (shows role/Done, saves role, Done without role, Done→Backlog) |
 | AC2a | Creating or moving a Board card sets its status from the destination column's saved role (effective slot), independent of column position. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/board/column-role-status.integration.test.ts` → 2 passed (create + move into columns whose role order ≠ position) @ 8d71c56f |
 | AC2b | Changing a column's role updates the status of live cards in that column in place, in one transaction, with `version + 1`, `recordActivity`, and `card.updated` + `column.updated` events. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/board/columns-role-patch.integration.test.ts` → 9 passed (in-place remap, version+1, card+column activity, card.updated×2 then column.updated with statusRole; no-op emits column.updated only) @ 17ca84ee |
 | AC2c | Changing column display order, adding a column, or deleting another column does not change the status of cards in other columns. | PASS | column-role-status (position reversed + POST /columns: status/version unchanged) 2 passed; columns-delete-remap (survivors keep status+version, no card.updated) 2 passed; is_done concurrency scenario (other column not reflowed) in 13 passed @ 8d71c56f |
 | AC3 | Status changes for Board-backed cards from Tracker, and from My Work (In Progress / Done), resolve to a column whose effective slot matches. A card already in a matching column stays; otherwise the first matching column by `(position, id)` is used. With no matching column the transition is reported unavailable (`unmappable`). | PASS | `make test-focused WORKSPACE=server FILE=src/core/column-status-reverse.test.ts` 6 passed (keep-if-matching all slots, first by (position,id), tie by id, Done role ignored, unmappable, canceled); `TZ=UTC RUN_INTEGRATION=1 … FILE=src/routes/work-item-unified.integration.test.ts` 19 passed (PATCH /work-items keep/route/409 status_column_unmappable); my-work IT 10 passed (done path) @ f62ead6b |
 | AC4a | Migration backfills `status_role` so every existing column's effective slot equals the current positional mapping per `(workspace_id, board_id)`; re-running the migration is a no-op. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/db/column-status-role-migration.integration.test.ts` → 3 passed (backfill == mapColumnSlots per board incl. agent board, ties, done first/middle/last; re-run xmin unchanged) @ b7c9b4a7 |
 | AC4b | Done and canceled semantics are unchanged, and column configuration changes do not rewrite existing `started_at`/`done_at` beyond rule D2. | PASS | columns-role-patch 9 passed (NULL started_at stamped for todo/in_progress, existing kept, done_at cleared on leaving Done, Done role change touches no card) + columns-is-done-remap 13 passed + column-role-started-at 4 passed @ 17ca84ee |
-| AC5 | Tracker shows the precise status (backlog/todo/in_progress/done). My Work groups Backlog and Todo under **Not started** and In Progress in its existing group. | FAILING | — |
+| AC5 | Tracker shows the precise status (backlog/todo/in_progress/done). My Work groups Backlog and Todo under **Not started** and In Progress in its existing group. | PASS | Manual (user, 2026-12-15, dev stack :5333): Tracker shows the precise status; My Work groups Backlog+Todo under Not started and In Progress in its group. |
 
 ## Chunks
 
@@ -40,7 +40,7 @@
 | C5 | (split → C5a, C5b) | — | — | SPLIT | — |
 | C5a | Server: optional statusRole on POST /columns + /columns/batch (D3 default via trigger), GET board returns statusRole | — | AC1 | DONE | a07bb16a |
 | C5b | Client: Column.statusRole type, templates with explicit roles, API patch type, test fixtures | — | AC1 | DONE | 51655b33 |
-| C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | IN_PROGRESS | — |
+| C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | DONE | 255503ff |
 | C7 | (removed) AC5 verified manually by user on dev server after C6, from a checklist | AC5 | — | MANUAL | — |
 
 ## Log
@@ -114,6 +114,9 @@
   4. TDD in ColumnSettings.test (display, save in_progress, save Done without statusRole, Done→Backlog + note).
   5. Verify client typecheck, client tests, make lint, make check; manual pass is C7/AC5.
   Applied warnings: W1 one exported ColumnPatch type reused by ColumnSettings, ColumnView, useBoardPageActions (and boardApi); W2 feature-accurate copy — Backlog/Todo "count as Not started in My Work"; W3 labels Backlog/Todo/In Progress/Done used verbatim in copy and tests. INFO: unchanged save adds only statusRole to the activity payload (no extra remap); ColumnView/TemplatePicker only read isDone — out of scope.
+- 2026-12-15 C6 DONE 255503ff. Verify: ColumnSettings.test red 4 failed → 7 passed; client tsc app + test clean; `npm run test --workspace=client` → 248 files, 2491 passed (one old ColumnView test used the removed checkbox, now drives the Status select); make lint 0, make check 0. ColumnSettings.tsx 289 lines, new ColumnStatusRoleField.tsx 60. AC1 → PASS.
+- 2026-12-15 C7 manual check by user: AC5 separation confirmed. Found pre-existing bug unrelated to #284 — workspace prefix with a digit (`T2`) fails KEY_PATTERN → PATCH work-items 400 `invalid tracker key`; filed #333. User closed verification and requested the PR.
+- 2026-12-15 Closing gate (partial): `make test-gate` exit 0 (server 1779, client 2491, guards). Full `TZ=UTC RUN_INTEGRATION=1` run 1: 2318 passed, 1 failed (columns.batch "rejects an invalid batch statusRole" — 8/8 alone ×3); run 2: 2319 passed, 0 failed. Flake not reproduced; watch in CI. Pending: independent AC auditor, PR body (`Closes #284`), push + PR.
 
 ## Amendments
 
