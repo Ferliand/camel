@@ -87,3 +87,39 @@ test("/settings deep link opens Settings on Profile over the board", async () =>
 	await dialog.waitFor({ state: "detached" });
 	assert.equal(new URL(page.url()).pathname, "/board");
 });
+
+test("header Invite opens Workspace with Username focused, staying on the page", async () => {
+	await page.goto(`${BASE_URL}/dashboard`);
+	const view = page.locator("main > *").first();
+	await view.waitFor();
+	await view.evaluate((el) => el.setAttribute("data-e2e-mark", "dashboard"));
+
+	await page
+		.locator("header")
+		.getByRole("button", { name: "Invite", exact: true })
+		.click();
+	const dialog = page.getByRole("dialog", { name: "Settings" });
+	await dialog.waitFor();
+	assert.equal(
+		await dialog
+			.getByRole("button", { name: "Workspace", exact: true })
+			.getAttribute("aria-current"),
+		"page",
+	);
+	const username = dialog.getByRole("textbox", { name: "Username" });
+	await username.waitFor();
+	assert.ok(
+		await username.evaluate((el) => el === document.activeElement),
+		"the invite Username field should have focus",
+	);
+	assert.equal(new URL(page.url()).pathname, "/dashboard");
+
+	await page.keyboard.press("Escape");
+	await dialog.waitFor({ state: "detached" });
+	assert.equal(new URL(page.url()).pathname, "/dashboard");
+	assert.equal(
+		await page.locator('[data-e2e-mark="dashboard"]').count(),
+		1,
+		"the dashboard should not remount while Settings is open",
+	);
+});

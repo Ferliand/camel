@@ -2,6 +2,7 @@ import { ArrowRight, Users } from "lucide-react";
 import { Link } from "react-router";
 import { buttonPrimaryClass } from "../../shared/atomClasses";
 import EmptyState from "../../shared/EmptyState";
+import { useSettingsModal } from "../settings";
 
 interface Props {
 	/** "solo": one member; "idle": a team where nobody has open items. */
@@ -12,6 +13,7 @@ interface Props {
 
 /** Calm empty states for the Workload section (#274 AC6); never a dead end. */
 export function WorkloadEmpty({ kind, canInvite }: Props) {
+	const { openSettings } = useSettingsModal();
 	const invite = kind === "solo" && canInvite;
 	const title =
 		kind === "solo" ? "Workload needs a team" : "No open work assigned";
@@ -28,13 +30,22 @@ export function WorkloadEmpty({ kind, canInvite }: Props) {
 			title={title}
 			description={description}
 			action={
-				<Link
-					to={invite ? "/settings#invite-member" : "/board"}
-					className={buttonPrimaryClass}
-				>
-					{invite ? "Invite teammates" : "Go to board"}
-					<ArrowRight size={14} aria-hidden />
-				</Link>
+				invite ? (
+					<button
+						type="button"
+						aria-haspopup="dialog"
+						onClick={() => openSettings("workspace", { focusInvite: true })}
+						className={buttonPrimaryClass}
+					>
+						Invite teammates
+						<ArrowRight size={14} aria-hidden />
+					</button>
+				) : (
+					<Link to="/board" className={buttonPrimaryClass}>
+						Go to board
+						<ArrowRight size={14} aria-hidden />
+					</Link>
+				)
 			}
 		/>
 	);

@@ -395,9 +395,9 @@ describe("AppLayout My Work detail overlay", () => {
 			settings: { boardName: "Camel", logoPath: null },
 		});
 		renderLayout("/board");
-		const link = screen.queryByRole("link", { name: "Invite" });
-		expect(link?.getAttribute("href") ?? null).toBe(
-			role === "owner" || role === "admin" ? "/settings#invite-member" : null,
+		const invite = screen.queryByRole("button", { name: "Invite" });
+		expect(invite?.getAttribute("aria-haspopup") ?? null).toBe(
+			role === "owner" || role === "admin" ? "dialog" : null,
 		);
 	});
 
@@ -417,8 +417,19 @@ describe("AppLayout My Work detail overlay", () => {
 			role: "member",
 			pending: true,
 		});
-		renderLayout("/board");
-		fireEvent.click(screen.getByRole("link", { name: "Invite" }));
+		renderLayout("/my-work");
+		const outlet = screen.getByTestId("outlet");
+		const mount = outlet.dataset.mount;
+		fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+		const dialog = screen.getByRole("dialog", { name: "Settings" });
+		expect(
+			within(dialog)
+				.getByRole("button", { name: "Workspace" })
+				.getAttribute("aria-current"),
+		).toBe("page");
+		expect(outlet.dataset.path).toBe("/my-work");
+		expect(screen.getByTestId("outlet")).toBe(outlet);
+		expect(outlet.dataset.mount).toBe(mount);
 		const username = screen.getByRole("textbox", { name: "Username" });
 		expect(document.activeElement).toBe(username);
 		fireEvent.change(username, { target: { value: " iris " } });
@@ -528,8 +539,10 @@ describe("AppLayout shared page header", () => {
 		expect(banner.getByTestId("page-icon-tile").className).toContain(tint);
 		expect(banner.getByRole("button", { name: "Notifikasi" })).toBeTruthy();
 		expect(
-			banner.getByRole("link", { name: "Invite" }).getAttribute("href"),
-		).toBe("/settings#invite-member");
+			banner
+				.getByRole("button", { name: "Invite" })
+				.getAttribute("aria-haspopup"),
+		).toBe("dialog");
 		expect(screen.getByRole("banner").className).toContain("min-h-24");
 	});
 
@@ -550,7 +563,7 @@ describe("AppLayout shared page header", () => {
 			settings: { boardName: "Camel", logoPath: null },
 		});
 		renderLayout("/my-work");
-		expect(screen.queryByRole("link", { name: "Invite" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Invite" })).toBeNull();
 	});
 
 	it("puts the board star with the header actions for the active workspace", () => {
