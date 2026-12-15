@@ -16,8 +16,8 @@
 | AC1 | An inventory of all 502 test files and the candidate selection are documented in `docs/perf/2026-12-15-issue-318-inventory.md` (kind, PBT potential, confidence, per-file cost for candidates, reason to select or reject). No migration quota. | PASS | inventory check script → `rows 502 git 502 timed 420`, untimed high/medium only 2 gated integration files; doc has kinds, counts, candidate table with profile ms, pilots, rejection reasons @ C1 commit |
 | AC2 | Every adopted property has a domain generator, an explicit invariant, a replayable failure (seed/path printed and a documented replay command), and regression-detection evidence from a temporary mutation that fails (output and shrunk counterexample recorded; mutation not committed). Retained example/DOM tests are mapped to the behaviour they must cover. | PASS | AC2 coverage table (Log, C5) over all 6 property files: generators, invariants, replay comment + `propertyParams` doc, one replay per pilot (`Property failed after 1 tests`), mutation output with seed/path/counterexample, retained-test mappings @ C5 commit; re-verified at the closing gate |
 | AC3 | A before/after report with at least 5 alternating paired trials (wall, CPU, memory, generated case count) on equivalent behaviour, plus the full-suite impact and any added cost. No claim rests on test-declaration or generated-input counts. | PASS | `docs/perf/2026-12-15-issue-318-report.md`: 6/6 client and 6/9 server clean A-then-B pairs (wall, user/sys CPU, max RSS, process tree, raw rows), paired B − A inside trial noise, 154.6 ms added tests-phase cost per file, 1,500 measured generated cases (context only) @ C6 commit; re-verified at the closing gate |
-| AC4 | No weakened verification: required scenarios and known-regression coverage are kept. `make check` and `make test-gate` pass, and required CI passes. | FAILING | — |
-| AC5 | Adopt / Defer / Reject per candidate, each with evidence and rollback guidance. Any stress or replay mode is documented in AGENTS.md and the test-runner skill. | FAILING | — |
+| AC4 | No weakened verification: required scenarios and known-regression coverage are kept. `make check` and `make test-gate` pass, and required CI passes. | FAILING | Local part met @ C7 commit: `make check` exit 0; `make test-gate` exit 0 (guards 143/143, server 1773 passed + 91 skipped, client 2409/2409, feature-modules 192/192); no test, assertion or example removed (`git diff --stat 2c0e1738..HEAD` shows no deleted test). Required CI runs only after the push the user confirms, so AC4 stays FAILING until CI passes on the PR |
+| AC5 | Adopt / Defer / Reject per candidate, each with evidence and rollback guidance. Any stress or replay mode is documented in AGENTS.md and the test-runner skill. | PASS | Verdict table + rollback in `docs/perf/2026-12-15-issue-318-report.md` (C6, ac8cc082); `.agents/skills/test-runner/SKILL.md#property-tests` and AGENTS.md bullet (C7); each documented command run literally, replay reproduced a temporary mutation (`Property failed after 1 tests`) @ C7 commit; re-verified at the closing gate |
 
 ## Chunks
 
@@ -28,8 +28,8 @@
 | C3 | Date pilot: `ganttDates` / `timelineReschedule` properties + mutation evidence (+ client fast-check dep and helper copy) | — | AC2, AC5 | DONE | f428184a |
 | C4 | DOM→Node: extract `queueReducer` from `useQueuedSave`, Node model-based property, trim redundant renderHook permutations, keep wiring tests | — | AC2, AC5 | DONE | 66f96cd2 |
 | C5 | DOM→Node: `BoardTimelineView` geometry → `boardTimelineModel`, `CardAttachments` ordering → `cardAttachmentUtils`, map retained DOM tests | AC2 | AC5 | DONE | 645e77db |
-| C6 | 5× paired bench (#317 tooling), full-suite impact, Adopt/Defer/Reject report + rollback | AC3, AC5 | — | DONE | see C6 commit (refs #318) |
-| C7 | AGENTS.md + test-runner skill docs (replay/stress), `make check` + `make test-gate` | AC4 | — | TODO | — |
+| C6 | 5× paired bench (#317 tooling), full-suite impact, Adopt/Defer/Reject report + rollback | AC3, AC5 | — | DONE | ac8cc082 |
+| C7 | AGENTS.md + test-runner skill docs (replay/stress), `make check` + `make test-gate` | AC4 | AC5 | DONE | see C7 commit (refs #318) |
 
 Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C6; AC4 ← C7; AC5 advanced by C2–C5, completed by C6 (docs part also touched in C7, re-verified at the closing gate).
 
@@ -178,3 +178,28 @@ Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C
 - 2026-12-15 C6 added cost (`make test-profile` on arm B, tests phase): property files 46.4 + 23.6 + 23.1 + 44.8 + 13.0 ms, helper tests 3.7 ms, total 154.6 ms.
 - 2026-12-15 C6 generated cases: a temporary `onAllRunsComplete` counting plugin in both helpers (reverted with `git checkout`, not committed) recorded 13 properties, 1,500 runs, 0 skips, 0 failed. This matches the source `numRuns` sum.
 - 2026-12-15 User decision (chat): adopt property tests for their development value even where measured gains are small. The report applies this to the C2 verdict and states the evidence plainly.
+- 2026-12-15 C7 plan reviewed (NEEDS_CHANGES round 1, 0 CRITICAL, 3 WARNING adopted). Plan:
+  - test-runner `SKILL.md`: add a short "Property tests" section covering:
+    - when to write one, the `propertyParams` helper and its fixed default seed;
+    - a single command block: replay with `FC_SEED` + `FC_PATH` + `TEST_NAME`, explore with `FC_SEED=random`, stress with `FC_NUM_RUNS=1000`;
+    - the opt-in `TZ=America/New_York` run of the date properties (F2);
+    - a link to the #318 report.
+  - AGENTS.md: one terse bullet after the `make test-focused` bullet, linking the skill section and the report.
+  - No change to `writing-fast-tests.md` and no CI change (the F2 CI option is the user's decision).
+  - Verify every documented command literally on HEAD, then `make check` and `make test-gate`.
+  - Commit `(refs #318)`. Ledger: C6 SHA `ac8cc082`, C7 DONE, AC5 PASS. AC4 stays FAILING with the local evidence until CI passes on the PR.
+  - Adopted warnings:
+    - W1: a replay must scope to the failing property with a space-free `TEST_NAME`, because `FC_PATH` applies to every property in the file. Replay with the printed seed. A `TEST_NAME` that matches nothing exits 2.
+    - W2: prove replay with a real path from a temporary mutation (reverted, then `git status` checked). A clean-code path is only a plumbing smoke test.
+    - W3: the `TZ` run is for date properties and is expected to pass on clean code. Its detection evidence is C3 M4, cited rather than re-claimed.
+    - INFO: scope `FC_NUM_RUNS` with `TEST_NAME`, and never combine it with a path replay.
+- 2026-12-15 C7 verify:
+  - Under a temporary M1 (`Math.floor` midpoint, reverted with `git checkout`; `git status` clean apart from docs), `make test-focused ... TEST_NAME=splits.any.well-spaced` printed `{ seed: 318002, path: "0:0:0" }` and `Counterexample: [1,1]`. The documented replay `FC_SEED=318002 FC_PATH=0:0:0 ...` then gave `Error: Property failed after 1 tests`, `Counterexample: [1,1]`, `Tests 1 failed | 2 skipped (3)`.
+  - On clean code, each documented command exited as documented:
+    - replay: `1 passed | 2 skipped (3)`, exit 0;
+    - `FC_SEED=random`: `3 passed (3)`, exit 0;
+    - `FC_NUM_RUNS=1000`: `1 passed | 2 skipped (3)`, exit 0;
+    - `TZ=America/New_York` ganttDates: `3 passed (3)`, exit 0;
+    - non-matching `TEST_NAME`: `No tests ran`, exit 2.
+  - `make check` exit 0.
+  - `make test-gate` exit 0: guards `# pass 143 # fail 0`; server `Test Files 173 passed | 11 skipped (184)`, `Tests 1773 passed | 91 skipped (1864)`; client `Test Files 243 passed (243)`, `Tests 2409 passed (2409)`; feature-modules `# pass 192 # fail 0`.
