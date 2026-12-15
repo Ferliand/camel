@@ -16,10 +16,10 @@ every miss scenario at most 5% more median CPU).
 
 | AC | Statement | Status | Evidence |
 |----|-----------|--------|----------|
-| AC1 | Turbo's client `dist` matches a clean npm build, verified by hash after changes to tsconfig, `vite.config.ts`, `index.html`, a `public/` asset, the lockfile, a declared env var, and a source add, rename and delete. No stale files remain. | PASS | `node scripts/bench/turbo-client-invalidation.mjs` → `25/25 checks passed` @ 6b844ce (re-verify on final HEAD) |
-| AC2 | Verify simultaneous cold writers and cache eviction across worktrees. Measure real hit rates and disk use, since client bundles are larger than server output. | FAILING | — |
+| AC1 | Turbo's client `dist` matches a clean npm build, verified by hash after changes to tsconfig, `vite.config.ts`, `index.html`, a `public/` asset, the lockfile, a declared env var, and a source add, rename and delete. No stale files remain. | PASS | `node scripts/bench/turbo-client-invalidation.mjs` → `25/25` @ 6b844ce; `26/26` on the final tree (closing-gate tsconfig case added) |
+| AC2 | Verify simultaneous cold writers and cache eviction across worktrees. Measure real hit rates and disk use, since client bundles are larger than server output. | PASS | `turbo-concurrency.mjs --workspace=client` → `13/13` (re-run on the final tree); server default `13/13`; real sample + `turbo-stats.mjs` (client 5 hits/5 misses, 1.53 MiB per client entry vs 0.33 server) @ 39bca88 |
 | AC3 | Run five paired npm/Turbo comparisons per scenario under ordinary load, reporting CPU, wall time, peak RSS and correctness. Apply the agreed gate before changing any default. | PASS | `node scripts/bench/turbo-pairs.mjs --workspace=client` (nonce 08eb7802): 25 valid pairs, gate FAIL on shared (-6.56%), so no default changes @ 442cb1c |
-| AC4 | Pass `make check`, `make test-gate` and CI, and verify the rollback. | FAILING (CI pending) | `make check` exit 0; `make test-gate` exit 0 (CI env); rollback rehearsal digests equal @ C6 commit |
+| AC4 | Pass `make check`, `make test-gate` and CI, and verify the rollback. | FAILING (CI pending) | `make check` exit 0; `make test-gate` exit 0 (CI env); rollback rehearsal digests equal @ 3b9aabf |
 
 ## Chunks
 
@@ -30,7 +30,7 @@ every miss scenario at most 5% more median CPU).
 | C3 | Client concurrency + eviction across worktrees; real hit-rate and disk sample | AC2 | — | DONE | 39bca88 |
 | C4 | Linux (GNU time) timing support in the bench runner | — | AC3 | DONE | 3ed4e9a |
 | C5 | Client paired benchmark (5 pairs x cold/warm/leaf/shared/parallel), gate applied | AC3 | — | DONE | 442cb1c |
-| C6 | Perf record, AGENTS.md, rollback rehearsal, make check + test-gate | AC4 (CI after PR) | — | DONE | (C6 commit) |
+| C6 | Perf record, AGENTS.md, rollback rehearsal, make check + test-gate | AC4 (CI after PR) | — | DONE | 3b9aabf |
 
 ## Log
 
@@ -98,5 +98,7 @@ every miss scenario at most 5% more median CPU).
 - 2026-12-15 C6 rollback rehearsal at 442cb1c: main clone `make build-uncached` x2 → server `af49af2152da2c4c/345`, client `43b59f2868e4ebdf/69` both times; `make build-cached` → both hit, same digests. Disposable worktree (`npm ci`): `git checkout 2c0e173 -- Makefile turbo.json` → `grep -c client turbo.json` 0, `make -n build-cached` shows server Turbo + `npm run build --workspace=client`; removed client/.turbo and dists; `make build-cached` exit 0 (server hit a baseline entry, client by npm) → same digests; `make build-client-cached` → `No rule to make target`; `make build` → same digests; `node --test scripts/*.test.mjs` 148 pass. Files restored, worktree removed without force.
 
 - 2026-12-15 C6 verify: `make check` exit 0 (lint, mutation/event-write routing, feature modules, inline-400). `make test-gate` with CI env (DATABASE_URL, ANTHROPIC_API_KEY test values) exit 0: guards 148 pass, server 1755 passed / 91 skipped, client 2393 passed, feature-modules 192 pass. AC4 waits on CI.
+
+- 2026-12-15 Closing gate: re-verified on the final tree (bench code unchanged since 442cb1c): client invalidation 25/25, client concurrency 13/13, guards 148 pass. Independent AC auditor: AC1 PARTIAL (the only tsconfig case failed both builds, so no hash comparison after a tsconfig change that still builds), AC2 MET, AC3 MET with assumptions disclosed, AC4 pending CI; GO after fixing that and stale ledger rows. Fix: new case `tsconfig.app.json useDefineForClassFields` (true → false) → miss, turbo = npm `bd7d8fc9c49dfdee/70`. Red: with `!tsconfig.app.json` in the client inputs it hit and replayed `43b59f2868e4ebdf/69` (24/26). turbo.json restored (`git diff --quiet turbo.json`). Green: `26/26 checks passed`. Perf record and AC rows updated.
 
 ## Amendments

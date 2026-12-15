@@ -84,6 +84,19 @@ const CASES = [
 		after: () => restore("client/tsconfig.app.json"),
 	},
 	{
+		// A tsconfig change that still builds: Vite's transformer reads it.
+		name: "tsconfig.app.json useDefineForClassFields",
+		expect: "miss",
+		mutate: () =>
+			edit(file("tsconfig.app.json"), (s) =>
+				s.replace(
+					'"useDefineForClassFields": true',
+					'"useDefineForClassFields": false',
+				),
+			),
+		after: () => restore("client/tsconfig.app.json"),
+	},
+	{
 		name: "vite.config.ts assetsDir",
 		expect: "miss",
 		mutate: () =>

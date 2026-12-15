@@ -34,14 +34,14 @@ Miss pairs spread from −19% to +15% within a scenario, so a miss median moves 
 
 ## Correctness and invalidation
 
-`scripts/bench/turbo-client-invalidation.mjs` passed 25 of 25. Each case compares Turbo's client dist with a fresh npm build by digest:
-- Changes to `tsconfig.app.json`, `vite.config.ts`, `index.html`, a `public/` file (add, edit, delete, and delete of a tracked file), the lockfile, a declared env var (`VITE_*` from the process and from `client/.env.local`) and a source add, edit, rename and delete all miss and match npm.
+`scripts/bench/turbo-client-invalidation.mjs` passed 26 of 26. Each case compares Turbo's client dist with a fresh npm build by digest:
+- A `tsconfig.app.json` change that still builds (`useDefineForClassFields` set to false, which changes Vite's output), and changes to `vite.config.ts`, `index.html`, a `public/` file (add, edit, delete, and delete of a tracked file), the lockfile, a declared env var (`VITE_*` from the process and from `client/.env.local`) and a source add, edit, rename and delete all miss and match npm.
 - Returning to an earlier state hits that state's entry. Stale files left in `dist` are removed on a hit.
 - An undeclared secret env var does not change the hash and its value appears in no dist file.
 - A type error in a test file and a broken tsconfig fail both builds.
 - A garbage `tsconfig.app.tsbuildinfo` neither changes the hash nor breaks the build. With `noEmit`, TypeScript 7 keeps no file hashes there and re-checks every run, so tsbuildinfo is neither an input nor an output.
 
-Two red runs showed which settings matter. Without the `.env` and `.env.*` inputs, a changed `client/.env.local` value hit and replayed a stale bundle. Without the explicit `VITE_*` env entry the cases still passed, because Turbo's Vite inference adds it; the entry stays as a guard.
+Three red runs showed which settings matter. With `tsconfig.app.json` excluded from the inputs, the `useDefineForClassFields` change hit and replayed the old bundle (69 files instead of 70). Without the `.env` and `.env.*` inputs, a changed `client/.env.local` value hit and replayed a stale bundle. Without the explicit `VITE_*` env entry the cases still passed, because Turbo's Vite inference adds it; the entry stays as a guard.
 
 The client task uses `$TURBO_DEFAULT$` inputs: every non-ignored file in `client/`, tests included, because `tsc -b` type-checks tests and Tailwind scans the whole package.
 
