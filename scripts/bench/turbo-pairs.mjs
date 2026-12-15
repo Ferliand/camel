@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Paired npm (A) vs Turbo (B) server build benchmark (#308, AC2).
 //
-// Usage (from the repo root, under the Node version in .nvmrc, macOS):
+// Usage (from the repo root, under the Node version in .nvmrc; macOS, or
+// Linux with the GNU time package for /usr/bin/time):
 //   node scripts/bench/turbo-pairs.mjs
 //
 // A = `npm run build --workspace=server` from an empty dist (removal untimed).
@@ -27,7 +28,7 @@ import { loadavg, tmpdir } from "node:os";
 import { join } from "node:path";
 import { childEnv } from "./env.mjs";
 import { runBatch } from "./peers.mjs";
-import { abortAll, bsdTimeWrap, psGroupRss, runStep } from "./run.mjs";
+import { abortAll, platformTiming, psGroupRss, runStep } from "./run.mjs";
 import {
 	evaluateGate,
 	pairProblem,
@@ -76,11 +77,13 @@ async function measure(tree, side) {
 		side === "A"
 			? ["npm", "run", "build", "--workspace=server"]
 			: ["make", "build-server-cached"];
+	const { wrap, parse } = platformTiming(timeFile);
 	const r = await runStep({
 		argv,
 		cwd: tree.dir,
 		env,
-		wrap: bsdTimeWrap(timeFile),
+		wrap,
+		parseTime: parse,
 		sampler: psGroupRss,
 		timeFile,
 	});

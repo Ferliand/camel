@@ -21,6 +21,29 @@ export function parseBsdTime(text) {
 	};
 }
 
+/** GNU time format whose output parseGnuTime reads. */
+export const GNU_TIME_FORMAT = "%e real %U user %S sys %M maxrss_kib";
+
+/**
+ * Parse the file written by GNU `/usr/bin/time -f GNU_TIME_FORMAT -o <file>`
+ * (Linux). `%M` is ru_maxrss in KiB: the largest single waited-for process,
+ * the same meaning as BSD's. GNU time writes "Command exited with non-zero
+ * status N" or "Command terminated by signal N" before the format line; only
+ * the signal counts as abnormal (GNU time then exits 128+N, not by signal).
+ */
+export function parseGnuTime(text) {
+	const m = text.match(
+		/([\d.]+) real ([\d.]+) user ([\d.]+) sys (\d+) maxrss_kib/,
+	);
+	return {
+		real: num(m?.[1]),
+		user: num(m?.[2]),
+		sys: num(m?.[3]),
+		maxRssBytes: m ? Number(m[4]) * 1024 : null,
+		abnormal: /Command terminated by signal/.test(text),
+	};
+}
+
 function escapeRegExp(value) {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
