@@ -15,7 +15,7 @@
 |----|-----------|--------|----------|
 | AC1 | An inventory of all 502 test files and the candidate selection are documented in `docs/perf/2026-12-15-issue-318-inventory.md` (kind, PBT potential, confidence, per-file cost for candidates, reason to select or reject). No migration quota. | PASS | inventory check script → `rows 502 git 502 timed 420`, untimed high/medium only 2 gated integration files; doc has kinds, counts, candidate table with profile ms, pilots, rejection reasons @ C1 commit |
 | AC2 | Every adopted property has a domain generator, an explicit invariant, a replayable failure (seed/path printed and a documented replay command), and regression-detection evidence from a temporary mutation that fails (output and shrunk counterexample recorded; mutation not committed). Retained example/DOM tests are mapped to the behaviour they must cover. | PASS | AC2 coverage table (Log, C5) over all 6 property files: generators, invariants, replay comment + `propertyParams` doc, one replay per pilot (`Property failed after 1 tests`), mutation output with seed/path/counterexample, retained-test mappings @ C5 commit; re-verified at the closing gate |
-| AC3 | A before/after report with at least 5 alternating paired trials (wall, CPU, memory, generated case count) on equivalent behaviour, plus the full-suite impact and any added cost. No claim rests on test-declaration or generated-input counts. | FAILING | — |
+| AC3 | A before/after report with at least 5 alternating paired trials (wall, CPU, memory, generated case count) on equivalent behaviour, plus the full-suite impact and any added cost. No claim rests on test-declaration or generated-input counts. | PASS | `docs/perf/2026-12-15-issue-318-report.md`: 6/6 client and 6/9 server clean A-then-B pairs (wall, user/sys CPU, max RSS, process tree, raw rows), paired B − A inside trial noise, 154.6 ms added tests-phase cost per file, 1,500 measured generated cases (context only) @ C6 commit; re-verified at the closing gate |
 | AC4 | No weakened verification: required scenarios and known-regression coverage are kept. `make check` and `make test-gate` pass, and required CI passes. | FAILING | — |
 | AC5 | Adopt / Defer / Reject per candidate, each with evidence and rollback guidance. Any stress or replay mode is documented in AGENTS.md and the test-runner skill. | FAILING | — |
 
@@ -27,8 +27,8 @@
 | C2 | Node pilot: `server/src/core/position.ts` properties + mutation evidence (+ server fast-check dep and seed helper) | — | AC2, AC5 | DONE | f7c7ce16 |
 | C3 | Date pilot: `ganttDates` / `timelineReschedule` properties + mutation evidence (+ client fast-check dep and helper copy) | — | AC2, AC5 | DONE | f428184a |
 | C4 | DOM→Node: extract `queueReducer` from `useQueuedSave`, Node model-based property, trim redundant renderHook permutations, keep wiring tests | — | AC2, AC5 | DONE | 66f96cd2 |
-| C5 | DOM→Node: `BoardTimelineView` geometry → `boardTimelineModel`, `CardAttachments` ordering → `cardAttachmentUtils`, map retained DOM tests | AC2 | AC5 | DONE | see C5 commit (refs #318) |
-| C6 | 5× paired bench (#317 tooling), full-suite impact, Adopt/Defer/Reject report + rollback | AC3, AC5 | — | TODO | — |
+| C5 | DOM→Node: `BoardTimelineView` geometry → `boardTimelineModel`, `CardAttachments` ordering → `cardAttachmentUtils`, map retained DOM tests | AC2 | AC5 | DONE | 645e77db |
+| C6 | 5× paired bench (#317 tooling), full-suite impact, Adopt/Defer/Reject report + rollback | AC3, AC5 | — | DONE | see C6 commit (refs #318) |
 | C7 | AGENTS.md + test-runner skill docs (replay/stress), `make check` + `make test-gate` | AC4 | — | TODO | — |
 
 Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C6; AC4 ← C7; AC5 advanced by C2–C5, completed by C6 (docs part also touched in C7, re-verified at the closing gate).
@@ -161,3 +161,20 @@ Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C
 ## Amendments
 
 - none
+- 2026-12-15 C6 plan reviewed (APPROVED round 1, 0 CRITICAL, 6 WARNING, 6 INFO). Plan:
+  - Arm A (before) is a detached worktree at `2c0e1738` (`git worktree add --detach`, `npm ci`, Node 22). Arm B (after) is the branch head. Remove arm A afterwards with a plain `git worktree remove`.
+  - Paired bench from arm B: `make bench PEERS=<arm A> INTERLEAVE=1 SCENARIOS=test:server,test:client TRIALS=6` (A then B in each trial). Record the median and range per arm, the per-trial raw numbers, the SHAs and the run directory. Rerun failed pairs and list them.
+  - Added cost per property file from one `make test-profile` per workspace on arm B, next to the focused budgets. Generated cases are measured once with a temporary counting reporter (not committed) and cross-checked against the source `numRuns` sum. Case counts are context only.
+  - `docs/perf/2026-12-15-issue-318-report.md` (force-added) covers environment, the paired table, the net delta, added cost, generated cases, Adopt/Defer/Reject per candidate with evidence and rollback, F1/F2 as proposals for the user, and per-candidate plus full rollback (including the helpers and the lockfile entries for `fast-check` and `pure-rand`).
+  - Verify: cross-check report numbers against the run-dir JSON, run `make check`, commit `(refs #318)`. AC3 turns PASS only after the cross-check. AC5 stays FAILING until C7.
+  - Review adoptions: W1 counts measured generated cases. W2 marks C2 as a low-cost sequence contract with no property-only detection and does not credit F1 to the property. W3 counts C4 on M3 only (M5 is masked) and makes C3 Adopt conditional on the C7 TZ docs. W5 records machine load, uses no probe, and ignores `meetsThreshold`, which is the #317 20% rule. W6 inlines the raw numbers because `.bench/` is gitignored.
+  - Review W4 and I2 premise rejected with evidence: C4 trimmed no DOM test (`git diff --stat 2c0e1738..HEAD` shows no `*.test.tsx` change; ledger C4 says "all 11 kept"). The chunk title's "trim" wording reflects the plan before review. The paired delta is therefore the added property tests plus the `queuedSaveModel` extraction only. The zero-behaviour claim for the extraction cites the 11 retained `useQueuedSave.test.tsx` tests.
+- 2026-12-15 C6 bench, first attempt void: every arm-A run failed with `process.exit unexpectedly called with "1"` (`src/config.ts:143`) because the plain worktree had no `server/.env`. The bench was stopped, `server/.env` copied from arm B, and the run restarted from scratch.
+- 2026-12-15 C6 bench (`.bench/2026-12-15T03-15-34-813Z-warm`, 6 pairs; extra server pairs in `.bench/2026-12-15T03-44-09-556Z-warm`, 3 pairs). Arm B `645e77db`, arm A `2c0e1738`.
+  - Clean pairs: client 6/6, server 6/9.
+  - Server failures were mock-based flakes untouched by the branch, 2 of the 3 in arm A: `tracker-items.reorder` (B), `ticket-intake routes.integration` (A), `workspace-id.strict` (A).
+  - Medians: server A 41.35 s, B 41.46 s; client A 98.70 s, B 99.48 s.
+  - Paired B − A wall: server +0.37 s (−0.27..+2.33), client −0.11 s (−5.62..+2.15). No measurable full-suite effect.
+- 2026-12-15 C6 added cost (`make test-profile` on arm B, tests phase): property files 46.4 + 23.6 + 23.1 + 44.8 + 13.0 ms, helper tests 3.7 ms, total 154.6 ms.
+- 2026-12-15 C6 generated cases: a temporary `onAllRunsComplete` counting plugin in both helpers (reverted with `git checkout`, not committed) recorded 13 properties, 1,500 runs, 0 skips, 0 failed. This matches the source `numRuns` sum.
+- 2026-12-15 User decision (chat): adopt property tests for their development value even where measured gains are small. The report applies this to the C2 verdict and states the evidence plainly.
