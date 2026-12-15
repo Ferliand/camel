@@ -1,115 +1,172 @@
-import { CalendarClock } from "lucide-react";
-import type { Ref } from "react";
-import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
-import type { BoardCardFilters } from "./boardCardFilters";
+import { CalendarClock, Check, ListFilter } from "lucide-react";
 import {
-	type BoardFilterOption,
-	useBoardFilterOptions,
-} from "./useBoardFilterOptions";
+	type FocusEvent,
+	type RefObject,
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
+import {
+	type AnchoredPopoverCloseReason,
+	useAnchoredPopover,
+} from "../../shared/useAnchoredPopover";
+import { FilterChipGroup, filterChipClass } from "./BoardFilterChips";
+import type { BoardCardFilters } from "./boardCardFilters";
+import { useBoardFilterOptions } from "./useBoardFilterOptions";
 
-const PILL_INPUT_CLASS = inputBaseClass.replace("rounded-md", "rounded-full");
-const SELECT_CLASS = `h-9 max-w-[11rem] px-3 text-sm transition-colors motion-reduce:transition-none ${PILL_INPUT_CLASS} ${inputOkClass}`;
+const PANEL_WIDTH = 320;
+const PANEL_HEIGHT = 360;
 
 type IdKey = "labelId" | "assigneeId" | "projectId";
 
-function FilterSelect({
-	label,
-	anyLabel,
-	options,
-	value,
-	onChange,
-	selectRef,
-}: {
-	label: string;
-	anyLabel: string;
-	options: BoardFilterOption[];
-	value: number | null;
-	onChange: (value: number | null) => void;
-	selectRef?: Ref<HTMLSelectElement>;
-}) {
-	// Keep a selection visible even after its option leaves the catalog.
-	const shown =
-		value !== null && !options.some((option) => option.id === value)
-			? [...options, { id: value, name: "Unavailable" }]
-			: options;
+/** How many filters are set, for the trigger's count. */
+function activeBoardFilterCount(filters: BoardCardFilters): number {
 	return (
-		<select
-			ref={selectRef}
-			aria-label={label}
-			value={value === null ? "" : String(value)}
-			onChange={(event) =>
-				onChange(event.target.value ? Number(event.target.value) : null)
-			}
-			className={SELECT_CLASS}
-		>
-			<option value="">{anyLabel}</option>
-			{shown.map((option) => (
-				<option key={option.id} value={option.id}>
-					{option.name}
-				</option>
-			))}
-		</select>
+		(filters.labelId !== null ? 1 : 0) +
+		(filters.assigneeId !== null ? 1 : 0) +
+		(filters.projectId !== null ? 1 : 0) +
+		(filters.dueThisWeek ? 1 : 0)
 	);
 }
 
-/** The Board toolbar's card filters (#283). */
+/** One text colour per state: an active filter wins, then the open panel. */
+function triggerTone(open: boolean, count: number): string {
+	const fill = open ? "bg-neutral-900/5" : "";
+	if (count > 0) return `${fill} text-primary-700`;
+	if (open) return `${fill} text-ink`;
+	return "text-neutral-600 hover:text-ink";
+}
+
+/**
+ * The Board toolbar's card filters (#283), behind one "Filters" trigger so the
+ * toolbar stays quiet; the active ones still show as badges below it.
+ */
 export function BoardFilterControls({
 	filters,
 	onChange,
-	labelSelectRef,
+	triggerRef,
 }: {
 	filters: BoardCardFilters;
 	onChange: (filters: BoardCardFilters) => void;
-	/** Focus lands here after the active filters are cleared. */
-	labelSelectRef?: Ref<HTMLSelectElement>;
+	/** The trigger; focus lands here after the active filters are cleared. */
+	triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
 	const options = useBoardFilterOptions();
+	const [open, setOpen] = useState(false);
+	const panelRef = useRef<HTMLDivElement>(null);
+	const panelId = useId();
+	const count = activeBoardFilterCount(filters);
 	const set = (key: IdKey) => (value: number | null) =>
 		onChange({ ...filters, [key]: value });
 
+	const handleClose = useCallback(
+		(reason: AnchoredPopoverCloseReason) => {
+			setOpen(false);
+			if (reason === "escape") triggerRef.current?.focus();
+		},
+		[triggerRef],
+	);
+	const style = useAnchoredPopover({
+		open,
+		anchorRef: triggerRef,
+		popoverRef: panelRef,
+		onClose: handleClose,
+		fallbackWidth: PANEL_WIDTH,
+		fallbackHeight: PANEL_HEIGHT,
+	});
+
+	// The panel is hidden until the hook has placed it, so focus on the next
+	// frame — and only if nothing else took focus in the meantime.
+	useEffect(() => {
+		if (!open) return;
+		const frame = requestAnimationFrame(() => {
+			const active = document.activeElement;
+			if (active !== triggerRef.current && active !== document.body) return;
+			panelRef.current?.querySelector("button")?.focus();
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [open, triggerRef]);
+
+	// Tabbing out closes; a null target (window blur, a click on padding) does not.
+	const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+		const next = event.relatedTarget;
+		if (next instanceof Node && !event.currentTarget.contains(next))
+			setOpen(false);
+	};
+
 	return (
-		<div
-			role="group"
-			aria-label="Filter cards"
-			className="flex flex-wrap items-center gap-2"
-		>
-			<FilterSelect
-				label="Filter by label"
-				anyLabel="Any label"
-				options={options.label}
-				value={filters.labelId}
-				onChange={set("labelId")}
-				selectRef={labelSelectRef}
-			/>
-			<FilterSelect
-				label="Filter by assignee"
-				anyLabel="Any assignee"
-				options={options.assignee}
-				value={filters.assigneeId}
-				onChange={set("assigneeId")}
-			/>
-			<FilterSelect
-				label="Filter by project"
-				anyLabel="Any project"
-				options={options.project}
-				value={filters.projectId}
-				onChange={set("projectId")}
-			/>
+		<div className="relative" onBlur={onBlur}>
 			<button
+				ref={triggerRef}
 				type="button"
-				aria-pressed={filters.dueThisWeek}
-				onClick={() =>
-					onChange({ ...filters, dueThisWeek: !filters.dueThisWeek })
-				}
-				className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 motion-reduce:transition-none ${
-					filters.dueThisWeek
-						? "border-ink bg-ink text-white"
-						: "border-neutral-500 bg-white text-ink hover:border-neutral-600"
-				}`}
+				aria-label={count > 0 ? `Filters, ${count} active` : "Filters"}
+				aria-expanded={open}
+				aria-controls={open ? panelId : undefined}
+				onClick={() => setOpen((value) => !value)}
+				className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold transition-[scale,background-color,color] duration-150 ease-out hover:bg-neutral-900/5 focus-visible:outline-2 focus-visible:outline-primary-600 active:scale-[.97] motion-reduce:transition-none ${triggerTone(open, count)}`}
 			>
-				<CalendarClock size={15} aria-hidden />
-				Due this week
+				<ListFilter size={14} aria-hidden />
+				Filters
+				{count > 0 && (
+					<span
+						aria-hidden
+						className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-200 px-1.5 text-xs font-bold text-primary-800"
+					>
+						{count}
+					</span>
+				)}
 			</button>
+			{open && (
+				<div
+					ref={panelRef}
+					id={panelId}
+					role="group"
+					aria-label="Filter cards"
+					style={style}
+					className="flex max-h-[calc(100vh-16px)] w-80 flex-col gap-3 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-3 shadow-lg transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] starting:scale-[.97] starting:opacity-0 motion-reduce:transition-none"
+				>
+					<button
+						type="button"
+						aria-pressed={filters.dueThisWeek}
+						onClick={() =>
+							onChange({ ...filters, dueThisWeek: !filters.dueThisWeek })
+						}
+						className={`${filterChipClass(filters.dueThisWeek)} self-start px-2.5`}
+					>
+						<CalendarClock size={14} className="shrink-0" aria-hidden />
+						Due this week
+						{filters.dueThisWeek && (
+							<Check size={13} className="shrink-0" aria-hidden />
+						)}
+					</button>
+					<FilterChipGroup
+						heading="Label"
+						emptyText="No labels yet."
+						kind="label"
+						options={options.label}
+						value={filters.labelId}
+						onChange={set("labelId")}
+					/>
+					<FilterChipGroup
+						heading="Assignee"
+						emptyText="No members yet."
+						kind="assignee"
+						options={options.assignee}
+						value={filters.assigneeId}
+						onChange={set("assigneeId")}
+					/>
+					<FilterChipGroup
+						heading="Project"
+						emptyText="No projects yet."
+						kind="project"
+						options={options.project}
+						value={filters.projectId}
+						onChange={set("projectId")}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

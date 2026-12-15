@@ -167,7 +167,7 @@ export function BoardToolbar({
 	boardViewMode: BoardViewMode;
 	setBoardViewMode: (mode: BoardViewMode) => void;
 	onNewTask?: (columnId: number) => void;
-	/** Card filter controls, shown in the Kanban view only (#283). */
+	/** Card filter controls, shared by every Board view (#283). */
 	filters?: ReactNode;
 }) {
 	const hasColumns = columns.length > 0;
@@ -178,26 +178,24 @@ export function BoardToolbar({
 	return (
 		<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:px-6">
 			<ViewSwitcher value={boardViewMode} onChange={setBoardViewMode} />
-			{boardViewMode === "board" && filters}
+			{filters && (
+				// One unit, so the divider never wraps away from the trigger.
+				<div className="flex items-center gap-2">
+					<span aria-hidden className="h-5 w-px bg-neutral-200" />
+					{filters}
+				</div>
+			)}
 			<div className="ml-auto flex flex-wrap items-center gap-2">
-				{hasColumns &&
-					(over > 0 ? (
-						<span className="inline-flex items-center gap-1.5 rounded-md bg-error-100 px-2.5 py-1 text-xs font-medium text-error-900">
-							<span
-								className="h-1.5 w-1.5 rounded-full bg-error-500"
-								aria-hidden
-							/>
-							WIP over in {over} column{over === 1 ? "" : "s"}
-						</span>
-					) : (
-						<span className="inline-flex items-center gap-1.5 rounded-md bg-success-100 px-2.5 py-1 text-xs font-medium text-success-900">
-							<span
-								className="h-1.5 w-1.5 rounded-full bg-success-500"
-								aria-hidden
-							/>
-							Flow healthy
-						</span>
-					))}
+				{/* Only a problem earns a chip; a calm board shows nothing. */}
+				{hasColumns && over > 0 && (
+					<span className="inline-flex items-center gap-1.5 rounded-md bg-error-100 px-2.5 py-1 text-xs font-medium text-error-900">
+						<span
+							className="h-1.5 w-1.5 rounded-full bg-error-500"
+							aria-hidden
+						/>
+						WIP over in {over} column{over === 1 ? "" : "s"}
+					</span>
+				)}
 				{onNewTask && <NewTaskButton columns={columns} onNewTask={onNewTask} />}
 			</div>
 		</div>

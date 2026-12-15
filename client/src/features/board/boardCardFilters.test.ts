@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import type { Card } from "../../types";
+import type { Card, Column } from "../../types";
 import {
 	type BoardCardFilters,
 	cardMatchesBoardFilters,
 	dueThisWeekWindow,
 	EMPTY_BOARD_FILTERS,
+	filterColumnCards,
 	hasActiveBoardFilters,
 } from "./boardCardFilters";
 
@@ -158,5 +159,26 @@ describe("dueThisWeekWindow", () => {
 
 	it("is null for an invalid date", () => {
 		expect(dueThisWeekWindow(new Date("nope"), "UTC")).toBeNull();
+	});
+});
+
+describe("filterColumnCards", () => {
+	const columns = [
+		{ id: 1, cards: [{ id: 1 }, { id: 2 }] },
+		{ id: 2, cards: [{ id: 3 }] },
+	] as unknown as Column[];
+
+	it("returns the same columns when no filter is on", () => {
+		expect(filterColumnCards(columns, undefined)).toBe(columns);
+	});
+
+	it("keeps every column but only the matching cards", () => {
+		const result = filterColumnCards(columns, (card) => card.id === 2);
+		expect(result.map((column) => column.id)).toEqual([1, 2]);
+		expect(result.map((column) => column.cards.map((c) => c.id))).toEqual([
+			[2],
+			[],
+		]);
+		expect(columns[0].cards).toHaveLength(2);
 	});
 });
