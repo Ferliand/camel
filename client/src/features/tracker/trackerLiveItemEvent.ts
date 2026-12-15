@@ -17,16 +17,20 @@ export type LiveItemAction =
 /** Concurrent single-item fetches before a burst falls back to one reload. */
 export const MAX_LIVE_ITEM_FETCHES = 5;
 
-/** Events that change one item, patched in place when the key resolves. */
-const PATCH_EVENTS = new Set(["card.updated", "card.moved", "tracker.updated"]);
-
 /**
- * Events that always reload: new rows, structural changes, and
- * `card.reordered`, whose rebalance can shift every sibling's position.
+ * Events that change one item, patched in place when the key resolves. The
+ * server flags a reorder that respaced siblings with `payload.rebalanced`.
  */
+const PATCH_EVENTS = new Set([
+	"card.updated",
+	"card.moved",
+	"card.reordered",
+	"tracker.updated",
+]);
+
+/** Events that always reload: new rows and structural changes. */
 const RELOAD_EVENTS = new Set([
 	"card.created",
-	"card.reordered",
 	"tracker.created",
 	"tracker.project.created",
 	"tracker.project.updated",
@@ -35,6 +39,13 @@ const RELOAD_EVENTS = new Set([
 	"tracker.phase.updated",
 	"tracker.phase.deleted",
 ]);
+
+/** True when the server respaced sibling positions along with this item. */
+function isRebalanced(event: LiveItemEvent): boolean {
+	return (
+		(event.payload as { rebalanced?: unknown } | undefined)?.rebalanced === true
+	);
+}
 
 function payloadKey(event: LiveItemEvent): string | undefined {
 	const key = (event.payload as { key?: unknown } | undefined)?.key;
@@ -70,6 +81,7 @@ export function classifyLiveItemEvent(
 			: { kind: "reload" };
 	}
 	if (!PATCH_EVENTS.has(event.type)) return { kind: "ignore" };
+	if (isRebalanced(event)) return { kind: "reload" };
 	const key = resolveKey(event, items);
 	if (key && deletedKeys.has(key)) return { kind: "ignore" };
 	if (key && items.some((it) => it.key === key)) return { kind: "patch", key };

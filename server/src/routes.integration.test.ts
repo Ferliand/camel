@@ -365,6 +365,13 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 
 			expect(res.status).toBe(200);
 			expect(res.body.columnId).toBe(col1Id);
+			expect(mockPublishEvent).toHaveBeenCalledWith(
+				WS_ID,
+				expect.objectContaining({
+					type: "card.reordered",
+					payload: expect.objectContaining({ rebalanced: true }),
+				}),
+			);
 
 			const rows = await db
 				.selectFrom("cards")

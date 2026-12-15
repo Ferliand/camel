@@ -83,6 +83,7 @@ vi.mock("../../realtime.js", () => ({
 vi.mock("../../lib/helpers.js", () => ({ recordActivity: vi.fn() }));
 
 import { workItemsRouter } from "../../lib/work-items.js";
+import { publishEvent } from "../../realtime.js";
 import { trackerItemsRouter } from "./tracker-items.js";
 
 const app = express();
@@ -185,6 +186,9 @@ describe("PATCH /tracker/items/:key/position", () => {
 		const move = updateCalls.find((c) => c.id === 3);
 		expect(move?.values).not.toHaveProperty("version");
 		expect(move?.values).not.toHaveProperty("updated_at");
+		const published = vi.mocked(publishEvent).mock.calls.at(-1)?.[1];
+		expect(published).toMatchObject({ type: "tracker.updated" });
+		expect(published).not.toHaveProperty("payload");
 	});
 
 	it("rebalances the bucket without bumping any sibling version when neighbours are too close", async () => {
@@ -206,6 +210,13 @@ describe("PATCH /tracker/items/:key/position", () => {
 		expect(updateCalls.every((c) => !("version" in c.values))).toBe(true);
 		// A rebalance rewrites more than just the moved item.
 		expect(updateCalls.length).toBeGreaterThan(1);
+		expect(vi.mocked(publishEvent)).toHaveBeenCalledWith(
+			7,
+			expect.objectContaining({
+				type: "tracker.updated",
+				payload: { rebalanced: true },
+			}),
+		);
 	});
 
 	it("rejects a malformed neighbor key", async () => {

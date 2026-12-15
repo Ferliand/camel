@@ -67,8 +67,8 @@ describe("classifyLiveItemEvent", () => {
 	];
 	const none = new Set<string>();
 
-	it("patches card.updated and card.moved for a listed key", () => {
-		for (const type of ["card.updated", "card.moved"]) {
+	it("patches card.updated, card.moved and card.reordered for a listed key", () => {
+		for (const type of ["card.updated", "card.moved", "card.reordered"]) {
 			expect(
 				classifyLiveItemEvent({ type, payload: { key: "CA-1" } }, items, none),
 			).toEqual({ kind: "patch", key: "CA-1" });
@@ -118,9 +118,8 @@ describe("classifyLiveItemEvent", () => {
 		).toEqual({ kind: "ignore" });
 	});
 
-	it("keeps card.reordered and structural events as a full reload", () => {
+	it("keeps structural events as a full reload", () => {
 		for (const type of [
-			"card.reordered",
 			"card.created",
 			"tracker.created",
 			"tracker.project.updated",
@@ -129,6 +128,23 @@ describe("classifyLiveItemEvent", () => {
 			expect(
 				classifyLiveItemEvent({ type, payload: { key: "CA-1" } }, items, none),
 			).toEqual({ kind: "reload" });
+		}
+	});
+
+	it("reloads any patch event the server flags as rebalanced", () => {
+		for (const event of [
+			{ type: "card.reordered", payload: { key: "CA-1", rebalanced: true } },
+			{ type: "card.moved", payload: { key: "CA-1", rebalanced: true } },
+			{ type: "card.moved", payload: { rebalanced: true } },
+			{
+				type: "tracker.updated",
+				trackerItemId: 42,
+				payload: { rebalanced: true },
+			},
+		]) {
+			expect(classifyLiveItemEvent(event, items, none)).toEqual({
+				kind: "reload",
+			});
 		}
 	});
 
