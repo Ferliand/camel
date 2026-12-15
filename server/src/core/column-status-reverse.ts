@@ -1,27 +1,18 @@
 import {
 	type ColumnStatusInput,
 	type ColumnStatusSlot,
+	firstColumnForSlot,
 	mapColumnSlots,
 } from "./column-status-map.js";
 
-function compareColumns(
-	left: ColumnStatusInput,
-	right: ColumnStatusInput,
-): number {
-	const positionDifference = left.position - right.position;
-	if (positionDifference !== 0) return positionDifference;
-	return left.id - right.id;
-}
-
-function nonDoneColumns(columns: readonly ColumnStatusInput[]): ColumnStatusInput[] {
-	return [...columns].filter((column) => !column.is_done).sort(compareColumns);
-}
-
 /**
- * Resolve the destination column when a board card's status slot changes from Tracker.
+ * Resolve the destination column when a board card's status slot changes from
+ * Tracker or My Work (#284).
  *
- * Returns null when the card should stay in its current column (canceled slot).
- * Returns "unmappable" when the board geometry cannot represent the requested slot.
+ * A card already in a column whose effective slot matches stays put; otherwise
+ * the first matching column by (position, id) is used. Returns null when the
+ * card should stay in its current column (canceled slot) and "unmappable" when
+ * no column on the board has the requested slot.
  */
 export function resolveColumnForStatusChange(
 	currentColumnId: number,
@@ -31,43 +22,8 @@ export function resolveColumnForStatusChange(
 	if (targetSlot === "canceled") {
 		return null;
 	}
-
-	const slotByColumn = mapColumnSlots(columns);
-	const currentSlot = slotByColumn.get(currentColumnId);
-	const nonDone = nonDoneColumns(columns);
-
-	if (targetSlot === "in_progress") {
-		if (currentSlot === "in_progress") {
-			return currentColumnId;
-		}
-		const inProgressColumn = nonDone.find(
-			(column) => slotByColumn.get(column.id) === "in_progress",
-		);
-		if (inProgressColumn) return inProgressColumn.id;
-		return "unmappable";
+	if (mapColumnSlots(columns).get(currentColumnId) === targetSlot) {
+		return currentColumnId;
 	}
-
-	if (targetSlot === "done") {
-		const doneColumn = [...columns]
-			.sort(compareColumns)
-			.find((column) => column.is_done);
-		if (!doneColumn) return "unmappable";
-		return doneColumn.id;
-	}
-
-	if (nonDone.length === 0) return "unmappable";
-
-	if (targetSlot === "backlog") {
-		return nonDone[0]!.id;
-	}
-
-	if (targetSlot === "todo") {
-		const todoColumn = nonDone.find(
-			(column) => slotByColumn.get(column.id) === "todo",
-		);
-		if (todoColumn) return todoColumn.id;
-		return "unmappable";
-	}
-
-	return "unmappable";
+	return firstColumnForSlot(columns, targetSlot) ?? "unmappable";
 }

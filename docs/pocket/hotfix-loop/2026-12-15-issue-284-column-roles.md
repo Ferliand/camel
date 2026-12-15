@@ -34,8 +34,8 @@
 | C1 | Schema `columns.status_role` + backfill + DB types + selects/RETURNING | AC4a | AC1 | DONE | b7c9b4a7 |
 | C2 | (split → C2a, C2b) | — | — | SPLIT | — |
 | C2a | `mapColumnSlots` reads role; all mapping callers select `status_role`; delete/add column stop remapping others | AC2a, AC2c | — | DONE | 8d71c56f |
-| C2b | started_at boundary by role (move, status change, remap) + GitHub issue lands in first backlog-role column | — | AC4b | IN_PROGRESS | — |
-| C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | TODO | — |
+| C2b | started_at boundary by role (move, status change, remap) + GitHub issue lands in first backlog-role column | — | AC4b | DONE | 74f8817a |
+| C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | IN_PROGRESS | — |
 | C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | TODO | — |
 | C5 | D3 default role: POST /columns, templates/batch, agent boards, seed | — | AC1 | TODO | — |
 | C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | TODO | — |
@@ -72,6 +72,14 @@
   4. github/issue-opened.ts: first backlog-role column ?? first todo ?? first in_progress; only-Done → nothing.
   5. Tests: new column-role-started-at IT (move into first-position todo stamps; last-position backlog does not; never cleared; applyBoardCardStatusChange same) + issue-opened case (later backlog-role column receives issue); red first; verify tsc, unit, TZ=UTC full IT, make check.
   Applied warnings: W2 regression set named (is_done scenarios, cards-identity); W3 same-column reorder into non-backlog column stamps NULL started_at — accepted, consistent with old non-first rule, one test line; W4 same-column branch of applyBoardCardStatusChange does not touch timestamps (unchanged, not asserted); W5 mocks is_first:false → status_role "todo". INFO: shared `columnStartsWork()` helper for the 3 sites.
+- 2026-12-15 C2b DONE 74f8817a. Verify: red (helper unit 4 failed; started-at IT 3 failed/1 passed — same-column reorder unchanged by design; issue-opened new case failed) → green. `npm run test --workspace=server` → 1785 passed. `TZ=UTC RUN_INTEGRATION=1 npm run test --workspace=server` → 268 files, 2310 passed, 0 failed. `make check` exit 0. No `is_first` left in server/src.
+- 2026-12-15 C3 plan reviewed (APPROVED round 1, 0 CRITICAL):
+  1. TDD: rewrite core/column-status-reverse.test.ts into role cases (keep if already in a matching column for every slot; else first match by (position,id) even when role order ≠ position; shared role stable; none → unmappable; canceled → null; Done's stored role never matches).
+  2. Core: resolveColumnForStatusChange = canceled → null; current slot === target → current; else firstColumnForSlot ?? "unmappable". Drop private compareColumns/nonDoneColumns.
+  3. my-work-done-target.test.ts: Done column not first by position still targeted.
+  4. Route IT in routes/work-item-unified.integration.test.ts (role reassignment via UPDATE): Review card + in_progress stays; second backlog-role column card + backlog stays; todo goes to the only todo-role column; no todo role → 409 status_column_unmappable. Run my-work IT.
+  5. Verify tsc, unit, TZ=UTC full IT, make check.
+  Applied warnings: W1 accepted — backlog target with no backlog-role column is now unmappable (Tracker 409; GitHub reopen logs "skipped", card stays) — update issue-state comment; W2 run issue-state IT explicitly; W3 check sibling mocks; W4 no client routing duplicate (grep confirmed by reviewer). Plus unit case: card in second Done column stays.
 
 ## Amendments
 

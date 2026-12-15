@@ -603,3 +603,78 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 		});
 	},
 );
+
+describe.skipIf(!process.env.RUN_INTEGRATION)(
+	"unified work item reverse routing by column role (#284)",
+	() => {
+		let columns: ColumnFixture;
+		let statuses: StatusFixture;
+
+		async function setRole(columnId: number, role: string) {
+			await pool.query("UPDATE columns SET status_role = $1 WHERE id = $2", [
+				role,
+				columnId,
+			]);
+		}
+
+		beforeEach(async () => {
+			({ columns, statuses } = await resetWorkspaceMultiColumn());
+		});
+
+		afterAll(async () => {
+			await pool.query("DELETE FROM workspaces WHERE id = $1", [WORKSPACE_ID]);
+		});
+
+		it("keeps a card already in a matching column", async () => {
+			const card = await createBoardCard(columns.reviewId, "in review");
+			const patchRes = await patchBoardStatus(
+				card.key,
+				statuses.inProgressId,
+				card.version,
+				"work-items",
+			);
+			expect(patchRes.status).toBe(200);
+			expect(patchRes.body).toMatchObject({ columnId: columns.reviewId });
+			expect(patchRes.body.status.id).toBe(statuses.inProgressId);
+		});
+
+		it("routes by role, keeping a card in its own backlog-role column", async () => {
+			await setRole(columns.todoId, "backlog");
+			await setRole(columns.inProgressId, "todo");
+
+			const waiting = await createBoardCard(columns.todoId, "second backlog");
+			const stay = await patchBoardStatus(
+				waiting.key,
+				statuses.backlogId,
+				waiting.version,
+				"work-items",
+			);
+			expect(stay.status).toBe(200);
+			expect(stay.body).toMatchObject({ columnId: columns.todoId });
+
+			const fresh = await createBoardCard(columns.backlogId, "needs todo");
+			const moved = await patchBoardStatus(
+				fresh.key,
+				statuses.todoId,
+				fresh.version,
+				"work-items",
+			);
+			expect(moved.status).toBe(200);
+			expect(moved.body).toMatchObject({ columnId: columns.inProgressId });
+			expect(moved.body.status.id).toBe(statuses.todoId);
+		});
+
+		it("reports an unavailable transition when no column has the role", async () => {
+			await setRole(columns.todoId, "in_progress");
+			const card = await createBoardCard(columns.backlogId, "no todo");
+			const patchRes = await patchBoardStatus(
+				card.key,
+				statuses.todoId,
+				card.version,
+				"work-items",
+			);
+			expect(patchRes.status).toBe(409);
+			expect(patchRes.body.code).toBe("status_column_unmappable");
+		});
+	},
+);
