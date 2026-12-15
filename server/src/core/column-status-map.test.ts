@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-	firstNonDoneColumnId,
+	columnStartsWork,
+	firstColumnForSlot,
 	mapColumnSlots,
 	type StatusSlot,
 	statusIdForSlot,
@@ -105,24 +106,42 @@ describe("mapColumnSlots", () => {
 	});
 });
 
-describe("firstNonDoneColumnId", () => {
-	it("returns the first non-done column by position, skipping done columns", () => {
-		expect(
-			firstNonDoneColumnId([
-				{ id: 31, position: 1024, is_done: true },
-				{ id: 32, position: 2048, is_done: false },
-				{ id: 33, position: 3072, is_done: false },
-			]),
-		).toBe(32);
+describe("firstColumnForSlot", () => {
+	const columns = [
+		{ id: 31, position: 1024, is_done: true, status_role: "backlog" as const },
+		{ id: 32, position: 2048, is_done: false, status_role: "todo" as const },
+		{ id: 34, position: 4096, is_done: false, status_role: "backlog" as const },
+		{ id: 33, position: 4096, is_done: false, status_role: "backlog" as const },
+	];
+
+	it("returns the first column whose role matches, not the first by position", () => {
+		expect(firstColumnForSlot(columns, "todo")).toBe(32);
 	});
 
-	it("uses the same id tie-breaker as mapColumnSlots", () => {
+	it("breaks position ties by id and ignores a Done column's stored role", () => {
+		expect(firstColumnForSlot(columns, "backlog")).toBe(33);
+		expect(firstColumnForSlot(columns, "done")).toBe(31);
+	});
+
+	it("returns undefined when no column has the slot", () => {
+		expect(firstColumnForSlot(columns, "in_progress")).toBeUndefined();
+	});
+});
+
+describe("columnStartsWork", () => {
+	it("starts work for every effective slot except backlog", () => {
+		expect(columnStartsWork({ is_done: false, status_role: "backlog" })).toBe(
+			false,
+		);
+		expect(columnStartsWork({ is_done: false, status_role: "todo" })).toBe(
+			true,
+		);
 		expect(
-			firstNonDoneColumnId([
-				{ id: 52, position: 1024, is_done: false },
-				{ id: 51, position: 1024, is_done: false },
-			]),
-		).toBe(51);
+			columnStartsWork({ is_done: false, status_role: "in_progress" }),
+		).toBe(true);
+		expect(columnStartsWork({ is_done: true, status_role: "backlog" })).toBe(
+			true,
+		);
 	});
 });
 

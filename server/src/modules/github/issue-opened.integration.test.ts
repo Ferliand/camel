@@ -103,6 +103,24 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			});
 		});
 
+		it("lands in the first backlog-role column even when it is not first by position (#284)", async () => {
+			await pool.query("UPDATE columns SET status_role = $1 WHERE id = $2", [
+				"todo",
+				fx.todoColumnId,
+			]);
+			await pool.query("UPDATE columns SET status_role = $1 WHERE id = $2", [
+				"backlog",
+				fx.doingColumnId,
+			]);
+			await connectRepo(fx);
+			const res = await deliver(issueBody(fx, 8));
+
+			expect(res.status).toBe(200);
+			const rows = await cards();
+			expect(rows).toHaveLength(1);
+			expect(rows[0]).toMatchObject({ column_id: fx.doingColumnId });
+		});
+
 		it("never creates a second card for the same issue", async () => {
 			await connectRepo(fx);
 			const deliveryId = randomUUID();

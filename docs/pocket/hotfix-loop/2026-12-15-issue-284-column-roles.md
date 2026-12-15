@@ -19,9 +19,9 @@
 | AC | Statement | Status | Evidence |
 |----|-----------|--------|----------|
 | AC1 | Column Settings displays and saves the configured role (Backlog/Todo/In Progress/Done). New columns (`POST /columns`) and template-created columns (`POST /columns/batch`) get a role through explicit selection or the D3 default. | FAILING | — |
-| AC2a | Creating or moving a Board card sets its status from the destination column's saved role (effective slot), independent of column position. | FAILING | — |
+| AC2a | Creating or moving a Board card sets its status from the destination column's saved role (effective slot), independent of column position. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/board/column-role-status.integration.test.ts` → 2 passed (create + move into columns whose role order ≠ position) @ 8d71c56f |
 | AC2b | Changing a column's role updates the status of live cards in that column in place, in one transaction, with `version + 1`, `recordActivity`, and `card.updated` + `column.updated` events. | FAILING | — |
-| AC2c | Changing column display order, adding a column, or deleting another column does not change the status of cards in other columns. | FAILING | — |
+| AC2c | Changing column display order, adding a column, or deleting another column does not change the status of cards in other columns. | PASS | column-role-status (position reversed + POST /columns: status/version unchanged) 2 passed; columns-delete-remap (survivors keep status+version, no card.updated) 2 passed; is_done concurrency scenario (other column not reflowed) in 13 passed @ 8d71c56f |
 | AC3 | Status changes for Board-backed cards from Tracker, and from My Work (In Progress / Done), resolve to a column whose effective slot matches. A card already in a matching column stays; otherwise the first matching column by `(position, id)` is used. With no matching column the transition is reported unavailable (`unmappable`). | FAILING | — |
 | AC4a | Migration backfills `status_role` so every existing column's effective slot equals the current positional mapping per `(workspace_id, board_id)`; re-running the migration is a no-op. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/db/column-status-role-migration.integration.test.ts` → 3 passed (backfill == mapColumnSlots per board incl. agent board, ties, done first/middle/last; re-run xmin unchanged) @ b7c9b4a7 |
 | AC4b | Done and canceled semantics are unchanged, and column configuration changes do not rewrite existing `started_at`/`done_at` beyond rule D2. | FAILING | — |
@@ -33,8 +33,8 @@
 |---|-------|-----------|----------|--------|--------|
 | C1 | Schema `columns.status_role` + backfill + DB types + selects/RETURNING | AC4a | AC1 | DONE | b7c9b4a7 |
 | C2 | (split → C2a, C2b) | — | — | SPLIT | — |
-| C2a | `mapColumnSlots` reads role; all mapping callers select `status_role`; delete/add column stop remapping others | AC2a, AC2c | — | IN_PROGRESS | — |
-| C2b | started_at boundary by role (move, status change, remap) + GitHub issue lands in first backlog-role column | — | AC4b | TODO | — |
+| C2a | `mapColumnSlots` reads role; all mapping callers select `status_role`; delete/add column stop remapping others | AC2a, AC2c | — | DONE | 8d71c56f |
+| C2b | started_at boundary by role (move, status change, remap) + GitHub issue lands in first backlog-role column | — | AC4b | IN_PROGRESS | — |
 | C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | TODO | — |
 | C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | TODO | — |
 | C5 | D3 default role: POST /columns, templates/batch, agent boards, seed | — | AC1 | TODO | — |
@@ -63,6 +63,15 @@
   4. Known gap until C3: reverse backlog routing uses `nonDone[0]` by position.
   5. Verify: focused unit, tsc, `TZ=UTC RUN_INTEGRATION=1` full server suite, `make check`.
   Applied warnings: insertColumns default explicit roles; red phase includes delete-remap test; state 3b in commit message.
+- 2026-12-15 C2a DONE 8d71c56f. Verify: red phase (map unit 3 failed; role-status IT 2 failed; delete-remap IT 1 failed) → green. `npm run test --workspace=server` → 1783 passed. `RUN_INTEGRATION=1` columns-is-done-remap → 13 passed (5 landing scenarios given explicit Done roles; concurrency scenario now asserts B untouched; new default-role landing scenario). `TZ=UTC RUN_INTEGRATION=1` full server: run 1 → 2 failed (agent/retry), run 2 → 1 failed (checklist stale version) — different files each run; both pass in isolation (20/20, 15/15) → parallel flake, not regression. tsc ok, `make check` exit 0.
+- 2026-12-15 Note: card creation never stamped started_at before #284; C2b keeps create unchanged (D2 "create" wording is moot — no prior stamp to preserve). Surface at closing.
+- 2026-12-15 C2b plan reviewed (APPROVED round 1, 0 CRITICAL):
+  1. TDD: replace `firstNonDoneColumnId` with `firstColumnForSlot(columns, slot)` (first by (position,id) whose effective slot matches; else undefined) in core/column-status-map.ts + unit tests.
+  2. cards-move.ts + core/board-card-status-change.ts: drop `is_first`; select target `status_role`; started_at CASE = `started_at IS NULL AND (is_done OR status_role <> backlog)`; done_at unchanged; update unit mocks.
+  3. column-remap-cards.ts: started_at by the remap target's effective slot instead of `backlogColumnId`.
+  4. github/issue-opened.ts: first backlog-role column ?? first todo ?? first in_progress; only-Done → nothing.
+  5. Tests: new column-role-started-at IT (move into first-position todo stamps; last-position backlog does not; never cleared; applyBoardCardStatusChange same) + issue-opened case (later backlog-role column receives issue); red first; verify tsc, unit, TZ=UTC full IT, make check.
+  Applied warnings: W2 regression set named (is_done scenarios, cards-identity); W3 same-column reorder into non-backlog column stamps NULL started_at — accepted, consistent with old non-first rule, one test line; W4 same-column branch of applyBoardCardStatusChange does not touch timestamps (unchanged, not asserted); W5 mocks is_first:false → status_role "todo". INFO: shared `columnStartsWork()` helper for the 3 sites.
 
 ## Amendments
 

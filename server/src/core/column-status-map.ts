@@ -51,12 +51,25 @@ export function mapColumnSlots(
 	return mapped;
 }
 
-/** First non-done column by geometry — the backlog boundary for started_at. */
-export function firstNonDoneColumnId(
+/**
+ * First column by (position, id) whose effective slot is `slot` — the stable
+ * destination when several columns share a role.
+ */
+export function firstColumnForSlot(
 	columns: readonly ColumnStatusInput[],
+	slot: ColumnStatusSlot,
 ): number | undefined {
-	const orderedColumns = [...columns].sort(compareColumns);
-	return orderedColumns.find((column) => !column.is_done)?.id;
+	const slots = mapColumnSlots(columns);
+	return [...columns]
+		.sort(compareColumns)
+		.find((column) => slots.get(column.id) === slot)?.id;
+}
+
+/** Decision D2: entering any slot except backlog starts the work clock. */
+export function columnStartsWork(
+	column: Pick<ColumnStatusInput, "is_done" | "status_role">,
+): boolean {
+	return column.is_done || column.status_role !== "backlog";
 }
 
 /** Resolve a fixed status vocabulary id without consulting display metadata. */

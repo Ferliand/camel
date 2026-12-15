@@ -66,7 +66,7 @@ type MockScenario = {
 		is_done: boolean;
 		is_signable: boolean;
 		signable_assignee_id: number | null;
-		is_first: boolean;
+		status_role: string;
 	};
 	siblingsInTarget?: Array<{ id: number; position: number }>;
 };
@@ -113,7 +113,7 @@ function makeTrx(scenario: MockScenario) {
 						status_role: "in_progress",
 						is_signable: false,
 						signable_assignee_id: null,
-						is_first: false,
+						status_role: "todo",
 					},
 				);
 			}
@@ -304,7 +304,7 @@ describe("applyBoardCardStatusChange", () => {
 				status_role: "in_progress",
 				is_signable: false,
 				signable_assignee_id: null,
-				is_first: false,
+				status_role: "todo",
 			},
 			siblingsInTarget: [{ id: 90, position: 1024 }],
 		});
@@ -346,7 +346,7 @@ describe("applyBoardCardStatusChange", () => {
 				status_role: "in_progress",
 				is_signable: true,
 				signable_assignee_id: 42,
-				is_first: false,
+				status_role: "todo",
 			},
 			siblingsInTarget: [],
 		});
