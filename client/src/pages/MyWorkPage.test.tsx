@@ -174,8 +174,8 @@ describe("MyWorkPage", () => {
 		const refresh = screen.getByRole("button", { name: "Refresh My Work" });
 		expect(refresh.className).not.toContain("border-neutral-300");
 		expect(refresh.className).not.toContain("shadow-sm");
-		expect(refresh.className).toContain("hover:bg-primary-100");
-		expect(refresh.className).not.toMatch(/(?:^|\s)bg-neutral-100(?:\s|$)/);
+		expect(refresh.className).toContain("hover:bg-selected");
+		expect(refresh.className).not.toMatch(/(?:^|\s)bg-subtle(?:\s|$)/);
 		const filterRow = screen.getByTestId("my-work-filter-row");
 		expect(filterRow.className).toContain("sticky");
 		expect(filterRow.className).toContain("top-0");

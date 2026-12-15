@@ -163,7 +163,7 @@ describe("Starred", () => {
 			"font-bold",
 			"uppercase",
 			"tracking-[0.08em]",
-			"text-neutral-600",
+			"text-muted",
 		])
 			expect(heading.className).toContain(token);
 	});
