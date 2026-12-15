@@ -106,6 +106,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					isSignable: false,
 					signableAssigneeId: null,
 					color: null,
+					statusRole: "todo",
 				},
 			});
 			expect(published.map((event) => event.type)).toEqual([

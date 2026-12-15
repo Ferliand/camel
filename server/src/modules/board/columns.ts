@@ -10,7 +10,7 @@ import { validateColumnName } from "../../validators/input-length.js";
 import { columnIdParam } from "./board-schemas.js";
 import {
 	deleteColumnWithStatusRemap,
-	updateColumnWithIsDoneRemap,
+	updateColumnWithStatusRemap,
 } from "./column-is-done-remap.js";
 import { parseColumnPatch } from "./column-patch-parse.js";
 import { RETURNING_COLUMNS } from "./column-returning.js";
@@ -60,12 +60,12 @@ columnsRouter.patch(
 		if ("error" in parsedPatch) {
 			return sendValidationError(res, { error: parsedPatch.error });
 		}
-		const { patchFields, isDone } = parsedPatch;
+		const { patchFields, isDone, statusRole } = parsedPatch;
 
-		// isDone changes must serialize on the workspace row and update the
-		// normalized card status in the same transaction as the column geometry.
-		if (isDone !== undefined) {
-			const result = await updateColumnWithIsDoneRemap({
+		// isDone and statusRole changes must serialize on the workspace row and
+		// update the normalized card status in the same transaction (#284).
+		if (isDone !== undefined || statusRole !== undefined) {
+			const result = await updateColumnWithStatusRemap({
 				workspaceId,
 				columnId: id,
 				isDone,
@@ -89,6 +89,7 @@ columnsRouter.patch(
 					isSignable: result.updated.is_signable,
 					signableAssigneeId: result.updated.signable_assignee_id,
 					color: result.updated.color,
+					statusRole: result.updated.status_role,
 				},
 			} as BoardEvent);
 			res.json(result.updated);
