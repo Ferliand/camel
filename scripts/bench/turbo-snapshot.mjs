@@ -1,8 +1,10 @@
-// Disposable git snapshots of the server build inputs for the Turbo cache
-// pilot verifiers (#308). Each snapshot lives in os.tmpdir(), has its own git
-// repo (so its Turbo cache sits in the snapshot's .git), and borrows this
-// checkout's node_modules through symlinks. Nothing here touches this
-// checkout's server/dist or the shared worktree cache.
+// Disposable git snapshots of the server and client build inputs for the
+// Turbo cache pilot verifiers (#308 server, #315 client). Each snapshot lives
+// in os.tmpdir(), has its own git repo (so its Turbo cache sits in the
+// snapshot's .git), and borrows this checkout's node_modules through symlinks.
+// Nothing here touches this checkout's server/dist, client/dist or the shared
+// worktree cache. Vite may briefly write a bundled config under
+// node_modules/.vite-temp/ through the client/node_modules link; it removes it.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -29,8 +31,9 @@ const INPUTS = [
 	"server/package.json",
 	"server/tsconfig.json",
 	"server/src",
+	"client",
 ];
-const LINKS = ["node_modules", "server/node_modules"];
+const LINKS = ["node_modules", "server/node_modules", "client/node_modules"];
 const GIT_CONFIG = [
 	"-c",
 	"user.name=bench",
@@ -48,14 +51,15 @@ export const repo = execFileSync("git", ["rev-parse", "--show-toplevel"], {
 
 const output = (r) => `${r.stdout ?? ""}${r.stderr ?? ""}`;
 
-/** Parse Turbo's `cache hit|miss … <hash>` line for the server build. */
+/** Parse Turbo's `cache hit|miss … <hash>` line for a package build. */
 export function parseTurbo(out) {
 	const m = out.match(/cache (hit|miss)[^\n]*?([0-9a-f]{16})/);
 	return { observed: m?.[1] ?? "?", hash: m?.[2] ?? "-" };
 }
 
-function makeTree(dir) {
-	const dist = join(dir, "server", "dist");
+function makeTree(dir, ws) {
+	const dist = join(dir, ws, "dist");
+	const target = `build-${ws}-cached`;
 	const run = (cmd, args, env = {}) => {
 		const r = spawnSync(cmd, args, {
 			cwd: dir,
@@ -105,27 +109,29 @@ function makeTree(dir) {
 	return {
 		dir,
 		dist,
-		src: (p) => join(dir, "server", "src", p),
+		src: (p) => join(dir, ws, "src", p),
 		run,
 		git,
 		digest,
-		/** `make build-server-cached`, parsed. */
+		/** `make build-<ws>-cached`, parsed. */
 		makeBuild(env) {
-			const r = run("make", ["build-server-cached"], env);
+			const r = run("make", [target], env);
 			return { code: r.code, out: r.out, ...parseTurbo(r.out) };
 		},
 		async makeBuildAsync(env) {
-			const r = await runAsync("make", ["build-server-cached"], env);
+			const r = await runAsync("make", [target], env);
 			return { ...r, ...parseTurbo(r.out) };
 		},
 		/** Fresh npm build from an empty dist; returns its digest or exit code. */
 		npmBuild(env) {
 			rmSync(dist, { recursive: true, force: true });
-			const r = run("npm", ["run", "build", "--workspace=server"], env);
+			const r = run("npm", ["run", "build", `--workspace=${ws}`], env);
 			return { out: r.out, digest: r.code === 0 ? digest() : `exit ${r.code}` };
 		},
 		linkModules() {
-			for (const l of LINKS) symlinkSync(join(repo, l), join(dir, l));
+			for (const l of LINKS) {
+				if (existsSync(join(repo, l))) symlinkSync(join(repo, l), join(dir, l));
+			}
 		},
 	};
 }
@@ -144,10 +150,13 @@ export function report(rows, columns, total) {
 	process.exit(failed || rows.length < total ? 1 : 0);
 }
 
-/** Create a snapshot repo at <tmp>/a. Call cleanup() in a finally block. */
-export function createSnapshot(prefix) {
+/**
+ * Create a snapshot repo at <tmp>/a whose trees build `ws` ("server" or
+ * "client"). Call cleanup() in a finally block.
+ */
+export function createSnapshot(prefix, ws = "server") {
 	const root = mkdtempSync(join(tmpdir(), `${prefix}-`));
-	const main = makeTree(join(root, "a"));
+	const main = makeTree(join(root, "a"), ws);
 	const trees = [main];
 	const cleanup = () => {
 		// Remove the links first so nothing can follow them into the repo.
@@ -187,7 +196,7 @@ export function createSnapshot(prefix) {
 		main,
 		/** Linked worktree sharing main's git common dir (and so its cache). */
 		addWorktree(name) {
-			const tree = makeTree(join(root, name));
+			const tree = makeTree(join(root, name), ws);
 			main.git("worktree", "add", "-q", "--detach", tree.dir);
 			tree.linkModules();
 			trees.push(tree);

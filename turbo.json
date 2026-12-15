@@ -11,6 +11,11 @@
 			],
 			"outputs": ["dist/**"],
 			"env": ["CAMEL_NODE_VERSION"]
+		},
+		"@camel/client#build": {
+			"inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"],
+			"outputs": ["dist/**"],
+			"env": ["CAMEL_NODE_VERSION", "VITE_*", "NODE_ENV"]
 		}
 	}
 }
