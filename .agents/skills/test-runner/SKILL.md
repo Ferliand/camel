@@ -1,11 +1,15 @@
 ---
 name: test-runner
-description: Run and troubleshoot Camel's Vitest suites, select workspace-relative tests, and distinguish DB integration from live LLM integration.
+description: Run, write and troubleshoot Camel's Vitest suites, select workspace-relative tests, keep new tests fast (environment, imports, mocks, timers), and distinguish DB integration from live LLM integration.
 ---
 
 # Camel Test Runner
 
 Run commands from the repository root. Check `node --version` against [`.nvmrc`](../../../.nvmrc) before running tests. Use the matching Node major as in CI. If a client run reports missing or broken `localStorage` under a newer Node version, retry with the pinned major first.
+
+## Write fast tests
+
+Before you add or restructure a test file, read [`references/writing-fast-tests.md`](references/writing-fast-tests.md). It explains how to choose the environment, keep imports narrow, use mocks and the optimizer, gate integration tests and use fake timers, and how to speed up a suite without weakening it.
 
 ## Select the smallest relevant run
 
