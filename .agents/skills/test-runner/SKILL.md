@@ -23,6 +23,21 @@ make test-focused WORKSPACE=server FILE=src/core/position.test.ts TEST_NAME=base
 
 Use a regex without spaces or a leading dash for `TEST_NAME`. The target fails unless exactly the requested file runs and at least one test passes. Check the reported files and tests. A skipped test does not verify the change. For an API routing regression, mount the composed API router in the test so sibling middleware and mount order are exercised.
 
+## Property tests
+
+`*.property.test.ts` files use fast-check for pure logic that has a real invariant, such as ordering, date math or a state machine. Keep example tests for exact outputs and DOM tests for rendering. Pin `// @vitest-environment node` in client property files. Pass `propertyParams({ seed, numRuns })` from `server/src/lib/property-params.test-support.ts` or its client copy `client/src/shared/propertyParams.test-support.ts` to `fc.assert`, with a fixed, unique default seed so the gate and CI are reproducible. Keep the two helper copies in sync.
+
+A failure prints `{ seed, path }`. Replay it with that seed and path, and scope the run to the failing property with a space-free `TEST_NAME`: `FC_PATH` applies to every property in the file, so other properties fail on a path that is not theirs. A `TEST_NAME` that matches nothing exits 2. Explore new inputs with `FC_SEED=random`, and stress one property with `FC_NUM_RUNS`. Do not combine a stress run with a path replay. Date properties only detect DST bugs in a DST zone, and CI (UTC) and a WIB host have none, so run them under `TZ=America/New_York` when you change date math.
+
+```sh
+FC_SEED=318002 FC_PATH=0:0:0 make test-focused WORKSPACE=server FILE=src/core/position.property.test.ts TEST_NAME=splits.any.well-spaced
+FC_SEED=random make test-focused WORKSPACE=server FILE=src/core/position.property.test.ts
+FC_NUM_RUNS=1000 make test-focused WORKSPACE=server FILE=src/core/position.property.test.ts TEST_NAME=splits.any.well-spaced
+TZ=America/New_York make test-focused WORKSPACE=client FILE=src/shared/gantt/ganttDates.property.test.ts
+```
+
+Verdicts, costs and rollback are in the [#318 report](../../../docs/perf/2026-12-15-issue-318-report.md).
+
 ## Integration tests
 
 Read the target suite's gate and service requirements. Verify that the configured database is isolated for this worktree before applying migrations or running tests that write fixtures. See [`server/.env.example`](../../../server/.env.example) for local connection settings.

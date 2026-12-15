@@ -114,14 +114,18 @@ export function buildInventory(report, workspaceRoot) {
 			byCodepoint(a.status, b.status),
 	);
 	importFailedFiles.sort(byCodepoint);
-	fileTimes.sort((a, b) => b.wallMs - a.wallMs || byCodepoint(a.file, b.file));
+	const slowest = [...fileTimes].sort(
+		(a, b) => b.wallMs - a.wallMs || byCodepoint(a.file, b.file),
+	);
+	fileTimes.sort((a, b) => byCodepoint(a.file, b.file));
 	return {
 		files: fileTimes.length,
 		numTotalTests: report.numTotalTests ?? null,
 		numFailedTestSuites: report.numFailedTestSuites ?? null,
 		counts,
 		importFailedFiles,
-		slowestFiles: fileTimes.slice(0, SLOWEST_FILES),
+		slowestFiles: slowest.slice(0, SLOWEST_FILES),
+		fileTimes,
 		tests,
 	};
 }

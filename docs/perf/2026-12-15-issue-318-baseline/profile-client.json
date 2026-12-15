@@ -1,0 +1,1347 @@
+{
+  "source": "profile-client-2026-12-15T02-45-06-399Z.json",
+  "note": "Composition profile, not a timing baseline: the JSON reporter and import-duration collection add overhead (use make bench for time). Covers only this workspace's default Vitest suite, not test:guards or test:feature-modules. File wall time includes import and setup and is meaningful because maxWorkers is 1. Redaction may rewrite user or host names inside test titles.",
+  "workspace": "client",
+  "vitestExitCode": 0,
+  "wallMs": 123598.396125,
+  "env": {
+    "headSha": "2c0e173853141c8947093b3263fe85b36210fcea",
+    "dirty": [
+      "scripts/bench/profile.mjs",
+      "scripts/test-profile.test.mjs"
+    ],
+    "nvmrc": "22",
+    "node": "v22.23.4",
+    "nodeMatchesNvmrc": true,
+    "tools": {
+      "biome": "2.5.0",
+      "typescript": "7.0.2",
+      "vite": "8.4.2",
+      "vitest": "4.1.10"
+    },
+    "lockSha256": "4c32bc35b64cf99cfb36ed546464f50c9881e410cb93d8572c8320edae6d6ab8",
+    "hw": {
+      "cpu": "Apple A18 Pro",
+      "ncpu": 6,
+      "memBytes": 8589934592
+    },
+    "os": "macOS 27.0.1 26A434"
+  },
+  "headShaAfter": "2c0e173853141c8947093b3263fe85b36210fcea",
+  "phases": {
+    "durationMs": 123060,
+    "transform": 4830,
+    "setup": 860,
+    "import": 33490,
+    "tests": 42380,
+    "environment": 27650
+  },
+  "inventory": {
+    "files": 238,
+    "numTotalTests": 2393,
+    "numFailedTestSuites": 0,
+    "counts": {
+      "passed": 2393,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0,
+      "todo": 0,
+      "other": 0
+    },
+    "importFailedFiles": [],
+    "slowestFiles": [
+      {
+        "file": "src/pages/TrackerProjectPage.test.tsx",
+        "wallMs": 2407.078369140625,
+        "tests": 50
+      },
+      {
+        "file": "src/pages/MyWorkDetailSheet.test.tsx",
+        "wallMs": 1909.05029296875,
+        "tests": 27
+      },
+      {
+        "file": "src/features/my-work/useMyWorkNewTask.test.ts",
+        "wallMs": 1693.2529296875,
+        "tests": 28
+      },
+      {
+        "file": "src/pages/MyWorkPage.test.tsx",
+        "wallMs": 1690.19873046875,
+        "tests": 24
+      },
+      {
+        "file": "src/pages/TrackerDetailPage.test.tsx",
+        "wallMs": 1654.823974609375,
+        "tests": 23
+      },
+      {
+        "file": "src/pages/TrackerPage.test.tsx",
+        "wallMs": 1631.554443359375,
+        "tests": 71
+      },
+      {
+        "file": "src/shared/apiFacade.test.ts",
+        "wallMs": 1610.0546875,
+        "tests": 12
+      },
+      {
+        "file": "src/pages/MyWorkPage.integration.test.tsx",
+        "wallMs": 1375.1923828125,
+        "tests": 16
+      },
+      {
+        "file": "src/features/search/GlobalSearch.test.tsx",
+        "wallMs": 1225.7861328125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/focus/FocusSessionContext.test.tsx",
+        "wallMs": 1130.820068359375,
+        "tests": 24
+      },
+      {
+        "file": "src/layout/sidebar/Sidebar.test.tsx",
+        "wallMs": 987.615966796875,
+        "tests": 22
+      },
+      {
+        "file": "src/features/tracker/TrackerCreateModal.test.tsx",
+        "wallMs": 971.56103515625,
+        "tests": 31
+      },
+      {
+        "file": "src/features/board/CardView.inlineKeyboard.test.tsx",
+        "wallMs": 965.653076171875,
+        "tests": 35
+      },
+      {
+        "file": "src/features/agent/useAgentBoard.test.tsx",
+        "wallMs": 948.779296875,
+        "tests": 16
+      },
+      {
+        "file": "src/pages/BoardPage.test.tsx",
+        "wallMs": 878.3798828125,
+        "tests": 21
+      },
+      {
+        "file": "src/features/focus/FocusSessionContext.guards.test.tsx",
+        "wallMs": 867.619873046875,
+        "tests": 15
+      },
+      {
+        "file": "src/features/board/AddCard.test.tsx",
+        "wallMs": 781.039306640625,
+        "tests": 26
+      },
+      {
+        "file": "src/features/notifications/NotificationBellPopover.test.tsx",
+        "wallMs": 761.8154296875,
+        "tests": 31
+      },
+      {
+        "file": "src/features/board/BoardContext.focusSeams.test.tsx",
+        "wallMs": 714.5283203125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/notifications/useNotifications.test.ts",
+        "wallMs": 702.672119140625,
+        "tests": 10
+      }
+    ],
+    "fileTimes": [
+      {
+        "file": "src/App.test.tsx",
+        "wallMs": 80.123291015625,
+        "tests": 2
+      },
+      {
+        "file": "src/api.my-work.test.ts",
+        "wallMs": 20.275634765625,
+        "tests": 5
+      },
+      {
+        "file": "src/api.test.ts",
+        "wallMs": 26.3359375,
+        "tests": 65
+      },
+      {
+        "file": "src/api.tracker.test.ts",
+        "wallMs": 60.14013671875,
+        "tests": 24
+      },
+      {
+        "file": "src/attachments-system.integration.test.tsx",
+        "wallMs": 250.936279296875,
+        "tests": 1
+      },
+      {
+        "file": "src/features/agent/AgentBoardHeader.test.tsx",
+        "wallMs": 24.981689453125,
+        "tests": 2
+      },
+      {
+        "file": "src/features/agent/AgentCardDetail.test.tsx",
+        "wallMs": 52.14453125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/agent/AgentChatPanel.test.tsx",
+        "wallMs": 131.03564453125,
+        "tests": 23
+      },
+      {
+        "file": "src/features/agent/ArtifactCard.test.tsx",
+        "wallMs": 41.4443359375,
+        "tests": 4
+      },
+      {
+        "file": "src/features/agent/HistoryPage.test.tsx",
+        "wallMs": 70.320556640625,
+        "tests": 7
+      },
+      {
+        "file": "src/features/agent/ThinkingBadge.test.tsx",
+        "wallMs": 12.150634765625,
+        "tests": 2
+      },
+      {
+        "file": "src/features/agent/agentBoardSync.test.ts",
+        "wallMs": 2.19482421875,
+        "tests": 8
+      },
+      {
+        "file": "src/features/agent/agentColumnState.test.ts",
+        "wallMs": 2.128173828125,
+        "tests": 11
+      },
+      {
+        "file": "src/features/agent/agentStream.test.ts",
+        "wallMs": 1.250732421875,
+        "tests": 9
+      },
+      {
+        "file": "src/features/agent/useAgentBoard.test.tsx",
+        "wallMs": 948.779296875,
+        "tests": 16
+      },
+      {
+        "file": "src/features/agent/useAgentChat.test.tsx",
+        "wallMs": 22.517822265625,
+        "tests": 14
+      },
+      {
+        "file": "src/features/board/AddCard.test.tsx",
+        "wallMs": 781.039306640625,
+        "tests": 26
+      },
+      {
+        "file": "src/features/board/AddCardChecklistPopover.test.tsx",
+        "wallMs": 107.2509765625,
+        "tests": 7
+      },
+      {
+        "file": "src/features/board/AddCardDetailPopoverShell.test.tsx",
+        "wallMs": 41.8359375,
+        "tests": 3
+      },
+      {
+        "file": "src/features/board/BoardActiveFilters.test.tsx",
+        "wallMs": 46.634521484375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/BoardCardTaxonomyFields.test.tsx",
+        "wallMs": 140.04638671875,
+        "tests": 10
+      },
+      {
+        "file": "src/features/board/BoardContext.attachments.test.tsx",
+        "wallMs": 456.22265625,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/BoardContext.focusFlag.test.tsx",
+        "wallMs": 42.367919921875,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/BoardContext.focusGuard.test.tsx",
+        "wallMs": 52.146240234375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/BoardContext.focusSeams.test.tsx",
+        "wallMs": 714.5283203125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/board/BoardContext.saveCard.test.tsx",
+        "wallMs": 56.96630859375,
+        "tests": 8
+      },
+      {
+        "file": "src/features/board/BoardContext.viewMode.test.tsx",
+        "wallMs": 49.1513671875,
+        "tests": 6
+      },
+      {
+        "file": "src/features/board/BoardFilterControls.test.tsx",
+        "wallMs": 37.94287109375,
+        "tests": 3
+      },
+      {
+        "file": "src/features/board/BoardPageSurface.drag.test.tsx",
+        "wallMs": 354.629638671875,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/BoardPageSurface.filters.test.tsx",
+        "wallMs": 392.30078125,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/BoardTimelinePanel.test.tsx",
+        "wallMs": 141.0703125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/board/BoardTimelineView.test.tsx",
+        "wallMs": 278.248779296875,
+        "tests": 10
+      },
+      {
+        "file": "src/features/board/BoardUnscheduledList.test.tsx",
+        "wallMs": 23.457763671875,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/CardAssigneeChip.test.tsx",
+        "wallMs": 152.62353515625,
+        "tests": 15
+      },
+      {
+        "file": "src/features/board/CardAttachments.integration.test.tsx",
+        "wallMs": 265.708740234375,
+        "tests": 1
+      },
+      {
+        "file": "src/features/board/CardAttachments.test.tsx",
+        "wallMs": 79.625244140625,
+        "tests": 9
+      },
+      {
+        "file": "src/features/board/CardChecklistChip.test.tsx",
+        "wallMs": 155.150390625,
+        "tests": 19
+      },
+      {
+        "file": "src/features/board/CardCommentPreviews.interactive.test.tsx",
+        "wallMs": 123.303955078125,
+        "tests": 8
+      },
+      {
+        "file": "src/features/board/CardCommentPreviews.test.tsx",
+        "wallMs": 34.092529296875,
+        "tests": 7
+      },
+      {
+        "file": "src/features/board/CardDetailsReveal.test.tsx",
+        "wallMs": 70.0830078125,
+        "tests": 19
+      },
+      {
+        "file": "src/features/board/CardDueDateChip.test.tsx",
+        "wallMs": 531.8935546875,
+        "tests": 29
+      },
+      {
+        "file": "src/features/board/CardEditingPresence.test.tsx",
+        "wallMs": 152.681884765625,
+        "tests": 10
+      },
+      {
+        "file": "src/features/board/CardLabelsChip.test.tsx",
+        "wallMs": 213.496337890625,
+        "tests": 21
+      },
+      {
+        "file": "src/features/board/CardPlacementChips.test.tsx",
+        "wallMs": 111.916259765625,
+        "tests": 19
+      },
+      {
+        "file": "src/features/board/CardPriorityChip.test.tsx",
+        "wallMs": 131.851806640625,
+        "tests": 15
+      },
+      {
+        "file": "src/features/board/CardView.inlineKeyboard.test.tsx",
+        "wallMs": 965.653076171875,
+        "tests": 35
+      },
+      {
+        "file": "src/features/board/CardView.integration.test.tsx",
+        "wallMs": 59.911376953125,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/CardView.test.tsx",
+        "wallMs": 412.527099609375,
+        "tests": 31
+      },
+      {
+        "file": "src/features/board/ColumnSettings.test.tsx",
+        "wallMs": 51.4111328125,
+        "tests": 3
+      },
+      {
+        "file": "src/features/board/ColumnView.test.tsx",
+        "wallMs": 646.569091796875,
+        "tests": 21
+      },
+      {
+        "file": "src/features/board/ContextPanel.attachments.test.tsx",
+        "wallMs": 86.079345703125,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/ContextPanel.test.tsx",
+        "wallMs": 361.14599609375,
+        "tests": 18
+      },
+      {
+        "file": "src/features/board/DashboardView.test.tsx",
+        "wallMs": 145.490966796875,
+        "tests": 10
+      },
+      {
+        "file": "src/features/board/DeleteColumnConfirmDialog.test.tsx",
+        "wallMs": 102.363037109375,
+        "tests": 6
+      },
+      {
+        "file": "src/features/board/DueDateCalendar.test.tsx",
+        "wallMs": 150.119873046875,
+        "tests": 9
+      },
+      {
+        "file": "src/features/board/ListView.test.tsx",
+        "wallMs": 68.239013671875,
+        "tests": 10
+      },
+      {
+        "file": "src/features/board/TemplatePicker.test.tsx",
+        "wallMs": 73.68798828125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/board/ViewSwitcher.test.tsx",
+        "wallMs": 26.42333984375,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/addCardImageStaging.test.ts",
+        "wallMs": 2.248779296875,
+        "tests": 4
+      },
+      {
+        "file": "src/features/board/boardCardFilters.test.ts",
+        "wallMs": 3.050048828125,
+        "tests": 12
+      },
+      {
+        "file": "src/features/board/boardCollisionDetection.test.ts",
+        "wallMs": 270.69140625,
+        "tests": 8
+      },
+      {
+        "file": "src/features/board/boardColumnMoves.test.ts",
+        "wallMs": 0.748046875,
+        "tests": 1
+      },
+      {
+        "file": "src/features/board/boardTimelineModel.test.ts",
+        "wallMs": 6.089599609375,
+        "tests": 18
+      },
+      {
+        "file": "src/features/board/boardViewPrefs.test.ts",
+        "wallMs": 2.49755859375,
+        "tests": 6
+      },
+      {
+        "file": "src/features/board/cardPanel.test.ts",
+        "wallMs": 3.29150390625,
+        "tests": 17
+      },
+      {
+        "file": "src/features/board/columnColorUtils.test.ts",
+        "wallMs": 5.4150390625,
+        "tests": 9
+      },
+      {
+        "file": "src/features/board/columnStyleResolver.test.ts",
+        "wallMs": 5.410400390625,
+        "tests": 9
+      },
+      {
+        "file": "src/features/board/columnTimelineTone.test.ts",
+        "wallMs": 4.771728515625,
+        "tests": 15
+      },
+      {
+        "file": "src/features/board/commentPreview.test.ts",
+        "wallMs": 2.1640625,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/contextPanelDraft.test.ts",
+        "wallMs": 3.116943359375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/dashboardMetrics.test.ts",
+        "wallMs": 10.62353515625,
+        "tests": 5
+      },
+      {
+        "file": "src/features/board/dueDateCalendarGrid.test.ts",
+        "wallMs": 3.295654296875,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/templates.test.ts",
+        "wallMs": 3.24951171875,
+        "tests": 4
+      },
+      {
+        "file": "src/features/board/useAddCardDetails.test.ts",
+        "wallMs": 9.07763671875,
+        "tests": 1
+      },
+      {
+        "file": "src/features/board/useAddCardImageStaging.test.tsx",
+        "wallMs": 12.6953125,
+        "tests": 2
+      },
+      {
+        "file": "src/features/board/useBoardEventStream.test.tsx",
+        "wallMs": 20.14892578125,
+        "tests": 4
+      },
+      {
+        "file": "src/features/board/useBoardPageActions.test.tsx",
+        "wallMs": 10.9365234375,
+        "tests": 3
+      },
+      {
+        "file": "src/features/board/useQueuedSave.test.tsx",
+        "wallMs": 22.2705078125,
+        "tests": 11
+      },
+      {
+        "file": "src/features/board/useWorkspaceToday.test.ts",
+        "wallMs": 23.4111328125,
+        "tests": 3
+      },
+      {
+        "file": "src/features/chat/ChatMessage.test.tsx",
+        "wallMs": 48.416748046875,
+        "tests": 7
+      },
+      {
+        "file": "src/features/chat/ChatRuntimeProvider.test.tsx",
+        "wallMs": 129.759521484375,
+        "tests": 3
+      },
+      {
+        "file": "src/features/chat/useChatStream.test.ts",
+        "wallMs": 35.9482421875,
+        "tests": 5
+      },
+      {
+        "file": "src/features/checklist/ChecklistSection.test.tsx",
+        "wallMs": 100.491943359375,
+        "tests": 10
+      },
+      {
+        "file": "src/features/comments/CommentComposer.test.tsx",
+        "wallMs": 80.549072265625,
+        "tests": 8
+      },
+      {
+        "file": "src/features/comments/CommentsSection.test.tsx",
+        "wallMs": 165.33154296875,
+        "tests": 16
+      },
+      {
+        "file": "src/features/comments/mentionQuery.test.ts",
+        "wallMs": 1.21044921875,
+        "tests": 5
+      },
+      {
+        "file": "src/features/focus/FocusEntryButton.test.tsx",
+        "wallMs": 52.646728515625,
+        "tests": 9
+      },
+      {
+        "file": "src/features/focus/FocusSessionContext.guards.test.tsx",
+        "wallMs": 867.619873046875,
+        "tests": 15
+      },
+      {
+        "file": "src/features/focus/FocusSessionContext.test.tsx",
+        "wallMs": 1130.820068359375,
+        "tests": 24
+      },
+      {
+        "file": "src/features/focus/FocusTimer.test.tsx",
+        "wallMs": 44.399169921875,
+        "tests": 7
+      },
+      {
+        "file": "src/features/focus/focusDuration.test.ts",
+        "wallMs": 1.130615234375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/focus/focusGuards.test.ts",
+        "wallMs": 2.107666015625,
+        "tests": 16
+      },
+      {
+        "file": "src/features/my-work/MyWorkCount.test.tsx",
+        "wallMs": 34.4833984375,
+        "tests": 6
+      },
+      {
+        "file": "src/features/my-work/MyWorkDoneAction.test.tsx",
+        "wallMs": 93.91357421875,
+        "tests": 13
+      },
+      {
+        "file": "src/features/my-work/MyWorkDoneToggle.test.tsx",
+        "wallMs": 26.4150390625,
+        "tests": 5
+      },
+      {
+        "file": "src/features/my-work/MyWorkHeader.test.tsx",
+        "wallMs": 29.01904296875,
+        "tests": 3
+      },
+      {
+        "file": "src/features/my-work/MyWorkList.test.tsx",
+        "wallMs": 27.88623046875,
+        "tests": 3
+      },
+      {
+        "file": "src/features/my-work/MyWorkNewTaskDialog.test.tsx",
+        "wallMs": 605.97900390625,
+        "tests": 23
+      },
+      {
+        "file": "src/features/my-work/MyWorkNudgeCard.test.tsx",
+        "wallMs": 45.9609375,
+        "tests": 4
+      },
+      {
+        "file": "src/features/my-work/MyWorkPage.newTask.test.tsx",
+        "wallMs": 211.796630859375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/my-work/MyWorkRow.test.tsx",
+        "wallMs": 121.816650390625,
+        "tests": 21
+      },
+      {
+        "file": "src/features/my-work/MyWorkRowTags.test.tsx",
+        "wallMs": 35.744140625,
+        "tests": 8
+      },
+      {
+        "file": "src/features/my-work/MyWorkStatusPicker.test.tsx",
+        "wallMs": 556.661376953125,
+        "tests": 21
+      },
+      {
+        "file": "src/features/my-work/MyWorkSummary.test.tsx",
+        "wallMs": 49.13037109375,
+        "tests": 7
+      },
+      {
+        "file": "src/features/my-work/myWorkCelebration.test.tsx",
+        "wallMs": 11.752685546875,
+        "tests": 3
+      },
+      {
+        "file": "src/features/my-work/myWorkDataLoader.test.ts",
+        "wallMs": 8.0712890625,
+        "tests": 18
+      },
+      {
+        "file": "src/features/my-work/myWorkDueDate.test.ts",
+        "wallMs": 13.86572265625,
+        "tests": 10
+      },
+      {
+        "file": "src/features/my-work/myWorkGroupIcons.test.tsx",
+        "wallMs": 13.221923828125,
+        "tests": 3
+      },
+      {
+        "file": "src/features/my-work/myWorkGroupStyle.test.ts",
+        "wallMs": 1.175537109375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/my-work/myWorkMutationReconciliation.test.ts",
+        "wallMs": 2.566650390625,
+        "tests": 3
+      },
+      {
+        "file": "src/features/my-work/myWorkNewTaskDefaults.test.ts",
+        "wallMs": 4.062255859375,
+        "tests": 14
+      },
+      {
+        "file": "src/features/my-work/myWorkNewTaskErrors.test.ts",
+        "wallMs": 3.087646484375,
+        "tests": 10
+      },
+      {
+        "file": "src/features/my-work/myWorkNewTaskVisibility.test.ts",
+        "wallMs": 3.261474609375,
+        "tests": 8
+      },
+      {
+        "file": "src/features/my-work/myWorkOrdering.test.ts",
+        "wallMs": 12.84375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/my-work/myWorkSearch.test.ts",
+        "wallMs": 4.293701171875,
+        "tests": 3
+      },
+      {
+        "file": "src/features/my-work/myWorkSessionPredicate.test.ts",
+        "wallMs": 1.17529296875,
+        "tests": 6
+      },
+      {
+        "file": "src/features/my-work/myWorkSummaryCopy.test.ts",
+        "wallMs": 3.10546875,
+        "tests": 13
+      },
+      {
+        "file": "src/features/my-work/myWorkSummaryCounts.test.ts",
+        "wallMs": 12.288818359375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/my-work/myWorkUtils.test.ts",
+        "wallMs": 3.22412109375,
+        "tests": 7
+      },
+      {
+        "file": "src/features/my-work/nudgeCopy.test.ts",
+        "wallMs": 1.63427734375,
+        "tests": 8
+      },
+      {
+        "file": "src/features/my-work/useDelayedLoading.test.ts",
+        "wallMs": 14.98681640625,
+        "tests": 6
+      },
+      {
+        "file": "src/features/my-work/useMyWorkData.test.tsx",
+        "wallMs": 30.61328125,
+        "tests": 16
+      },
+      {
+        "file": "src/features/my-work/useMyWorkNewTask.test.ts",
+        "wallMs": 1693.2529296875,
+        "tests": 28
+      },
+      {
+        "file": "src/features/my-work/useMyWorkNewTaskBody.test.ts",
+        "wallMs": 1.229736328125,
+        "tests": 3
+      },
+      {
+        "file": "src/features/notifications/NotificationBellPopover.test.tsx",
+        "wallMs": 761.8154296875,
+        "tests": 31
+      },
+      {
+        "file": "src/features/notifications/inboxSurface.test.tsx",
+        "wallMs": 34.485595703125,
+        "tests": 5
+      },
+      {
+        "file": "src/features/notifications/notificationTypeMeta.test.ts",
+        "wallMs": 1.30419921875,
+        "tests": 1
+      },
+      {
+        "file": "src/features/notifications/useNotifications.test.ts",
+        "wallMs": 702.672119140625,
+        "tests": 10
+      },
+      {
+        "file": "src/features/search/GlobalSearch.test.tsx",
+        "wallMs": 1225.7861328125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/settings/AvatarSection.test.tsx",
+        "wallMs": 118.568359375,
+        "tests": 5
+      },
+      {
+        "file": "src/features/settings/ChangePasswordSection.test.tsx",
+        "wallMs": 45.114501953125,
+        "tests": 5
+      },
+      {
+        "file": "src/features/settings/ConfirmActionDialog.test.tsx",
+        "wallMs": 39.074951171875,
+        "tests": 8
+      },
+      {
+        "file": "src/features/settings/GithubSyncSection.test.tsx",
+        "wallMs": 68.30517578125,
+        "tests": 7
+      },
+      {
+        "file": "src/features/settings/LeaveWorkspaceSection.test.tsx",
+        "wallMs": 42.77685546875,
+        "tests": 4
+      },
+      {
+        "file": "src/features/settings/ManageMembersSection.test.tsx",
+        "wallMs": 282.04833984375,
+        "tests": 31
+      },
+      {
+        "file": "src/features/settings/PendingInvitesSection.test.tsx",
+        "wallMs": 32.75244140625,
+        "tests": 3
+      },
+      {
+        "file": "src/features/settings/SettingsSkin.test.tsx",
+        "wallMs": 44.151611328125,
+        "tests": 4
+      },
+      {
+        "file": "src/features/settings/WorkloadLimitSection.test.tsx",
+        "wallMs": 60.170654296875,
+        "tests": 10
+      },
+      {
+        "file": "src/features/settings/WorkspaceLogoField.test.tsx",
+        "wallMs": 52.871337890625,
+        "tests": 9
+      },
+      {
+        "file": "src/features/settings/avatarEditor.test.ts",
+        "wallMs": 8.236328125,
+        "tests": 3
+      },
+      {
+        "file": "src/features/settings/settingsValidation.test.ts",
+        "wallMs": 3.432373046875,
+        "tests": 26
+      },
+      {
+        "file": "src/features/starred/Starred.test.tsx",
+        "wallMs": 226.652099609375,
+        "tests": 9
+      },
+      {
+        "file": "src/features/tracker/LegacyProjectRedirect.test.tsx",
+        "wallMs": 16.5224609375,
+        "tests": 2
+      },
+      {
+        "file": "src/features/tracker/ProjectsPage.test.tsx",
+        "wallMs": 149.28125,
+        "tests": 13
+      },
+      {
+        "file": "src/features/tracker/TrackerCreateMetadataFields.test.tsx",
+        "wallMs": 75.199951171875,
+        "tests": 3
+      },
+      {
+        "file": "src/features/tracker/TrackerCreateModal.test.tsx",
+        "wallMs": 971.56103515625,
+        "tests": 31
+      },
+      {
+        "file": "src/features/tracker/TrackerRow.test.tsx",
+        "wallMs": 416.548095703125,
+        "tests": 35
+      },
+      {
+        "file": "src/features/tracker/TrackerRowDatePopover.test.tsx",
+        "wallMs": 47.65185546875,
+        "tests": 8
+      },
+      {
+        "file": "src/features/tracker/TrackerRowKebabMenu.test.tsx",
+        "wallMs": 145.121337890625,
+        "tests": 12
+      },
+      {
+        "file": "src/features/tracker/TrackerTimeline.test.tsx",
+        "wallMs": 377.271240234375,
+        "tests": 25
+      },
+      {
+        "file": "src/features/tracker/TrackerTimelinePanel.test.tsx",
+        "wallMs": 161.73828125,
+        "tests": 9
+      },
+      {
+        "file": "src/features/tracker/timelineReschedule.test.ts",
+        "wallMs": 4.1220703125,
+        "tests": 10
+      },
+      {
+        "file": "src/features/tracker/trackerDetailPatch.test.ts",
+        "wallMs": 2.24365234375,
+        "tests": 6
+      },
+      {
+        "file": "src/features/tracker/trackerItemPatch.test.ts",
+        "wallMs": 1.21142578125,
+        "tests": 2
+      },
+      {
+        "file": "src/features/tracker/trackerProjectOrdering.test.ts",
+        "wallMs": 3.8955078125,
+        "tests": 9
+      },
+      {
+        "file": "src/features/tracker/trackerTimelineModel.test.ts",
+        "wallMs": 7.202880859375,
+        "tests": 13
+      },
+      {
+        "file": "src/features/workload/WorkloadMemberItems.test.tsx",
+        "wallMs": 39.639404296875,
+        "tests": 4
+      },
+      {
+        "file": "src/features/workload/WorkloadSection.test.tsx",
+        "wallMs": 98.671875,
+        "tests": 12
+      },
+      {
+        "file": "src/layout/AppLayout.test.tsx",
+        "wallMs": 245.740234375,
+        "tests": 38
+      },
+      {
+        "file": "src/layout/FocusIndicator.test.tsx",
+        "wallMs": 28.448974609375,
+        "tests": 8
+      },
+      {
+        "file": "src/layout/LandingPage.test.tsx",
+        "wallMs": 302.077392578125,
+        "tests": 10
+      },
+      {
+        "file": "src/layout/NotificationBellPopover.integration.test.tsx",
+        "wallMs": 544.487060546875,
+        "tests": 11
+      },
+      {
+        "file": "src/layout/pageHeaderSlot.test.tsx",
+        "wallMs": 25.191162109375,
+        "tests": 2
+      },
+      {
+        "file": "src/layout/sidebar/MobileNav.test.tsx",
+        "wallMs": 127.12646484375,
+        "tests": 2
+      },
+      {
+        "file": "src/layout/sidebar/ModeSwitcher.test.tsx",
+        "wallMs": 26.46630859375,
+        "tests": 2
+      },
+      {
+        "file": "src/layout/sidebar/Sidebar.test.tsx",
+        "wallMs": 987.615966796875,
+        "tests": 22
+      },
+      {
+        "file": "src/layout/sidebar/SignOutPopover.test.tsx",
+        "wallMs": 22.262939453125,
+        "tests": 2
+      },
+      {
+        "file": "src/layout/sidebar/WorkspaceSwitcher.test.tsx",
+        "wallMs": 39.710205078125,
+        "tests": 4
+      },
+      {
+        "file": "src/layout/sidebar/myWorkNavigation.test.tsx",
+        "wallMs": 272.1513671875,
+        "tests": 7
+      },
+      {
+        "file": "src/layout/sidebar/navItems.test.ts",
+        "wallMs": 3.1142578125,
+        "tests": 11
+      },
+      {
+        "file": "src/layout/sidebar/shared.test.ts",
+        "wallMs": 1.28564453125,
+        "tests": 2
+      },
+      {
+        "file": "src/layout/sidebar/sidebarProjectRows.test.ts",
+        "wallMs": 2.123046875,
+        "tests": 6
+      },
+      {
+        "file": "src/layout/sidebar/useSidebarMode.test.tsx",
+        "wallMs": 48.244140625,
+        "tests": 16
+      },
+      {
+        "file": "src/pages/ActivityPage.test.tsx",
+        "wallMs": 1.2392578125,
+        "tests": 5
+      },
+      {
+        "file": "src/pages/AgentPage.test.tsx",
+        "wallMs": 256.88232421875,
+        "tests": 16
+      },
+      {
+        "file": "src/pages/AuthPage.test.tsx",
+        "wallMs": 61.566162109375,
+        "tests": 5
+      },
+      {
+        "file": "src/pages/BoardPage.test.tsx",
+        "wallMs": 878.3798828125,
+        "tests": 21
+      },
+      {
+        "file": "src/pages/BoardPage.viewMode.test.tsx",
+        "wallMs": 82.705322265625,
+        "tests": 4
+      },
+      {
+        "file": "src/pages/ChatPage.test.tsx",
+        "wallMs": 170.67626953125,
+        "tests": 3
+      },
+      {
+        "file": "src/pages/EmailGatePage.test.tsx",
+        "wallMs": 27.101806640625,
+        "tests": 3
+      },
+      {
+        "file": "src/pages/FocusPage.test.tsx",
+        "wallMs": 204.86572265625,
+        "tests": 17
+      },
+      {
+        "file": "src/pages/InboxPage.test.tsx",
+        "wallMs": 245.77197265625,
+        "tests": 30
+      },
+      {
+        "file": "src/pages/MyWorkDetailSheet.test.tsx",
+        "wallMs": 1909.05029296875,
+        "tests": 27
+      },
+      {
+        "file": "src/pages/MyWorkPage.integration.test.tsx",
+        "wallMs": 1375.1923828125,
+        "tests": 16
+      },
+      {
+        "file": "src/pages/MyWorkPage.performance.test.tsx",
+        "wallMs": 46.18359375,
+        "tests": 1
+      },
+      {
+        "file": "src/pages/MyWorkPage.test.tsx",
+        "wallMs": 1690.19873046875,
+        "tests": 24
+      },
+      {
+        "file": "src/pages/PickUsernamePage.test.tsx",
+        "wallMs": 43.255615234375,
+        "tests": 3
+      },
+      {
+        "file": "src/pages/TrackerDetailPage.test.tsx",
+        "wallMs": 1654.823974609375,
+        "tests": 23
+      },
+      {
+        "file": "src/pages/TrackerPage.test.tsx",
+        "wallMs": 1631.554443359375,
+        "tests": 71
+      },
+      {
+        "file": "src/pages/TrackerProjectPage.test.tsx",
+        "wallMs": 2407.078369140625,
+        "tests": 50
+      },
+      {
+        "file": "src/shared/AutoErrorListener.test.tsx",
+        "wallMs": 60.266845703125,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/CountBadge.test.tsx",
+        "wallMs": 11.86865234375,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/FloatingChatButton.test.tsx",
+        "wallMs": 17.0732421875,
+        "tests": 3
+      },
+      {
+        "file": "src/shared/ImageUploadPopover.test.tsx",
+        "wallMs": 40.42333984375,
+        "tests": 3
+      },
+      {
+        "file": "src/shared/PresenceContext.test.tsx",
+        "wallMs": 43.169677734375,
+        "tests": 3
+      },
+      {
+        "file": "src/shared/PreviewScreen.test.tsx",
+        "wallMs": 36.97119140625,
+        "tests": 7
+      },
+      {
+        "file": "src/shared/StarredTaskControls.test.tsx",
+        "wallMs": 53.25048828125,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/TaskMetadataCatalogProvider.test.tsx",
+        "wallMs": 51.439208984375,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/TaskTitleEditor.test.tsx",
+        "wallMs": 281.32177734375,
+        "tests": 24
+      },
+      {
+        "file": "src/shared/TicketIntakeChatPanel.test.tsx",
+        "wallMs": 21.543212890625,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/Toast.test.tsx",
+        "wallMs": 24.756103515625,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/ToastContext.test.tsx",
+        "wallMs": 33.08203125,
+        "tests": 7
+      },
+      {
+        "file": "src/shared/ToolTraceView.test.tsx",
+        "wallMs": 31.19677734375,
+        "tests": 11
+      },
+      {
+        "file": "src/shared/TrackerGlyphs.test.ts",
+        "wallMs": 5.131591796875,
+        "tests": 15
+      },
+      {
+        "file": "src/shared/UserAvatar.test.tsx",
+        "wallMs": 31.126708984375,
+        "tests": 11
+      },
+      {
+        "file": "src/shared/WorkspaceContext.test.tsx",
+        "wallMs": 40.70556640625,
+        "tests": 3
+      },
+      {
+        "file": "src/shared/agentQueue.test.ts",
+        "wallMs": 2.285888671875,
+        "tests": 9
+      },
+      {
+        "file": "src/shared/apiFacade.test.ts",
+        "wallMs": 1610.0546875,
+        "tests": 12
+      },
+      {
+        "file": "src/shared/apiMock.test.ts",
+        "wallMs": 3.269775390625,
+        "tests": 8
+      },
+      {
+        "file": "src/shared/atomClasses.test.ts",
+        "wallMs": 2.201904296875,
+        "tests": 7
+      },
+      {
+        "file": "src/shared/boardViewUtils.test.ts",
+        "wallMs": 4.13623046875,
+        "tests": 8
+      },
+      {
+        "file": "src/shared/cardVersionRegistry.test.ts",
+        "wallMs": 2.857666015625,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/caretRect.test.ts",
+        "wallMs": 74.130615234375,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/gantt/GanttSidebar.test.tsx",
+        "wallMs": 16.572021484375,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/gantt/ganttDates.test.ts",
+        "wallMs": 2.1572265625,
+        "tests": 7
+      },
+      {
+        "file": "src/shared/happyDomWebStorage.test.ts",
+        "wallMs": 2.5517578125,
+        "tests": 5
+      },
+      {
+        "file": "src/shared/imageAttachments.test.ts",
+        "wallMs": 8.354248046875,
+        "tests": 9
+      },
+      {
+        "file": "src/shared/labelColors.test.ts",
+        "wallMs": 5.10546875,
+        "tests": 13
+      },
+      {
+        "file": "src/shared/popoverPlacement.test.ts",
+        "wallMs": 2.165771484375,
+        "tests": 5
+      },
+      {
+        "file": "src/shared/restoreJsdomWebStorage.test.ts",
+        "wallMs": 1.3798828125,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/taskFieldDefinitions.test.tsx",
+        "wallMs": 3.616943359375,
+        "tests": 3
+      },
+      {
+        "file": "src/shared/taskMetadataDraft.test.ts",
+        "wallMs": 5.083740234375,
+        "tests": 8
+      },
+      {
+        "file": "src/shared/ticketIntakeBus.test.ts",
+        "wallMs": 2.27880859375,
+        "tests": 4
+      },
+      {
+        "file": "src/shared/title.test.ts",
+        "wallMs": 1.196044921875,
+        "tests": 7
+      },
+      {
+        "file": "src/shared/toolTrace.test.ts",
+        "wallMs": 3.21484375,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/trackerItemMutationQueue.test.ts",
+        "wallMs": 2.5712890625,
+        "tests": 4
+      },
+      {
+        "file": "src/shared/trackerRollup.test.ts",
+        "wallMs": 7.06884765625,
+        "tests": 18
+      },
+      {
+        "file": "src/shared/trackerSearch.test.ts",
+        "wallMs": 2.148193359375,
+        "tests": 7
+      },
+      {
+        "file": "src/shared/trackerUtils.test.ts",
+        "wallMs": 5.0908203125,
+        "tests": 30
+      },
+      {
+        "file": "src/shared/trackerViewPrefs.test.ts",
+        "wallMs": 1.408203125,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/useBuildReload.test.tsx",
+        "wallMs": 18.781982421875,
+        "tests": 8
+      },
+      {
+        "file": "src/shared/useTicketIntakeChat.integration.test.tsx",
+        "wallMs": 521.53466796875,
+        "tests": 2
+      },
+      {
+        "file": "src/shared/useTicketIntakeChat.test.ts",
+        "wallMs": 77.994140625,
+        "tests": 12
+      },
+      {
+        "file": "src/shared/workItemMutations.test.ts",
+        "wallMs": 3.330078125,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/workspaceReset.test.ts",
+        "wallMs": 1.11328125,
+        "tests": 4
+      },
+      {
+        "file": "src/shared/workspaceSelection.test.ts",
+        "wallMs": 2.306640625,
+        "tests": 6
+      },
+      {
+        "file": "src/shared/workspaceSwitcher.test.ts",
+        "wallMs": 3.201171875,
+        "tests": 11
+      },
+      {
+        "file": "src/types.test.ts",
+        "wallMs": 2.168701171875,
+        "tests": 7
+      }
+    ]
+  }
+}

@@ -1,45 +1,10 @@
 import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
-
-interface QueueState<T> {
-	/** The value the user wants; null when it matches what is saved. */
-	desired: T | null;
-	/** The value of the save in flight. */
-	sent: T | null;
-	inFlight: boolean;
-}
-
-type QueueAction<T> =
-	| { type: "update"; fn: (prev: T) => T; base: T }
-	| { type: "send" }
-	| { type: "clear" }
-	| { type: "settled"; saved: boolean; equals: (a: T, b: T) => boolean };
-
-function queueReducer<T>(
-	state: QueueState<T>,
-	action: QueueAction<T>,
-): QueueState<T> {
-	switch (action.type) {
-		case "update":
-			return { ...state, desired: action.fn(state.desired ?? action.base) };
-		case "send":
-			return { ...state, sent: state.desired, inFlight: true };
-		case "clear":
-			return { ...state, desired: null };
-		case "settled": {
-			const unchanged =
-				state.desired === null ||
-				state.sent === null ||
-				action.equals(state.desired, state.sent);
-			// Only a change made while the save was in flight is sent again.
-			const keep = action.saved && !unchanged;
-			return {
-				desired: keep ? state.desired : null,
-				sent: null,
-				inFlight: false,
-			};
-		}
-	}
-}
+import {
+	nextStep,
+	type QueueAction,
+	type QueueState,
+	queueReducer,
+} from "./queuedSaveModel";
 
 interface Options<T> {
 	/** The saved value from props. */
@@ -94,12 +59,14 @@ export function useQueuedSave<T>({
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: currentKey stands in for `current`; save/equals are read from refs so a send always uses the latest closure.
 	useEffect(() => {
-		const next = state.desired;
-		if (state.inFlight || sendingRef.current || next === null) return;
-		if (equalsRef.current(next, currentRef.current)) {
+		if (sendingRef.current) return;
+		const step = nextStep(state, currentRef.current, equalsRef.current);
+		if (step === null) return;
+		if (step.kind === "clear") {
 			dispatch({ type: "clear" });
 			return;
 		}
+		const next = step.value;
 		sendingRef.current = true;
 		dispatch({ type: "send" });
 		let saved = false;

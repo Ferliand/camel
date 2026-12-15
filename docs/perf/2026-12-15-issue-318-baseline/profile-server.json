@@ -1,0 +1,1067 @@
+{
+  "source": "profile-server-2026-12-15T02-44-10-811Z.json",
+  "note": "Composition profile, not a timing baseline: the JSON reporter and import-duration collection add overhead (use make bench for time). Covers only this workspace's default Vitest suite, not test:guards or test:feature-modules. File wall time includes import and setup and is meaningful because maxWorkers is 1. Redaction may rewrite user or host names inside test titles.",
+  "workspace": "server",
+  "vitestExitCode": 0,
+  "wallMs": 53717.533167,
+  "env": {
+    "headSha": "2c0e173853141c8947093b3263fe85b36210fcea",
+    "dirty": [
+      "scripts/bench/profile.mjs",
+      "scripts/test-profile.test.mjs"
+    ],
+    "nvmrc": "22",
+    "node": "v22.23.4",
+    "nodeMatchesNvmrc": true,
+    "tools": {
+      "biome": "2.5.0",
+      "typescript": "7.0.2",
+      "vite": "8.4.2",
+      "vitest": "4.1.10"
+    },
+    "lockSha256": "4c32bc35b64cf99cfb36ed546464f50c9881e410cb93d8572c8320edae6d6ab8",
+    "hw": {
+      "cpu": "Apple A18 Pro",
+      "ncpu": 6,
+      "memBytes": 8589934592
+    },
+    "os": "macOS 27.0.1 26A434"
+  },
+  "headShaAfter": "2c0e173853141c8947093b3263fe85b36210fcea",
+  "phases": {
+    "durationMs": 52790,
+    "transform": 2070,
+    "setup": 0,
+    "import": 25210,
+    "tests": 11980,
+    "environment": 10
+  },
+  "inventory": {
+    "files": 182,
+    "numTotalTests": 1846,
+    "numFailedTestSuites": 0,
+    "counts": {
+      "passed": 1755,
+      "failed": 0,
+      "skipped": 91,
+      "pending": 0,
+      "todo": 0,
+      "other": 0
+    },
+    "importFailedFiles": [],
+    "slowestFiles": [
+      {
+        "file": "src/modules/agent/tools/webSearch.test.ts",
+        "wallMs": 3287.794189453125,
+        "tests": 8
+      },
+      {
+        "file": "src/__tests__/timeout.test.ts",
+        "wallMs": 3037.22802734375,
+        "tests": 5
+      },
+      {
+        "file": "src/modules/chat/routes.validation.test.ts",
+        "wallMs": 1203.603271484375,
+        "tests": 30
+      },
+      {
+        "file": "src/modules/agent/spend-kill-switch.test.ts",
+        "wallMs": 599.714111328125,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/chat/routes.test.ts",
+        "wallMs": 401.12939453125,
+        "tests": 20
+      },
+      {
+        "file": "src/modules/auth/change-password.test.ts",
+        "wallMs": 218.07470703125,
+        "tests": 12
+      },
+      {
+        "file": "src/core/background-jobs.test.ts",
+        "wallMs": 160.296142578125,
+        "tests": 5
+      },
+      {
+        "file": "src/validators/workspace-id.strict.test.ts",
+        "wallMs": 142.820068359375,
+        "tests": 60
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/routes.integration.test.ts",
+        "wallMs": 142.39111328125,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/agent/service.test.ts",
+        "wallMs": 109.28369140625,
+        "tests": 97
+      },
+      {
+        "file": "src/realtime/card-editing.test.ts",
+        "wallMs": 108.436279296875,
+        "tests": 8
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/routes.test.ts",
+        "wallMs": 107.236328125,
+        "tests": 19
+      },
+      {
+        "file": "src/lib/attachment-storage.test.ts",
+        "wallMs": 99.070556640625,
+        "tests": 10
+      },
+      {
+        "file": "src/modules/agent/routes.validation.test.ts",
+        "wallMs": 90.83935546875,
+        "tests": 34
+      },
+      {
+        "file": "src/modules/tracker/tracker-validation.test.ts",
+        "wallMs": 90.207275390625,
+        "tests": 47
+      },
+      {
+        "file": "src/modules/settings/settings.validation.test.ts",
+        "wallMs": 78.321044921875,
+        "tests": 37
+      },
+      {
+        "file": "src/modules/agent/routes.test.ts",
+        "wallMs": 76.979736328125,
+        "tests": 38
+      },
+      {
+        "file": "src/modules/tracker/tracker-phases.test.ts",
+        "wallMs": 64.0244140625,
+        "tests": 15
+      },
+      {
+        "file": "src/modules/board/board-validation.test.ts",
+        "wallMs": 60.6748046875,
+        "tests": 50
+      },
+      {
+        "file": "src/modules/auth/avatar/avatar-router.test.ts",
+        "wallMs": 51.9052734375,
+        "tests": 20
+      }
+    ],
+    "fileTimes": [
+      {
+        "file": "src/__tests__/config.test.ts",
+        "wallMs": 50.65087890625,
+        "tests": 9
+      },
+      {
+        "file": "src/__tests__/csrf.test.ts",
+        "wallMs": 22.90283203125,
+        "tests": 4
+      },
+      {
+        "file": "src/__tests__/error-handler.test.ts",
+        "wallMs": 5.09912109375,
+        "tests": 8
+      },
+      {
+        "file": "src/__tests__/file-validator.test.ts",
+        "wallMs": 4.0537109375,
+        "tests": 14
+      },
+      {
+        "file": "src/__tests__/input-length.test.ts",
+        "wallMs": 3.047607421875,
+        "tests": 19
+      },
+      {
+        "file": "src/__tests__/security-headers.test.ts",
+        "wallMs": 21.892822265625,
+        "tests": 8
+      },
+      {
+        "file": "src/__tests__/sse-auth.test.ts",
+        "wallMs": 10.265625,
+        "tests": 1
+      },
+      {
+        "file": "src/__tests__/timeout.test.ts",
+        "wallMs": 3037.22802734375,
+        "tests": 5
+      },
+      {
+        "file": "src/auth.test.ts",
+        "wallMs": 1.637939453125,
+        "tests": 2
+      },
+      {
+        "file": "src/core/allocate-card-identity.test.ts",
+        "wallMs": 3.329833984375,
+        "tests": 4
+      },
+      {
+        "file": "src/core/allocate-work-item-key.integration.test.ts",
+        "wallMs": 1.547119140625,
+        "tests": 3
+      },
+      {
+        "file": "src/core/background-jobs.test.ts",
+        "wallMs": 160.296142578125,
+        "tests": 5
+      },
+      {
+        "file": "src/core/board-card-status-change.test.ts",
+        "wallMs": 4.85107421875,
+        "tests": 7
+      },
+      {
+        "file": "src/core/column-status-map.test.ts",
+        "wallMs": 3.35986328125,
+        "tests": 10
+      },
+      {
+        "file": "src/core/column-status-reverse.test.ts",
+        "wallMs": 2.096435546875,
+        "tests": 18
+      },
+      {
+        "file": "src/core/cors.test.ts",
+        "wallMs": 3.466064453125,
+        "tests": 8
+      },
+      {
+        "file": "src/core/diff-ids.test.ts",
+        "wallMs": 1.157470703125,
+        "tests": 5
+      },
+      {
+        "file": "src/core/focus-session.test.ts",
+        "wallMs": 3.040771484375,
+        "tests": 19
+      },
+      {
+        "file": "src/core/metrics.test.ts",
+        "wallMs": 5.068115234375,
+        "tests": 17
+      },
+      {
+        "file": "src/core/my-work-done-target.test.ts",
+        "wallMs": 2.21533203125,
+        "tests": 6
+      },
+      {
+        "file": "src/core/my-work-mark-done.test.ts",
+        "wallMs": 45.0732421875,
+        "tests": 17
+      },
+      {
+        "file": "src/core/my-work-observability.test.ts",
+        "wallMs": 2.700439453125,
+        "tests": 2
+      },
+      {
+        "file": "src/core/position.test.ts",
+        "wallMs": 7.12353515625,
+        "tests": 13
+      },
+      {
+        "file": "src/core/remap-card-statuses.test.ts",
+        "wallMs": 2.26171875,
+        "tests": 3
+      },
+      {
+        "file": "src/core/startup.test.ts",
+        "wallMs": 2.09521484375,
+        "tests": 2
+      },
+      {
+        "file": "src/core/tracker-item-status-change.test.ts",
+        "wallMs": 4.36328125,
+        "tests": 2
+      },
+      {
+        "file": "src/core/tracker-key.test.ts",
+        "wallMs": 1.484375,
+        "tests": 2
+      },
+      {
+        "file": "src/core/tracker-vocabulary-seed.test.ts",
+        "wallMs": 3.109375,
+        "tests": 7
+      },
+      {
+        "file": "src/core/wip.test.ts",
+        "wallMs": 2.151611328125,
+        "tests": 8
+      },
+      {
+        "file": "src/core/work-item-latency.test.ts",
+        "wallMs": 1.091796875,
+        "tests": 1
+      },
+      {
+        "file": "src/db/attachment-schema.test.ts",
+        "wallMs": 1.166259765625,
+        "tests": 2
+      },
+      {
+        "file": "src/db/board-tracker-unify-migration.test.ts",
+        "wallMs": 6.231689453125,
+        "tests": 12
+      },
+      {
+        "file": "src/db/chatSchema.test.ts",
+        "wallMs": 5.326904296875,
+        "tests": 7
+      },
+      {
+        "file": "src/db/focus-session-schema.test.ts",
+        "wallMs": 3.262939453125,
+        "tests": 3
+      },
+      {
+        "file": "src/db/migrate.test.ts",
+        "wallMs": 2.480224609375,
+        "tests": 2
+      },
+      {
+        "file": "src/db/tracker-migration.test.ts",
+        "wallMs": 4.1982421875,
+        "tests": 11
+      },
+      {
+        "file": "src/db/workspaceMigration.test.ts",
+        "wallMs": 3.11328125,
+        "tests": 2
+      },
+      {
+        "file": "src/events.test.ts",
+        "wallMs": 2.40771484375,
+        "tests": 3
+      },
+      {
+        "file": "src/lib/attachment-storage.test.ts",
+        "wallMs": 99.070556640625,
+        "tests": 10
+      },
+      {
+        "file": "src/lib/card-response.test.ts",
+        "wallMs": 3.354736328125,
+        "tests": 7
+      },
+      {
+        "file": "src/lib/chat-rate-limit.test.ts",
+        "wallMs": 1.106689453125,
+        "tests": 1
+      },
+      {
+        "file": "src/lib/event-title.test.ts",
+        "wallMs": 2.272705078125,
+        "tests": 4
+      },
+      {
+        "file": "src/lib/health.test.ts",
+        "wallMs": 5.293212890625,
+        "tests": 8
+      },
+      {
+        "file": "src/lib/helpers.test.ts",
+        "wallMs": 7.360595703125,
+        "tests": 15
+      },
+      {
+        "file": "src/lib/in-memory-rate-limiter.test.ts",
+        "wallMs": 2.22265625,
+        "tests": 7
+      },
+      {
+        "file": "src/lib/integer-ids.test.ts",
+        "wallMs": 4.637451171875,
+        "tests": 9
+      },
+      {
+        "file": "src/lib/llm/prompt-sanitizer.test.ts",
+        "wallMs": 8.31005859375,
+        "tests": 24
+      },
+      {
+        "file": "src/lib/llm/run-chat-turn.test.ts",
+        "wallMs": 51.434814453125,
+        "tests": 10
+      },
+      {
+        "file": "src/lib/logger.test.ts",
+        "wallMs": 3.244873046875,
+        "tests": 3
+      },
+      {
+        "file": "src/lib/tracker-item-parsers.test.ts",
+        "wallMs": 13.76123046875,
+        "tests": 47
+      },
+      {
+        "file": "src/lib/vocabulary-response.test.ts",
+        "wallMs": 1.24853515625,
+        "tests": 2
+      },
+      {
+        "file": "src/lib/work-item-events.test.ts",
+        "wallMs": 3.283447265625,
+        "tests": 4
+      },
+      {
+        "file": "src/lib/work-item-serializers.checklist.test.ts",
+        "wallMs": 2.163330078125,
+        "tests": 2
+      },
+      {
+        "file": "src/lib/work-items.test.ts",
+        "wallMs": 28.7109375,
+        "tests": 6
+      },
+      {
+        "file": "src/lib/workspace-access-leave.test.ts",
+        "wallMs": 4.200927734375,
+        "tests": 6
+      },
+      {
+        "file": "src/lib/workspace-mutation-lock.test.ts",
+        "wallMs": 2.04150390625,
+        "tests": 1
+      },
+      {
+        "file": "src/middleware/__tests__/email-gate.test.ts",
+        "wallMs": 2.272216796875,
+        "tests": 3
+      },
+      {
+        "file": "src/middleware/request-context.test.ts",
+        "wallMs": 4.106201171875,
+        "tests": 4
+      },
+      {
+        "file": "src/middleware/workspace.test.ts",
+        "wallMs": 17.114501953125,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/activity/activity.unified.test.ts",
+        "wallMs": 14.644775390625,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/activity/activity.validation.test.ts",
+        "wallMs": 14.55419921875,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/agent/artifact.test.ts",
+        "wallMs": 3.083984375,
+        "tests": 16
+      },
+      {
+        "file": "src/modules/agent/execute-card.test.ts",
+        "wallMs": 19.66259765625,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/agent/llm.test.ts",
+        "wallMs": 19.24560546875,
+        "tests": 45
+      },
+      {
+        "file": "src/modules/agent/no-chat-imports.test.ts",
+        "wallMs": 6.969970703125,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/agent/read-routes.test.ts",
+        "wallMs": 17.26953125,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/agent/retry.test.ts",
+        "wallMs": 4.247314453125,
+        "tests": 11
+      },
+      {
+        "file": "src/modules/agent/routes.error-handling.test.ts",
+        "wallMs": 15.970947265625,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/agent/routes.test.ts",
+        "wallMs": 76.979736328125,
+        "tests": 38
+      },
+      {
+        "file": "src/modules/agent/routes.validation.test.ts",
+        "wallMs": 90.83935546875,
+        "tests": 34
+      },
+      {
+        "file": "src/modules/agent/service-deps-activity.format.test.ts",
+        "wallMs": 2.33935546875,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/agent/service.test.ts",
+        "wallMs": 109.28369140625,
+        "tests": 97
+      },
+      {
+        "file": "src/modules/agent/spend-kill-switch.test.ts",
+        "wallMs": 599.714111328125,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/agent/startup-recovery.test.ts",
+        "wallMs": 3.502685546875,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/agent/templates.test.ts",
+        "wallMs": 4.54638671875,
+        "tests": 21
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/completeness.test.ts",
+        "wallMs": 2.19482421875,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/history.test.ts",
+        "wallMs": 2.2138671875,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/linear-client.test.ts",
+        "wallMs": 4.531982421875,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/llm.test.ts",
+        "wallMs": 40.425048828125,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/rate-limits.test.ts",
+        "wallMs": 5.293701171875,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/retry.test.ts",
+        "wallMs": 2.782470703125,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/routes.integration.test.ts",
+        "wallMs": 142.39111328125,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/routes.test.ts",
+        "wallMs": 107.236328125,
+        "tests": 19
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/routes.validation.test.ts",
+        "wallMs": 40.7685546875,
+        "tests": 19
+      },
+      {
+        "file": "src/modules/agent/ticket-intake/submit.test.ts",
+        "wallMs": 4.4638671875,
+        "tests": 9
+      },
+      {
+        "file": "src/modules/agent/tools/createFile.test.ts",
+        "wallMs": 3.297119140625,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/agent/tools/queryBoardData.test.ts",
+        "wallMs": 6.18408203125,
+        "tests": 11
+      },
+      {
+        "file": "src/modules/agent/tools/registry.test.ts",
+        "wallMs": 2.36083984375,
+        "tests": 5
+      },
+      {
+        "file": "src/modules/agent/tools/trace.test.ts",
+        "wallMs": 3.772705078125,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/agent/tools/webSearch.test.ts",
+        "wallMs": 3287.794189453125,
+        "tests": 8
+      },
+      {
+        "file": "src/modules/auth/avatar/avatar-config.test.ts",
+        "wallMs": 7.2939453125,
+        "tests": 11
+      },
+      {
+        "file": "src/modules/auth/avatar/avatar-router.test.ts",
+        "wallMs": 51.9052734375,
+        "tests": 20
+      },
+      {
+        "file": "src/modules/auth/avatar/avatar-svg.test.ts",
+        "wallMs": 4.323974609375,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/auth/change-password.test.ts",
+        "wallMs": 218.07470703125,
+        "tests": 12
+      },
+      {
+        "file": "src/modules/auth/github-token.test.ts",
+        "wallMs": 3.742919921875,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/auth/login-limiter-fallback.test.ts",
+        "wallMs": 2.376708984375,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/auth/login-limiter.test.ts",
+        "wallMs": 3.406494140625,
+        "tests": 11
+      },
+      {
+        "file": "src/modules/auth/oauth-bridge.route.test.ts",
+        "wallMs": 0,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/auth/oauth-bridge.test.ts",
+        "wallMs": 5.2001953125,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/auth/oauth.test.ts",
+        "wallMs": 0,
+        "tests": 9
+      },
+      {
+        "file": "src/modules/auth/oauth.validation.test.ts",
+        "wallMs": 27.022705078125,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/auth/router.validation.test.ts",
+        "wallMs": 35.90771484375,
+        "tests": 14
+      },
+      {
+        "file": "src/modules/board/attachment-response.test.ts",
+        "wallMs": 1.189208984375,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/board/board-validation.test.ts",
+        "wallMs": 60.6748046875,
+        "tests": 50
+      },
+      {
+        "file": "src/modules/board/board.test.ts",
+        "wallMs": 4.0830078125,
+        "tests": 10
+      },
+      {
+        "file": "src/modules/board/card-attachment-cleanup.test.ts",
+        "wallMs": 4.33935546875,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/board/card-attachment-delivery.test.ts",
+        "wallMs": 1.921630859375,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/board/card-attachment-persistence.test.ts",
+        "wallMs": 7.752685546875,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/board/card-attachments.delete.test.ts",
+        "wallMs": 11.294189453125,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/board/card-create-validation.test.ts",
+        "wallMs": 5.1416015625,
+        "tests": 13
+      },
+      {
+        "file": "src/modules/board/card-labels.test.ts",
+        "wallMs": 3.605712890625,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/board/card-update-parse.test.ts",
+        "wallMs": 3.35400390625,
+        "tests": 10
+      },
+      {
+        "file": "src/modules/board/cards-version.validation.test.ts",
+        "wallMs": 15.09375,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/board/cards.assignees.test.ts",
+        "wallMs": 2.107666015625,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/board/cards.notification.test.ts",
+        "wallMs": 0,
+        "tests": 5
+      },
+      {
+        "file": "src/modules/board/cards.position-batch.test.ts",
+        "wallMs": 1.060791015625,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/board/comment-previews.test.ts",
+        "wallMs": 1.332275390625,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/board/metrics.test.ts",
+        "wallMs": 38.648193359375,
+        "tests": 21
+      },
+      {
+        "file": "src/modules/chat/routes.test.ts",
+        "wallMs": 401.12939453125,
+        "tests": 20
+      },
+      {
+        "file": "src/modules/chat/routes.validation.test.ts",
+        "wallMs": 1203.603271484375,
+        "tests": 30
+      },
+      {
+        "file": "src/modules/chat/service.test.ts",
+        "wallMs": 0,
+        "tests": 9
+      },
+      {
+        "file": "src/modules/chat/stream-protocol.test.ts",
+        "wallMs": 3.374755859375,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/chat/tools/createChatFile.test.ts",
+        "wallMs": 0,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/chat/tools/factory.activity-format.test.ts",
+        "wallMs": 3.352783203125,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/chat/tools/factory.test.ts",
+        "wallMs": 1.34375,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/checklist/checklist-schemas.test.ts",
+        "wallMs": 5.267822265625,
+        "tests": 18
+      },
+      {
+        "file": "src/modules/comments/comments-schemas.test.ts",
+        "wallMs": 3.365234375,
+        "tests": 15
+      },
+      {
+        "file": "src/modules/focus/focus-config.test.ts",
+        "wallMs": 15.452880859375,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/focus/focus-session-membership.test.ts",
+        "wallMs": 2.275146484375,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/focus/focus-session-parse.test.ts",
+        "wallMs": 7.331787109375,
+        "tests": 20
+      },
+      {
+        "file": "src/modules/focus/focus-session.lifecycle.test.ts",
+        "wallMs": 33.94970703125,
+        "tests": 11
+      },
+      {
+        "file": "src/modules/focus/focus-session.switch.test.ts",
+        "wallMs": 27.16845703125,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/focus/focus-session.test.ts",
+        "wallMs": 38.68896484375,
+        "tests": 14
+      },
+      {
+        "file": "src/modules/github/github-repo-access.test.ts",
+        "wallMs": 17.798095703125,
+        "tests": 8
+      },
+      {
+        "file": "src/modules/github/issue-payload.test.ts",
+        "wallMs": 5.59423828125,
+        "tests": 9
+      },
+      {
+        "file": "src/modules/github/webhook-route.test.ts",
+        "wallMs": 34.650634765625,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/github/webhook-signature.test.ts",
+        "wallMs": 1.21435546875,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/my-work/my-work-capability.test.ts",
+        "wallMs": 20.400634765625,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/my-work/my-work-query.search.test.ts",
+        "wallMs": 4.657958984375,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/my-work/my-work.authorization.test.ts",
+        "wallMs": 37.0947265625,
+        "tests": 9
+      },
+      {
+        "file": "src/modules/my-work/my-work.pagination.test.ts",
+        "wallMs": 37.44384765625,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/my-work/my-work.performance.integration.test.ts",
+        "wallMs": 3.21826171875,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/my-work/my-work.status-ordering.test.ts",
+        "wallMs": 43.755615234375,
+        "tests": 8
+      },
+      {
+        "file": "src/modules/my-work/my-work.validation.test.ts",
+        "wallMs": 37.14306640625,
+        "tests": 18
+      },
+      {
+        "file": "src/modules/notifications/comment-notifications.test.ts",
+        "wallMs": 2.086181640625,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/notifications/router.test.ts",
+        "wallMs": 0,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/notifications/router.validation.test.ts",
+        "wallMs": 25.466796875,
+        "tests": 5
+      },
+      {
+        "file": "src/modules/notifications/scheduler.test.ts",
+        "wallMs": 0,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/notifications/service.test.ts",
+        "wallMs": 0,
+        "tests": 10
+      },
+      {
+        "file": "src/modules/notifications/sse.test.ts",
+        "wallMs": 2.377685546875,
+        "tests": 4
+      },
+      {
+        "file": "src/modules/settings/settings.test.ts",
+        "wallMs": 6.628173828125,
+        "tests": 39
+      },
+      {
+        "file": "src/modules/settings/settings.validation.test.ts",
+        "wallMs": 78.321044921875,
+        "tests": 37
+      },
+      {
+        "file": "src/modules/tracker/tracker-item-delete.validation.test.ts",
+        "wallMs": 13.602783203125,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/tracker/tracker-items.reorder.test.ts",
+        "wallMs": 41.6796875,
+        "tests": 15
+      },
+      {
+        "file": "src/modules/tracker/tracker-items.serialize.test.ts",
+        "wallMs": 16.27294921875,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/tracker/tracker-items.write.test.ts",
+        "wallMs": 49.236572265625,
+        "tests": 20
+      },
+      {
+        "file": "src/modules/tracker/tracker-milestone-schemas.test.ts",
+        "wallMs": 5.06640625,
+        "tests": 12
+      },
+      {
+        "file": "src/modules/tracker/tracker-phases.test.ts",
+        "wallMs": 64.0244140625,
+        "tests": 15
+      },
+      {
+        "file": "src/modules/tracker/tracker-projects.test.ts",
+        "wallMs": 51.1181640625,
+        "tests": 14
+      },
+      {
+        "file": "src/modules/tracker/tracker-validation.test.ts",
+        "wallMs": 90.207275390625,
+        "tests": 47
+      },
+      {
+        "file": "src/modules/tracker/tracker-vocabularies.test.ts",
+        "wallMs": 0,
+        "tests": 8
+      },
+      {
+        "file": "src/modules/workload/workload-router.test.ts",
+        "wallMs": 24.114990234375,
+        "tests": 7
+      },
+      {
+        "file": "src/modules/workspaces/invites.notification.test.ts",
+        "wallMs": 0,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/workspaces/members-invite-always.test.ts",
+        "wallMs": 21.8828125,
+        "tests": 5
+      },
+      {
+        "file": "src/modules/workspaces/members.mutations.test.ts",
+        "wallMs": 23.92138671875,
+        "tests": 8
+      },
+      {
+        "file": "src/modules/workspaces/members.notification.test.ts",
+        "wallMs": 0,
+        "tests": 2
+      },
+      {
+        "file": "src/modules/workspaces/pending-invites.test.ts",
+        "wallMs": 20.44775390625,
+        "tests": 6
+      },
+      {
+        "file": "src/modules/workspaces/workspaces.delete.test.ts",
+        "wallMs": 9.7744140625,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/workspaces/workspaces.leave.test.ts",
+        "wallMs": 13.7060546875,
+        "tests": 3
+      },
+      {
+        "file": "src/modules/workspaces/workspaces.patch.test.ts",
+        "wallMs": 21.386474609375,
+        "tests": 5
+      },
+      {
+        "file": "src/modules/workspaces/workspaces.post.test.ts",
+        "wallMs": 16.128662109375,
+        "tests": 1
+      },
+      {
+        "file": "src/modules/workspaces/workspaces.validation.test.ts",
+        "wallMs": 44.948974609375,
+        "tests": 11
+      },
+      {
+        "file": "src/realtime.test.ts",
+        "wallMs": 9.17578125,
+        "tests": 17
+      },
+      {
+        "file": "src/realtime/card-editing.test.ts",
+        "wallMs": 108.436279296875,
+        "tests": 8
+      },
+      {
+        "file": "src/realtime/presence-router.test.ts",
+        "wallMs": 18.765380859375,
+        "tests": 5
+      },
+      {
+        "file": "src/realtime/sse.validation.test.ts",
+        "wallMs": 27.20458984375,
+        "tests": 8
+      },
+      {
+        "file": "src/routes/workspaceAccess.test.ts",
+        "wallMs": 7.444091796875,
+        "tests": 21
+      },
+      {
+        "file": "src/validators/column.test.ts",
+        "wallMs": 2.444580078125,
+        "tests": 11
+      },
+      {
+        "file": "src/validators/http.test.ts",
+        "wallMs": 3.75048828125,
+        "tests": 8
+      },
+      {
+        "file": "src/validators/schemas.test.ts",
+        "wallMs": 9.248046875,
+        "tests": 83
+      },
+      {
+        "file": "src/validators/workspace-id.strict.test.ts",
+        "wallMs": 142.820068359375,
+        "tests": 60
+      },
+      {
+        "file": "src/workspaces.test.ts",
+        "wallMs": 1.179931640625,
+        "tests": 1
+      }
+    ]
+  }
+}

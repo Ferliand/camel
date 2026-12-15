@@ -153,11 +153,21 @@ test("buildInventory keeps every test, counts statuses and flags import failures
 	assert.equal(inv.numFailedTestSuites, 1);
 	assert.equal(inv.files, 3);
 	assert.deepEqual(inv.importFailedFiles, ["src/broken.test.ts"]);
+	assert.deepEqual(
+		inv.slowestFiles.map((f) => f.file),
+		["src/b.test.ts", "src/a.test.ts", "src/broken.test.ts"],
+	);
 	assert.deepEqual(inv.slowestFiles[0], {
 		file: "src/b.test.ts",
 		wallMs: 300,
 		tests: 3,
 	});
+	// Every file's time, in code-point order, for per-file cost lookups (#318).
+	assert.deepEqual(inv.fileTimes, [
+		{ file: "src/a.test.ts", wallMs: 50, tests: 4 },
+		{ file: "src/b.test.ts", wallMs: 300, tests: 3 },
+		{ file: "src/broken.test.ts", wallMs: 5, tests: 0 },
+	]);
 });
 
 test("profileExit writes only with a valid report and never turns failure into success", () => {
