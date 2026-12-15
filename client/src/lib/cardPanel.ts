@@ -67,6 +67,10 @@ export function describeCardEvent(event: ActivityEvent): string {
 			return "moved this card";
 		case "update":
 			return "updated this card";
+		case "block":
+			return "marked this card as blocked";
+		case "unblock":
+			return "resolved the blocker";
 		case "delete":
 			return "deleted this card";
 		default:

@@ -13,6 +13,8 @@ import {
 import type { ActivityEvent, Card, WorkspaceMember } from "../types";
 import { formatRelativeTime } from "../types";
 import { AssigneePicker } from "./AssigneePicker";
+import CardBlockerControl from "./CardBlockerControl";
+import CardMoveControl from "./CardMoveControl";
 import { TicketIntakeChatOverlay } from "./ticketIntake/TicketIntakeChatOverlay";
 
 const inputClass =
@@ -61,8 +63,12 @@ function DetailsSection({
 	onDelete: () => Promise<void>;
 	onClose: () => void;
 }) {
-	const { setHasUnsavedCardEdits, activeWorkspaceId, ticketIntakeEnabled, ticketIntakeEvents } =
-		useBoard();
+	const {
+		setHasUnsavedCardEdits,
+		activeWorkspaceId,
+		ticketIntakeEnabled,
+		ticketIntakeEvents,
+	} = useBoard();
 	const [title, setTitle] = useState(card.title);
 	const [description, setDescription] = useState(card.description);
 	const [assigneeIds, setAssigneeIds] = useState<number[]>(
@@ -337,10 +343,14 @@ function TicketHistorySection({ cardId }: { cardId: number }) {
 				Ticket history
 			</h3>
 			{tickets === null && (
-				<p className="mt-3 text-sm text-neutral-500">Loading ticket history...</p>
+				<p className="mt-3 text-sm text-neutral-500">
+					Loading ticket history...
+				</p>
 			)}
 			{tickets !== null && tickets.length === 0 && (
-				<p className="mt-3 text-sm text-neutral-500">No tickets reported yet.</p>
+				<p className="mt-3 text-sm text-neutral-500">
+					No tickets reported yet.
+				</p>
 			)}
 			{tickets !== null && tickets.length > 0 && (
 				<ol className="mt-3 divide-y divide-neutral-100">
@@ -452,6 +462,12 @@ export default function ContextPanel() {
 	const card = findCardInColumns(columns, cardId);
 	const hadCardRef = useRef(false);
 	const selfDeleteRef = useRef(false);
+	const closeButtonRef = useRef<HTMLButtonElement>(null);
+	const openCardId = card?.id;
+
+	useEffect(() => {
+		if (openCardId !== undefined) closeButtonRef.current?.focus();
+	}, [openCardId]);
 
 	// Single close rule: once the board is loaded, a panel whose card is not in
 	// columns closes. Covers invalid ids (R1.3), teammate deletes (R4.3), and
@@ -521,6 +537,7 @@ export default function ContextPanel() {
 						{card.title}
 					</h2>
 					<button
+						ref={closeButtonRef}
 						onClick={close}
 						aria-label="Close panel"
 						className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
@@ -529,6 +546,8 @@ export default function ContextPanel() {
 					</button>
 				</header>
 				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+					<CardMoveControl key={card.id} card={card} />
+					<CardBlockerControl key={`blocker-${card.id}`} card={card} />
 					<DetailsSection
 						key={card.id}
 						card={card}

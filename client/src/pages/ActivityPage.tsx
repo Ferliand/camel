@@ -19,6 +19,10 @@ export function describeEvent(e: ActivityEvent): string {
 			return `updated ${card}`;
 		case "delete":
 			return `deleted ${card}`;
+		case "block":
+			return `marked ${card} as blocked`;
+		case "unblock":
+			return `resolved the blocker for ${card}`;
 		default:
 			return `changed ${card}`;
 	}
@@ -28,6 +32,16 @@ const TYPE_META: Record<
 	ActivityEvent["type"],
 	{ label: string; badge: string; dot: string }
 > = {
+	block: {
+		label: "Blocked",
+		badge: "bg-error-100 text-error-900",
+		dot: "bg-error-500",
+	},
+	unblock: {
+		label: "Blocker resolved",
+		badge: "bg-success-100 text-success-900",
+		dot: "bg-success-500",
+	},
 	create: {
 		label: "Added",
 		badge: "bg-success-100 text-success-900",

@@ -7,6 +7,7 @@ import { Plus, Settings2, X } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useBoard } from "../context/BoardContext";
+import { boardStage } from "../features/board/boardOverviewStats";
 import {
 	COLUMN_COLORS,
 	COLOR_LABELS,
@@ -16,12 +17,18 @@ import {
 } from "../lib/columnColors";
 import type { Card, Column, WorkspaceMember } from "../types";
 import { wipStatus } from "../types";
-import CardView from "./CardView";
+import CardView, { type CardDensity } from "./CardView";
 
 interface Props {
 	column: Column;
+	shownCards: Card[];
+	filtered: boolean;
+	today: string;
+	now: Date;
+	density: CardDensity;
+	sortable: boolean;
 	onOpenCard: (card: Card) => void;
-	onAddCard: (columnId: number, title: string) => Promise<void>;
+	onAddCard: (columnId: number, title: string) => Promise<boolean>;
 	onUpdateColumn: (
 		id: number,
 		patch: {
@@ -42,21 +49,32 @@ const WIP_BADGE_STYLES: Record<string, string> = {
 	over: "bg-error-100 text-error-900",
 };
 
-function WipBadge({ column }: { column: Column }) {
+function WipBadge({
+	column,
+	visible,
+	filtered,
+}: {
+	column: Column;
+	visible: number;
+	filtered: boolean;
+}) {
 	const status = wipStatus(column.cards.length, column.wipLimit);
 	if (status === "unlimited") {
 		return (
 			<span className="rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-semibold tabular-nums text-neutral-600">
-				{column.cards.length}
+				{visible}
 			</span>
 		);
 	}
 	return (
 		<span
-			title={status === "under" ? "Within WIP limit" : "WIP limit reached"}
+			title={`${status === "under" ? "Within WIP limit" : "WIP limit reached"}. Team WIP includes all tasks in this column.`}
 			className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${WIP_BADGE_STYLES[status]}`}
 		>
-			{column.cards.length} / {column.wipLimit}
+			{filtered && <span className="mr-1">{visible} visible</span>}
+			<span>
+				{column.cards.length} / {column.wipLimit}
+			</span>
 		</span>
 	);
 }
@@ -324,7 +342,7 @@ function AddCard({
 
 	const submit = async () => {
 		if (title.trim() === "") return;
-		await onAddCard(column.id, title.trim());
+		if (!(await onAddCard(column.id, title.trim()))) return;
 		setTitle("");
 		setOpen(false);
 	};
@@ -382,30 +400,55 @@ function getColumnColorStyles(color: string | null, isOver: boolean): string {
 	return COLUMN_STYLES[color as ColumnColor];
 }
 
-function ColumnView({ column, onOpenCard, onAddCard, onUpdateColumn }: Props) {
+function ColumnView({
+	column,
+	shownCards,
+	filtered,
+	today,
+	now,
+	density,
+	sortable,
+	onOpenCard,
+	onAddCard,
+	onUpdateColumn,
+}: Props) {
 	const [editing, setEditing] = useState(false);
+	const [doneExpanded, setDoneExpanded] = useState(false);
+	const collapsed = column.isDone && !doneExpanded && shownCards.length > 1;
+	const visibleCards = collapsed ? shownCards.slice(0, 1) : shownCards;
+	const inReview = boardStage(column) === "inReview";
 	const { setNodeRef, isOver } = useDroppable({
 		id: `col-${column.id}`,
 		data: { type: "column", columnId: column.id },
+		disabled: !sortable,
 	});
 	const over =
 		column.wipLimit !== null && column.cards.length > column.wipLimit;
 
 	return (
 		<section
-			className={`flex w-72 shrink-0 flex-col overflow-hidden rounded-xl border shadow-[0_1px_2px_oklch(28%_0.044_250_/_0.06)] transition-colors ${getColumnColorStyles(
+			className={`flex w-full flex-col rounded-xl border shadow-[0_1px_2px_oklch(28%_0.044_250_/_0.06)] transition-colors ${getColumnColorStyles(
 				column.color,
 				over,
 			)}`}
 		>
-			<div className="flex min-h-0 flex-1 flex-col p-2">
-				<header className="px-1 pt-1">
+			<div className="flex min-h-0 flex-1 flex-col bg-inherit p-2">
+				<header className="sticky top-0 z-10 rounded-md bg-inherit px-1 py-1">
 					<div className="flex items-center justify-between gap-2">
 						<div className="flex min-w-0 items-center gap-2">
-							<h2 className="truncate text-sm font-semibold tracking-tight text-neutral-800">
+							<h2
+								id={`board-column-${column.id}`}
+								tabIndex={-1}
+								title={column.policy || undefined}
+								className="min-w-0 text-[15px] font-semibold leading-[21px] text-neutral-800"
+							>
 								{column.title}
 							</h2>
-							<WipBadge column={column} />
+							<WipBadge
+								column={column}
+								visible={shownCards.length}
+								filtered={filtered}
+							/>
 						</div>
 						<button
 							onClick={() => setEditing((v) => !v)}
@@ -420,11 +463,6 @@ function ColumnView({ column, onOpenCard, onAddCard, onUpdateColumn }: Props) {
 							<Settings2 size={15} aria-hidden />
 						</button>
 					</div>
-					{column.policy && !editing && (
-						<p className="mt-1 text-xs leading-snug text-neutral-500">
-							{column.policy}
-						</p>
-					)}
 					{editing && (
 						<ColumnSettings
 							column={column}
@@ -435,7 +473,7 @@ function ColumnView({ column, onOpenCard, onAddCard, onUpdateColumn }: Props) {
 				</header>
 
 				<SortableContext
-					items={column.cards.map((c) => `card-${c.id}`)}
+					items={visibleCards.map((c) => `card-${c.id}`)}
 					strategy={verticalListSortingStrategy}
 				>
 					<div
@@ -444,14 +482,36 @@ function ColumnView({ column, onOpenCard, onAddCard, onUpdateColumn }: Props) {
 							isOver ? "bg-primary-100/40" : ""
 						}`}
 					>
-						{column.cards.length === 0 && (
+						{visibleCards.length === 0 && (
 							<p className="rounded-lg border border-dashed border-neutral-300 bg-neutral-100/60 px-3 py-6 text-center text-xs text-neutral-500">
-								Nothing here yet.
+								{filtered ? "No matching tasks." : "No tasks yet."}
 							</p>
 						)}
-						{column.cards.map((card) => (
-							<CardView key={card.id} card={card} onOpen={onOpenCard} />
+						{visibleCards.map((card) => (
+							<CardView
+								key={card.id}
+								card={card}
+								onOpen={onOpenCard}
+								today={today}
+								done={column.isDone}
+								density={density}
+								sortable={sortable}
+								inReview={inReview}
+								now={now}
+							/>
 						))}
+						{column.isDone && shownCards.length > 1 && (
+							<button
+								type="button"
+								aria-expanded={!collapsed}
+								className="rounded-md border border-neutral-500 bg-white p-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-600"
+								onClick={() => setDoneExpanded(collapsed)}
+							>
+								{collapsed
+									? `Show ${shownCards.length - 1} more`
+									: "Show fewer"}
+							</button>
+						)}
 					</div>
 				</SortableContext>
 

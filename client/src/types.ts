@@ -18,6 +18,16 @@ export interface Card {
 	dueDate: string | null;
 	assignees: CardAssignee[];
 	workspaceId?: number;
+	enteredColumnAt?: string | null;
+	blocker?: CardBlocker | null;
+}
+
+export interface CardBlocker {
+	reason: string;
+	ownerId: number;
+	ownerName: string;
+	startedAt: string;
+	followUpDate: string | null;
 }
 
 export interface User {
@@ -34,7 +44,7 @@ export interface PresenceUser extends User {
 
 export interface ActivityEvent {
 	id: number;
-	type: "create" | "update" | "move" | "delete";
+	type: "create" | "update" | "move" | "delete" | "block" | "unblock";
 	cardId: number | null;
 	cardTitle: string | null;
 	fromColumn: string | null;
@@ -143,6 +153,7 @@ export interface Workspace {
 	role: WorkspaceRole;
 	isPersonal: boolean;
 	memberCount: number;
+	timezone?: string;
 }
 
 export interface WorkspaceMember {
