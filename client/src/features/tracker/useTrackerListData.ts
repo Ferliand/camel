@@ -11,40 +11,19 @@ import {
 	type TrackerItemChanges,
 } from "./trackerItemChanges";
 import { mergeIncomingItems } from "./trackerItemPatch";
+import type { LiveItemEvent } from "./trackerLiveItemEvent";
 import type {
 	TrackerProject,
 	TrackerVocabulary,
 	WorkItem,
 } from "./trackerTypes";
-
-type TrackerListEvent = {
-	type: string;
-	payload?: unknown;
-	trackerItemId?: number;
-};
-
-/** Events that make the list reload from the server. */
-const RELOAD_EVENTS = new Set([
-	"card.created",
-	"card.updated",
-	"card.moved",
-	"card.reordered",
-	"card.deleted",
-	"tracker.project.created",
-	"tracker.project.updated",
-	"tracker.project.deleted",
-	"tracker.phase.created",
-	"tracker.phase.updated",
-	"tracker.phase.deleted",
-	"tracker.created",
-	"tracker.updated",
-]);
+import { useLiveItemSubscription } from "./useLiveItemSubscription";
 
 export interface UseTrackerListDataOptions {
 	workspaceId: number | null;
 	showToast: ShowToast;
 	subscribeTrackerEvents?: (
-		handler: (event: TrackerListEvent) => void,
+		handler: (event: LiveItemEvent) => void,
 	) => () => void;
 	registerRefreshTrackerList: (fn: (() => void) | null) => void;
 	revealGroup: RevealTrackerGroup;
@@ -226,44 +205,43 @@ export function useTrackerListData({
 		return () => registerRefreshTrackerList(null);
 	}, [loadData, registerRefreshTrackerList]);
 
-	useEffect(() => {
-		if (!subscribeTrackerEvents) return;
-		return subscribeTrackerEvents((event) => {
-			const { payload } = event;
-			if (
-				event.type === "tracker.vocabulary.created" &&
-				payload &&
-				typeof payload === "object" &&
-				"kind" in payload &&
-				payload.kind === "status"
-			) {
-				const vocab = payload as TrackerVocabulary;
-				sessionCreatedStatusIdsRef.current.add(vocab.id);
-				setStatuses((prev) =>
-					sortStatusesByPosition(
-						prev.some((s) => s.id === vocab.id) ? prev : [...prev, vocab],
-					),
-				);
-				return;
-			}
-			if (event.type === "tracker.deleted") {
-				const deletedKey = (payload as { key?: string } | undefined)?.key;
-				const { trackerItemId } = event;
-				if (deletedKey) deletedKeysRef.current.add(deletedKey);
-				updateItems((prev) =>
-					prev.filter((item) => {
-						if (deletedKey) return item.key !== deletedKey;
-						if (trackerItemId != null && item.source === "tracker") {
-							return item.id !== trackerItemId;
-						}
-						return true;
-					}),
-				);
-				return;
-			}
-			if (RELOAD_EVENTS.has(event.type)) void loadData();
-		});
-	}, [subscribeTrackerEvents, loadData, updateItems]);
+	const hasPending = useCallback(
+		(key: string) => mutationQueueRef.current.hasPending(key),
+		[],
+	);
+
+	/** A new status shows its (empty) group at once, before any reload. */
+	const interceptStatusCreated = useCallback((event: LiveItemEvent) => {
+		const { payload } = event;
+		if (
+			event.type !== "tracker.vocabulary.created" ||
+			!payload ||
+			typeof payload !== "object" ||
+			!("kind" in payload) ||
+			payload.kind !== "status"
+		) {
+			return false;
+		}
+		const vocab = payload as TrackerVocabulary;
+		sessionCreatedStatusIdsRef.current.add(vocab.id);
+		setStatuses((prev) =>
+			sortStatusesByPosition(
+				prev.some((s) => s.id === vocab.id) ? prev : [...prev, vocab],
+			),
+		);
+		return true;
+	}, []);
+
+	useLiveItemSubscription({
+		workspaceId,
+		subscribeTrackerEvents,
+		itemsRef,
+		updateItems,
+		deletedKeysRef,
+		hasPending,
+		loadData,
+		intercept: interceptStatusCreated,
+	});
 
 	const changes = createTrackerItemChanges({
 		workspaceId,
