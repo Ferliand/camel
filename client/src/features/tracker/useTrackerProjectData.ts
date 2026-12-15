@@ -25,33 +25,20 @@ import type {
 	TrackerVocabulary,
 	WorkItem,
 } from "./trackerTypes";
+import {
+	type SubscribeLiveEvents,
+	useLiveItemSubscription,
+} from "./useLiveItemSubscription";
 import { useTrackerProjectItems } from "./useTrackerProjectItems";
-
-const RELOAD_EVENTS = new Set([
-	"tracker.project.created",
-	"tracker.project.updated",
-	"tracker.project.deleted",
-	"tracker.phase.created",
-	"tracker.phase.updated",
-	"tracker.phase.deleted",
-	"tracker.created",
-	"tracker.updated",
-	"tracker.deleted",
-	"card.created",
-	"card.updated",
-	"card.moved",
-	"card.reordered",
-	"card.deleted",
-]);
 
 export interface UseTrackerProjectDataOptions {
 	workspaceId: number | null;
 	/** Route project id; `null` when the URL param is not a positive integer. */
 	projectId: number | null;
 	showToast: ShowToast;
-	subscribeTrackerEvents?: (
-		handler: (event: { type: string }) => void,
-	) => () => void;
+	subscribeTrackerEvents?: SubscribeLiveEvents;
+	/** Board `card.*` events, which arrive on their own registry. */
+	subscribeCardEvents?: SubscribeLiveEvents;
 }
 
 /**
@@ -63,6 +50,7 @@ export function useTrackerProjectData({
 	projectId,
 	showToast,
 	subscribeTrackerEvents,
+	subscribeCardEvents,
 }: UseTrackerProjectDataOptions) {
 	const [projects, setProjects] = useState<TrackerProject[]>([]);
 	const [statuses, setStatuses] = useState<TrackerVocabulary[]>([]);
@@ -72,8 +60,16 @@ export function useTrackerProjectData({
 	const [loadSucceeded, setLoadSucceeded] = useState(false);
 	const reorderSeqMapRef = useRef<Map<string, number>>(new Map());
 
-	const { items, itemsRef, updateItems, beginItemsLoad, enqueue } =
-		useTrackerProjectItems();
+	const {
+		items,
+		itemsRef,
+		updateItems,
+		beginItemsLoad,
+		enqueue,
+		hasPending,
+		trackWrite,
+		deletedKeysRef,
+	} = useTrackerProjectItems();
 	const recoveryBlockedItemKeysRef = useRef(new Set<string>());
 
 	const loadData = useCallback(async (): Promise<boolean> => {
@@ -113,14 +109,16 @@ export function useTrackerProjectData({
 		void loadData();
 	}, [loadData]);
 
-	useEffect(() => {
-		if (!subscribeTrackerEvents) return;
-		return subscribeTrackerEvents((event) => {
-			if (RELOAD_EVENTS.has(event.type)) {
-				void loadData();
-			}
-		});
-	}, [subscribeTrackerEvents, loadData]);
+	useLiveItemSubscription({
+		workspaceId,
+		subscribeTrackerEvents,
+		subscribeCardEvents,
+		itemsRef,
+		updateItems,
+		deletedKeysRef,
+		hasPending,
+		loadData,
+	});
 
 	const project = useMemo(
 		() =>
@@ -156,6 +154,7 @@ export function useTrackerProjectData({
 		if (!nextStatus) return;
 
 		const priorStatus = item.status;
+		const release = trackWrite(item.key);
 		updateItems((prev) =>
 			prev.map((it) =>
 				it.key === item.key ? { ...it, status: nextStatus } : it,
@@ -189,6 +188,8 @@ export function useTrackerProjectData({
 					"error",
 				);
 			}
+		} finally {
+			release();
 		}
 	};
 
@@ -212,6 +213,7 @@ export function useTrackerProjectData({
 		reorderSeqMapRef.current.set(itemKey, seq);
 		const priorPosition = movedItem.position;
 		const optimisticPosition = optimisticReorderPosition(reordered, newIndex);
+		const release = trackWrite(itemKey);
 
 		updateItems((prev) =>
 			prev.map((item) =>
@@ -238,6 +240,8 @@ export function useTrackerProjectData({
 				"Couldn't reorder the task. Check your connection and try again.",
 				"error",
 			);
+		} finally {
+			release();
 		}
 	};
 

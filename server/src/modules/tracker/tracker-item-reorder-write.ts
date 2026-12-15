@@ -14,7 +14,8 @@ export type ReorderWriteResult =
 	| { kind: "not_found" }
 	| { kind: "bad_neighbors" }
 	| { kind: "non_adjacent_neighbors" }
-	| { kind: "ok" };
+	/** `rebalanced`: sibling positions were respaced, not just this item. */
+	| { kind: "ok"; rebalanced: boolean };
 
 export type ReorderWriteInput = {
 	workspaceId: number;
@@ -84,13 +85,13 @@ async function positionAt(
 	trx: DBExecutor,
 	siblings: Sibling[],
 	index: number,
-): Promise<number> {
+): Promise<{ position: number; rebalanced: boolean }> {
 	try {
 		const { before, after } = neighborsAt(
 			siblings.map((s) => Number(s.position)),
 			index,
 		);
-		return positionBetween(before, after);
+		return { position: positionBetween(before, after), rebalanced: false };
 	} catch (error) {
 		if (!(error instanceof RangeError)) throw error;
 		const fresh = rebalance(siblings.length);
@@ -102,7 +103,7 @@ async function positionAt(
 				.execute();
 		}
 		const { before, after } = neighborsAt(fresh, index);
-		return positionBetween(before, after);
+		return { position: positionBetween(before, after), rebalanced: true };
 	}
 }
 
@@ -137,7 +138,7 @@ export async function reorderInTransaction(
 	);
 	if (typeof index === "string") return { kind: index };
 
-	const position = await positionAt(trx, siblings, index);
+	const { position, rebalanced } = await positionAt(trx, siblings, index);
 	await trx
 		.updateTable("cards")
 		.set({ plan_position: position })
@@ -153,5 +154,5 @@ export async function reorderInTransaction(
 			payload: { title: locked.title, changed: ["position"] },
 		},
 	);
-	return { kind: "ok" };
+	return { kind: "ok", rebalanced };
 }

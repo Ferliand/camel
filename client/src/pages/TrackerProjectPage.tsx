@@ -38,7 +38,7 @@ export default function TrackerProjectPage() {
 			},
 			{ replace: true },
 		);
-	const { subscribeTrackerEvents } = useBoard();
+	const { subscribeTrackerEvents, subscribeCardEvents } = useBoard();
 	const showToast = useShowToast();
 	const [collapsedKeys, setCollapsedKeys] = useState<Set<string>>(new Set());
 	const [createOpen, setCreateOpen] = useState(false);
@@ -59,6 +59,7 @@ export default function TrackerProjectPage() {
 		projectId: projectIdValid ? projectId : null,
 		showToast,
 		subscribeTrackerEvents,
+		subscribeCardEvents,
 	});
 	const { project, projectItems, statuses, priorities, loadData } = data;
 

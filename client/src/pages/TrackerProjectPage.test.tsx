@@ -426,6 +426,36 @@ describe("TrackerProjectPage", () => {
 		await waitFor(() => expect(screen.getByText(/not found/i)).toBeTruthy());
 	});
 
+	it("removes a board card's row on card.deleted from the card stream without a reload", async () => {
+		let cardHandler:
+			| ((e: { type: string; payload?: unknown }) => void)
+			| undefined;
+		mockUseWorkspace.mockReturnValue({ activeWorkspaceId: 7 });
+		mockUseBoard.mockReturnValue({
+			subscribeTrackerEvents: () => () => {},
+			subscribeCardEvents: (
+				cb: (e: { type: string; payload?: unknown }) => void,
+			) => {
+				cardHandler = cb;
+				return () => {};
+			},
+		});
+		render(<TrackerProjectPage />);
+		await waitFor(() => screen.getByTestId("tracker-row-CA-2"));
+
+		mockListWorkItems.mockClear();
+		act(() =>
+			cardHandler?.({ type: "card.deleted", payload: { key: "CA-2" } }),
+		);
+		await waitFor(() =>
+			expect(screen.queryByTestId("tracker-row-CA-2")).toBeNull(),
+		);
+		expect(mockListWorkItems).not.toHaveBeenCalled();
+
+		act(() => cardHandler?.({ type: "card.updated" }));
+		await waitFor(() => expect(mockListWorkItems).toHaveBeenCalledTimes(1));
+	});
+
 	it("reloads on every project/phase event plus the three item events (eight of the nine)", async () => {
 		let sseHandler: ((e: { type: string }) => void) | undefined;
 		mockUseWorkspace.mockReturnValue({

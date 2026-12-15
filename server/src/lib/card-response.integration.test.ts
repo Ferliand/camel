@@ -146,7 +146,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				[WORKSPACE_ID],
 			);
 			const vocabs = await query<{ id: number; kind: string; name: string }>(
-				"SELECT id, kind, name FROM tracker_vocabularies WHERE workspace_id = $1",
+				"SELECT id, kind, name FROM tracker_vocabularies WHERE workspace_id = $1 ORDER BY kind, position",
 				[WORKSPACE_ID],
 			);
 			const status = vocabs.find((v) => v.kind === "status")!;

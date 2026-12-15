@@ -33,7 +33,11 @@ export default function TrackerPage() {
 
 function TrackerPageContent() {
 	const { activeWorkspaceId } = useWorkspace();
-	const { subscribeTrackerEvents, registerRefreshTrackerList } = useBoard();
+	const {
+		subscribeTrackerEvents,
+		subscribeCardEvents,
+		registerRefreshTrackerList,
+	} = useBoard();
 	const showToast = useShowToast();
 	const location = useLocation();
 	const [search, setSearch] = useState("");
@@ -76,6 +80,7 @@ function TrackerPageContent() {
 		workspaceId: activeWorkspaceId,
 		showToast,
 		subscribeTrackerEvents,
+		subscribeCardEvents,
 		registerRefreshTrackerList,
 		revealGroup,
 	});

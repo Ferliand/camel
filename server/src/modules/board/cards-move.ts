@@ -62,6 +62,8 @@ cardsMoveRouter.post(
 			| {
 					kind: "ok";
 					isSameColumn: boolean;
+					/** Sibling positions in the target column were respaced. */
+					rebalanced: boolean;
 					cardTitle: string;
 					addedSignableAssignee: number | null;
 			  };
@@ -148,6 +150,7 @@ cardsMoveRouter.post(
 			if (!wip.allowed) return { kind: "wip", reason: wip.reason };
 
 			let position: number;
+			let rebalanced = false;
 			try {
 				const { before, after } = neighborsAt(
 					siblings.map((s) => Number(s.position)),
@@ -155,6 +158,7 @@ cardsMoveRouter.post(
 				);
 				position = positionBetween(before, after);
 			} catch {
+				rebalanced = true;
 				const fresh = rebalance(siblings.length);
 				await batchUpdateCardPositions(
 					trx,
@@ -216,6 +220,7 @@ cardsMoveRouter.post(
 			return {
 				kind: "ok",
 				isSameColumn,
+				rebalanced,
 				cardTitle: card.title,
 				addedSignableAssignee,
 			};
@@ -244,6 +249,8 @@ cardsMoveRouter.post(
 			type: result.isSameColumn ? "card.reordered" : "card.moved",
 			actor: req.user!,
 			cardId,
+			// A respaced column moved siblings too, so live lists must reload.
+			extraPayload: result.rebalanced ? { rebalanced: true } : undefined,
 		});
 
 		if (result.addedSignableAssignee !== null) {

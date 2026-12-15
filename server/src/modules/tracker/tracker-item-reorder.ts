@@ -102,6 +102,8 @@ export async function reorderTrackerItemHandler(req: Request, res: Response) {
 		type: "tracker.updated",
 		actor,
 		trackerItemId: existing.id,
+		// A respaced bucket moved siblings too, so live lists must reload.
+		...(result.rebalanced ? { payload: { rebalanced: true } } : {}),
 	});
 	res.json(item);
 }

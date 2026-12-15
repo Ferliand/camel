@@ -53,13 +53,30 @@ export function mergeIncomingItems(
 	return incoming.map((next) => {
 		const existing = currentByKey.get(next.key);
 		if (!existing) return next;
-		if (existing.version > next.version) return existing;
-		if (protectedItemKeys.has(next.key) && existing.version >= next.version)
-			return existing;
-		if (existing.version === next.version && hasPending(next.key))
-			return existing;
-		return next;
+		return mergeIncomingItem(
+			existing,
+			next,
+			protectedItemKeys.has(next.key),
+			hasPending,
+		);
 	});
+}
+
+/**
+ * Picks between the local and a server copy of one item. `wasProtected`
+ * means the item had a queued write when the server read started.
+ */
+export function mergeIncomingItem(
+	existing: WorkItem,
+	next: WorkItem,
+	wasProtected: boolean,
+	hasPending: (key: string) => boolean,
+): WorkItem {
+	if (existing.version > next.version) return existing;
+	if (wasProtected && existing.version >= next.version) return existing;
+	if (existing.version === next.version && hasPending(next.key))
+		return existing;
+	return next;
 }
 
 function isStatusOnlyRequest(request: ItemPatchRequest): boolean {

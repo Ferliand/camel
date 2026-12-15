@@ -2698,6 +2698,7 @@ describe("TrackerPage project changes", () => {
 					}),
 			);
 		let sseHandler: ((e: { type: string }) => void) | undefined;
+		let refresh: (() => void) | null = null;
 		mockUseWorkspace.mockReturnValue({
 			activeWorkspaceId: 7,
 		});
@@ -2706,14 +2707,18 @@ describe("TrackerPage project changes", () => {
 				sseHandler = cb;
 				return () => {};
 			},
-			registerRefreshTrackerList: vi.fn(),
+			registerRefreshTrackerList: (fn: (() => void) | null) => {
+				refresh = fn;
+			},
 			refreshTrackerList: vi.fn(),
 		});
 		render(<TrackerPage />);
 		await waitFor(() => screen.getByText("CA-1"));
 
+		// Live reloads are single-flight, so the newer load comes from a direct
+		// refresh while the live (stale) one is still in flight.
 		sseHandler?.({ type: "tracker.updated" });
-		sseHandler?.({ type: "tracker.updated" });
+		(refresh as (() => void) | null)?.();
 		resolveFresh([makeItem({ id: 1, key: "CA-1", title: "Fresh title" })]);
 		await waitFor(() => expect(screen.getByText("Fresh title")).toBeTruthy());
 

@@ -32,11 +32,17 @@ export async function publishCardWorkspaceEvent(
 			| "card.deleted";
 		actor: AuthUser;
 		cardId: number;
+		/** Extra payload fields; the resolved `key` always wins. */
+		extraPayload?: Record<string, unknown>;
 	},
 ) {
+	const { extraPayload, ...rest } = event;
 	await publishEvent(workspaceId, {
-		...event,
-		payload: await cardEventPayload(event.cardId, workspaceId),
+		...rest,
+		payload: {
+			...extraPayload,
+			...(await cardEventPayload(event.cardId, workspaceId)),
+		},
 	});
 }
 

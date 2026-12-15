@@ -27,7 +27,11 @@ export default function ProjectsPage() {
  */
 function ProjectsPageContent() {
 	const { activeWorkspaceId } = useWorkspace();
-	const { subscribeTrackerEvents, registerRefreshTrackerList } = useBoard();
+	const {
+		subscribeTrackerEvents,
+		subscribeCardEvents,
+		registerRefreshTrackerList,
+	} = useBoard();
 	const showToast = useShowToast();
 	const [search, setSearch] = useState("");
 	const [createOpen, setCreateOpen] = useState(false);
@@ -37,6 +41,7 @@ function ProjectsPageContent() {
 			workspaceId: activeWorkspaceId,
 			showToast,
 			subscribeTrackerEvents,
+			subscribeCardEvents,
 			registerRefreshTrackerList,
 			revealGroup: noRevealGroup,
 		},
