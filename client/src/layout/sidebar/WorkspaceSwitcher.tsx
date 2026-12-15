@@ -32,7 +32,7 @@ export function WorkspaceAvatar({
 	}
 	return (
 		<span
-			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary-100 text-[10px] font-semibold text-primary-800"
+			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-selected text-[10px] font-semibold text-selected-text"
 			aria-hidden
 		>
 			{workspaceInitials(workspace.name)}
@@ -135,8 +135,10 @@ export function WorkspaceSwitcher({
 	if (!activeWorkspace) {
 		return (
 			<div className="flex min-w-0 flex-1 items-center gap-2 px-1">
-				<span className="h-6 w-6 shrink-0 rounded bg-neutral-200" />
-				<span className={`truncate text-sm text-primary-900 ${labelHidden}`}>
+				<span className="h-6 w-6 shrink-0 rounded bg-contrast" />
+				<span
+					className={`truncate text-sm text-selected-strong ${labelHidden}`}
+				>
 					Choose workspace
 				</span>
 			</div>
@@ -150,27 +152,27 @@ export function WorkspaceSwitcher({
 				onClick={() => setOpen((prev) => !prev)}
 				aria-expanded={open}
 				aria-haspopup="listbox"
-				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-neutral-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				<WorkspaceAvatar
 					workspace={activeWorkspace}
 					logoPath={settings.logoPath}
 				/>
 				<span
-					className={`min-w-0 truncate text-sm text-primary-900 ${labelHidden}`}
+					className={`min-w-0 truncate text-sm text-selected-strong ${labelHidden}`}
 				>
 					{activeWorkspace.name}
 				</span>
 				<ChevronDown
 					size={16}
-					className={`shrink-0 text-neutral-600 transition-transform ${open ? "rotate-180" : ""} ${collapsed ? "hidden" : ""}`}
+					className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""} ${collapsed ? "hidden" : ""}`}
 					aria-hidden
 				/>
 			</button>
 
 			{open && (
 				<div
-					className="absolute left-0 bottom-full z-50 mb-1 w-56 rounded-md border border-neutral-200 bg-white py-1 shadow-lg"
+					className="absolute left-0 bottom-full z-50 mb-1 w-56 rounded-md border border-line bg-elevated py-1 shadow-lg"
 					role="listbox"
 					aria-label="Workspaces"
 				>
@@ -183,8 +185,8 @@ export function WorkspaceSwitcher({
 							onClick={() => selectWorkspace(ws.id)}
 							className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${
 								ws.id === activeWorkspaceId
-									? "bg-primary-100 font-medium text-primary-800"
-									: "text-neutral-700 hover:bg-neutral-100"
+									? "bg-selected font-medium text-selected-text"
+									: "text-label hover:bg-subtle"
 							}`}
 						>
 							<WorkspaceAvatar workspace={ws} />
@@ -194,14 +196,14 @@ export function WorkspaceSwitcher({
 							)}
 						</button>
 					))}
-					<div className="my-1 border-t border-neutral-200" />
+					<div className="my-1 border-t border-line" />
 					<button
 						type="button"
 						onClick={() => {
 							setOpen(false);
 							openCreateWorkspace();
 						}}
-						className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-100 hover:text-primary-700"
+						className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-link hover:bg-selected hover:text-link-hover"
 					>
 						<Plus size={16} aria-hidden />
 						Create workspace

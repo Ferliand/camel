@@ -15,7 +15,7 @@ import PageIdentity from "./PageIdentity";
 import { usePageHeaderSlot } from "./pageHeaderSlot";
 import { NAV_ITEMS } from "./sidebar";
 
-const NEUTRAL_TINT = "bg-neutral-100 text-neutral-700";
+const NEUTRAL_TINT = "bg-subtle text-label";
 
 /** Exact-or-child match, so `/boardwalk` does not resolve to Board. */
 function matchesRoute(pathname: string, to: string) {
@@ -46,14 +46,14 @@ export default function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
 		activeWorkspace && canEditWorkspaceSettings(activeWorkspace.role);
 
 	return (
-		<header className="flex min-h-24 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 md:px-6">
+		<header className="flex min-h-24 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 md:px-6">
 			<div className="flex min-w-0 items-center gap-3">
 				<button
 					type="button"
 					onClick={onOpenMenu}
 					aria-label="Open menu"
 					aria-haspopup="dialog"
-					className="grid size-11 shrink-0 place-items-center rounded-md text-neutral-700 hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 md:hidden"
+					className="grid size-11 shrink-0 place-items-center rounded-md text-label hover:bg-contrast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
 				>
 					<Menu size={20} aria-hidden />
 				</button>
@@ -92,7 +92,7 @@ export default function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
 						type="button"
 						aria-haspopup="dialog"
 						onClick={() => openSettings("workspace", { focusInvite: true })}
-						className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 text-sm font-semibold text-white shadow-sm hover:bg-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-pill bg-action px-3 text-sm font-semibold text-on-action shadow-sm hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<UserPlus size={15} aria-hidden />
 						Invite

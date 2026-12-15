@@ -147,7 +147,7 @@ describe("sidebar scroll boundaries", () => {
 			render(sidebarElement());
 			const badge = screen.getByLabelText("12 unread notifications");
 			expect(badge.textContent).toBe("9+");
-			expect(badge.className).toContain("bg-white");
+			expect(badge.className).toContain("bg-surface");
 			expect(badge.className).not.toContain("bg-error-500");
 		} finally {
 			notifications.unreadCount = 0;
@@ -188,7 +188,7 @@ describe("sidebar scroll boundaries", () => {
 		const { container } = render(sidebarElement());
 		const sidebar = container.querySelector("aside");
 
-		expect(sidebar?.className).not.toMatch(/\bbg-white\b/);
+		expect(sidebar?.className).not.toMatch(/\bbg-surface\b/);
 		expect(sidebar?.className).not.toMatch(/\bborder-r\b/);
 		for (const divider of sidebar?.querySelectorAll("div") ?? []) {
 			expect(divider.className).not.toMatch(/\bborder-[bt]\b/);

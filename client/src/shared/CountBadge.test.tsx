@@ -14,8 +14,8 @@ describe("CountBadge", () => {
 		render(<CountBadge count={12} max={9} label="12 unread notifications" />);
 		const badge = screen.getByLabelText("12 unread notifications");
 		expect(badge.textContent).toBe("9+");
-		expect(badge.className).toContain("bg-white");
-		expect(badge.className).toContain("text-neutral-700");
+		expect(badge.className).toContain("bg-surface");
+		expect(badge.className).toContain("text-label");
 		expect(badge.className).not.toContain("bg-error-500");
 	});
 });

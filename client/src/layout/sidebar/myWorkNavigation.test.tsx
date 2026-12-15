@@ -143,7 +143,7 @@ describe("My Work navigation", () => {
 		const myWorkLink = within(main).getByRole("link", { name: "My Work" });
 		expect(myWorkLink.getAttribute("href")).toBe("/my-work");
 		expect(myWorkLink.className).toContain(
-			path === "/my-work" ? "bg-primary-100" : "text-neutral-700",
+			path === "/my-work" ? "bg-selected" : "text-label",
 		);
 	});
 

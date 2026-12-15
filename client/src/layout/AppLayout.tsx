@@ -115,7 +115,7 @@ function AppLayoutInner() {
 					onModeChange={setMode}
 				/>
 
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:my-3 md:mr-3 md:rounded-xl md:shadow-md">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface md:my-3 md:mr-3 md:rounded-xl md:shadow-md">
 					<PageHeaderSlotProvider>
 						<AppHeader onOpenMenu={() => setMobileNavOpen(true)} />
 
