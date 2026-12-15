@@ -5,6 +5,11 @@ import { db } from "../../db/kysely.js";
 import { recordActivity } from "../../lib/helpers.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { type BoardEvent, publishEvent } from "../../realtime.js";
+import {
+	COLUMN_STATUS_ROLE_MESSAGE,
+	type ColumnStatusRoleInput,
+	columnStatusRoleSchema,
+} from "../../validators/column.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
 import { validateColumnName } from "../../validators/input-length.js";
 import { columnIdParam } from "./board-schemas.js";
@@ -27,12 +32,22 @@ columnsRouter.post("/columns", requireWorkspaceMember, async (req, res) => {
 	if (!titleValidation.valid) {
 		return sendValidationError(res, { error: titleValidation.error as string });
 	}
+	// Omitted roles fall back to the insert trigger's default (#284).
+	let statusRole: ColumnStatusRoleInput | undefined;
+	if (req.body?.statusRole !== undefined) {
+		const parsedRole = parseWith(columnStatusRoleSchema, req.body.statusRole, {
+			message: COLUMN_STATUS_ROLE_MESSAGE,
+		});
+		if (!parsedRole.ok) return sendValidationError(res, parsedRole.body);
+		statusRole = parsedRole.data;
+	}
 	const created = await db
 		.insertInto("columns")
 		.values({
 			title: titleValidation.trimmed as string,
 			workspace_id: workspaceId,
 			position: sql<number>`COALESCE((SELECT MAX(position) FROM columns WHERE workspace_id = ${workspaceId}), 0) + ${POSITION_GAP}`,
+			status_role: statusRole,
 		})
 		.returning(RETURNING_COLUMNS)
 		.executeTakeFirstOrThrow();
@@ -41,7 +56,7 @@ columnsRouter.post("/columns", requireWorkspaceMember, async (req, res) => {
 		actor: req.user!,
 	});
 	await recordActivity(db, req.user!, workspaceId, "create", {
-		payload: { columnTitle: created.title },
+		payload: { columnTitle: created.title, statusRole: created.status_role },
 	});
 	res.status(201).json(created);
 });

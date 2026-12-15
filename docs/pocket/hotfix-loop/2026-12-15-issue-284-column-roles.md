@@ -20,11 +20,11 @@
 |----|-----------|--------|----------|
 | AC1 | Column Settings displays and saves the configured role (Backlog/Todo/In Progress/Done). New columns (`POST /columns`) and template-created columns (`POST /columns/batch`) get a role through explicit selection or the D3 default. | FAILING | — |
 | AC2a | Creating or moving a Board card sets its status from the destination column's saved role (effective slot), independent of column position. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/board/column-role-status.integration.test.ts` → 2 passed (create + move into columns whose role order ≠ position) @ 8d71c56f |
-| AC2b | Changing a column's role updates the status of live cards in that column in place, in one transaction, with `version + 1`, `recordActivity`, and `card.updated` + `column.updated` events. | FAILING | — |
+| AC2b | Changing a column's role updates the status of live cards in that column in place, in one transaction, with `version + 1`, `recordActivity`, and `card.updated` + `column.updated` events. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/modules/board/columns-role-patch.integration.test.ts` → 9 passed (in-place remap, version+1, card+column activity, card.updated×2 then column.updated with statusRole; no-op emits column.updated only) @ 17ca84ee |
 | AC2c | Changing column display order, adding a column, or deleting another column does not change the status of cards in other columns. | PASS | column-role-status (position reversed + POST /columns: status/version unchanged) 2 passed; columns-delete-remap (survivors keep status+version, no card.updated) 2 passed; is_done concurrency scenario (other column not reflowed) in 13 passed @ 8d71c56f |
 | AC3 | Status changes for Board-backed cards from Tracker, and from My Work (In Progress / Done), resolve to a column whose effective slot matches. A card already in a matching column stays; otherwise the first matching column by `(position, id)` is used. With no matching column the transition is reported unavailable (`unmappable`). | PASS | `make test-focused WORKSPACE=server FILE=src/core/column-status-reverse.test.ts` 6 passed (keep-if-matching all slots, first by (position,id), tie by id, Done role ignored, unmappable, canceled); `TZ=UTC RUN_INTEGRATION=1 … FILE=src/routes/work-item-unified.integration.test.ts` 19 passed (PATCH /work-items keep/route/409 status_column_unmappable); my-work IT 10 passed (done path) @ f62ead6b |
 | AC4a | Migration backfills `status_role` so every existing column's effective slot equals the current positional mapping per `(workspace_id, board_id)`; re-running the migration is a no-op. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/db/column-status-role-migration.integration.test.ts` → 3 passed (backfill == mapColumnSlots per board incl. agent board, ties, done first/middle/last; re-run xmin unchanged) @ b7c9b4a7 |
-| AC4b | Done and canceled semantics are unchanged, and column configuration changes do not rewrite existing `started_at`/`done_at` beyond rule D2. | FAILING | — |
+| AC4b | Done and canceled semantics are unchanged, and column configuration changes do not rewrite existing `started_at`/`done_at` beyond rule D2. | PASS | columns-role-patch 9 passed (NULL started_at stamped for todo/in_progress, existing kept, done_at cleared on leaving Done, Done role change touches no card) + columns-is-done-remap 13 passed + column-role-started-at 4 passed @ 17ca84ee |
 | AC5 | Tracker shows the precise status (backlog/todo/in_progress/done). My Work groups Backlog and Todo under **Not started** and In Progress in its existing group. | FAILING | — |
 
 ## Chunks
@@ -36,8 +36,10 @@
 | C2a | `mapColumnSlots` reads role; all mapping callers select `status_role`; delete/add column stop remapping others | AC2a, AC2c | — | DONE | 8d71c56f |
 | C2b | started_at boundary by role (move, status change, remap) + GitHub issue lands in first backlog-role column | — | AC4b | DONE | 74f8817a |
 | C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | DONE | f62ead6b |
-| C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | IN_PROGRESS | — |
-| C5 | D3 default role: POST /columns, templates/batch, agent boards, seed | — | AC1 | TODO | — |
+| C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | DONE | 17ca84ee |
+| C5 | (split → C5a, C5b) | — | — | SPLIT | — |
+| C5a | Server: optional statusRole on POST /columns + /columns/batch (D3 default via trigger), GET board returns statusRole | — | AC1 | IN_PROGRESS | — |
+| C5b | Client: Column.statusRole type, templates with explicit roles, API patch type, test fixtures | — | AC1 | TODO | — |
 | C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | TODO | — |
 | C7 | (removed) AC5 verified manually by user on dev server after C6, from a checklist | AC5 | — | MANUAL | — |
 
@@ -88,6 +90,15 @@
   4. Route: remap path when isDone or statusRole defined; column.updated adds statusRole.
   5. Verify tsc, unit, TZ=UTC full IT, make check.
   Applied warnings: W1 update basic scenario column.updated toEqual; W2 rename covers parser import; W3 update uses patchFields only (no duplicate is_done), isDone spread only when defined in activity; W4 statusRole check after isDone, before member DB query, message "statusRole must be backlog, todo, or in_progress"; W5 extra cases {statusRole,title}, {isDone:true,statusRole} clears previous Done, agent-board column → 404, in_progress variant.
+- 2026-12-15 C4 DONE 17ca84ee. Verify: red 9/9 failed → 9 passed. Unit 1773 passed. Full `TZ=UTC RUN_INTEGRATION=1`: run 1 → 1 failed (is_done edge "appends columns" — passes alone 13/13), run 2 → 2310 passed, 0 failed (intermittent, maxWorkers 1; same flake pattern as earlier chunks). tsc ok, make check exit 0.
+- 2026-12-15 C5 SPLIT → C5a (server), C5b (client) — server API + client types/templates/~25 fixture files exceed one plan.
+- 2026-12-15 C5a plan reviewed (APPROVED round 1, 0 CRITICAL):
+  1. Move columnStatusRoleSchema + message to kernel validators/column.ts; board-schemas re-exports.
+  2. POST /columns: optional statusRole via parseWith; insert when given, else trigger D3; invalid → 400.
+  3. validateColumnBatch: optional statusRole per column; NormalizedColumn.statusRole?; columns-batch inserts status_role (undefined omitted → trigger).
+  4. GET board response adds statusRole.
+  5. Tests first: column.test.ts unit, columns.batch IT (explicit stored, omitted D3), POST /columns IT (explicit, default, invalid), board.test.ts shape; verify tsc, unit, TZ=UTC full IT, make check.
+  Applied warnings: W1 null/""/0 rejected (`!== undefined` check); W2 explicit role on a Done column stored as given (unit case); W3 board.test makeColumn gets status_role; W4 mixed batch [todo, omitted, omitted] → todo, backlog, in_progress. INFO: concurrent POST may duplicate a default role — benign, no lock (YAGNI); POST activity payload adds statusRole.
 
 ## Amendments
 

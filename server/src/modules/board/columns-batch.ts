@@ -70,6 +70,8 @@ columnsBatchRouter.post(
 							is_signable: false,
 							signable_assignee_id: null,
 							color: col.color,
+							// Omitted roles fall back to the insert trigger's default (#284).
+							status_role: col.statusRole,
 						})
 						.returning(RETURNING_COLUMNS)
 						.executeTakeFirstOrThrow();
