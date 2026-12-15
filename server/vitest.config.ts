@@ -18,10 +18,10 @@ export default defineConfig({
 		env: {
 			NODE_ENV: "test",
 		},
-		// Opt-in via `npm run test:coverage`; informational only, no thresholds
-		// until a baseline exists (#109). Env-gated integration suites are not
-		// collected in this run, so modules and helpers used only by them read
-		// low.
+		// Opt-in via `npm run test:coverage` (CI server-unit job). Unit only:
+		// env-gated `*.integration.test.ts` suites run in db-integration without
+		// coverage and do not count here, so modules used only by them read low
+		// (#291 decision).
 		coverage: {
 			provider: "v8",
 			include: ["src/**/*.ts"],
@@ -35,6 +35,20 @@ export default defineConfig({
 			reporter: ["text-summary", "json-summary", "lcov"],
 			reportsDirectory: "./coverage",
 			reportOnFailure: true,
+			// #291: 80% floor on src/core/** (aggregate over matching files),
+			// the bug-prone core (optimistic locking, WIP, positions). Baseline
+			// when set (2026-12-15, unit run): lines 93.24, statements 90.61,
+			// functions 93.86, branches 84.80. Branches has the smallest margin.
+			// The rest of the server (~62% lines) has no floor yet.
+			// A coverage run on a subset of test files fails this floor by design.
+			thresholds: {
+				"src/core/**": {
+					lines: 80,
+					statements: 80,
+					functions: 80,
+					branches: 80,
+				},
+			},
 		},
 	},
 });
