@@ -10,6 +10,10 @@
  *
  * Returns a plain parameters object so this module never imports fast-check
  * at runtime.
+ *
+ * Keep in sync with the client copy in
+ * client/src/shared/propertyParams.test-support.ts (the npm workspaces share no
+ * test-support package).
  */
 export interface PropertyParams {
 	seed: number;
