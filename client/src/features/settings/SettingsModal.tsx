@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { type KeyboardEvent, useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { focusableIn } from "./ConfirmActionDialog";
 import { ProfileSettingsPanel, WorkspaceSettingsPanel } from "./SettingsPanels";
 
@@ -38,44 +38,67 @@ export function SettingsModal({
 	const titleId = useId();
 	const panelRef = useRef<HTMLDivElement>(null);
 
+	const onCloseRef = useRef(onClose);
+	onCloseRef.current = onClose;
+	// Set only when the press starts on the backdrop, so a text selection
+	// dragged out of the panel does not close Settings.
+	const downOnBackdrop = useRef(false);
+
 	useEffect(() => {
 		// Children focus first (the invite field); only take focus if none did.
 		const panel = panelRef.current;
 		if (panel && !panel.contains(document.activeElement)) panel.focus();
 	}, []);
 
-	function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-		const panel = panelRef.current;
-		if (!panel) return;
-		if (event.key === "Escape") {
+	useEffect(() => {
+		// Listens on the document (capture) so Escape and Tab still work when
+		// the focused control vanished and focus fell back to <body>.
+		function onKeyDown(event: globalThis.KeyboardEvent) {
+			const panel = panelRef.current;
+			if (!panel) return;
+			if (event.key !== "Escape" && event.key !== "Tab") return;
+			const target = event.target as Element | null;
+			const onPage =
+				target === document.body || target === document.documentElement;
+			if (!onPage && !(target && panel.contains(target))) return;
+			if (target?.closest?.("[data-owns-escape]")) return;
 			if (panel.querySelector('[aria-modal="true"]')) return;
-			// Board, card and sheet Escape handlers behind the modal stay quiet.
-			event.stopPropagation();
-			onClose();
-			return;
+			if (event.key === "Escape") {
+				// Board, card and sheet Escape handlers behind the modal stay quiet.
+				event.stopPropagation();
+				onCloseRef.current();
+				return;
+			}
+			const items = focusableIn(panel);
+			const first = items[0];
+			const last = items[items.length - 1];
+			if (!first || !last) return;
+			const active = document.activeElement;
+			const outside = !active || !panel.contains(active);
+			if (event.shiftKey && (outside || active === first || active === panel)) {
+				event.preventDefault();
+				last.focus();
+			} else if (!event.shiftKey && (outside || active === last)) {
+				event.preventDefault();
+				first.focus();
+			}
 		}
-		if (event.key !== "Tab") return;
-		const items = focusableIn(panel);
-		const first = items[0];
-		const last = items[items.length - 1];
-		if (!first || !last) return;
-		const active = document.activeElement;
-		if (event.shiftKey && (active === first || active === panel)) {
-			event.preventDefault();
-			last.focus();
-		} else if (!event.shiftKey && active === last) {
-			event.preventDefault();
-			first.focus();
-		}
-	}
+		document.addEventListener("keydown", onKeyDown, true);
+		return () => document.removeEventListener("keydown", onKeyDown, true);
+	}, []);
 
 	return (
 		<div
 			data-testid="settings-backdrop"
 			data-app-ui
 			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 md:p-6"
+			onMouseDown={(e) => {
+				downOnBackdrop.current = e.target === e.currentTarget;
+			}}
 			onClick={(e) => {
-				if (e.target === e.currentTarget) onClose();
+				const pressedHere = downOnBackdrop.current;
+				downOnBackdrop.current = false;
+				if (pressedHere && e.target === e.currentTarget) onClose();
 			}}
 		>
 			<div
@@ -84,7 +107,6 @@ export function SettingsModal({
 				aria-modal="true"
 				aria-labelledby={titleId}
 				tabIndex={-1}
-				onKeyDown={handleKeyDown}
 				className="flex h-full w-full flex-col overflow-hidden bg-white shadow-xl outline-none md:h-[min(85dvh,760px)] md:max-w-4xl md:rounded-xl"
 			>
 				<div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-3">

@@ -191,7 +191,11 @@ describe("SettingsModal", () => {
 		["Escape", () => pressKey("Escape")],
 		[
 			"backdrop click",
-			() => fireEvent.click(screen.getByTestId("settings-backdrop")),
+			() => {
+				const backdrop = screen.getByTestId("settings-backdrop");
+				fireEvent.mouseDown(backdrop);
+				fireEvent.click(backdrop);
+			},
 		],
 	])("closes on %s and returns focus to the opener", (_label, close) => {
 		const { opener } = open();
@@ -238,6 +242,50 @@ describe("SettingsModal", () => {
 		expect(document.activeElement).toBe(close);
 		pressKey("Tab", true);
 		expect(document.activeElement).toBe(navItem("Workspace"));
+	});
+
+	it("does not close when a drag starts in the panel and ends on the backdrop", () => {
+		const { dialog } = open();
+		fireEvent.mouseDown(dialog);
+		fireEvent.click(screen.getByTestId("settings-backdrop"));
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+	});
+
+	it("still closes on Escape after the focused control disappears", () => {
+		open();
+		(document.activeElement as HTMLElement).blur();
+		expect(document.activeElement).toBe(document.body);
+		const background = vi.fn();
+		window.addEventListener("keydown", background);
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		window.removeEventListener("keydown", background);
+		expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+		expect(background).not.toHaveBeenCalled();
+	});
+
+	it("pulls Tab back into the dialog after focus falls to the page", () => {
+		open();
+		(document.activeElement as HTMLElement).blur();
+		fireEvent.keyDown(document.body, { key: "Tab" });
+		expect(document.activeElement).toBe(
+			screen.getByLabelText("Close settings"),
+		);
+		(document.activeElement as HTMLElement).blur();
+		fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true });
+		expect(document.activeElement).toBe(navItem("Workspace"));
+	});
+
+	it("leaves Escape alone when it comes from another overlay outside", () => {
+		open();
+		const other = document.createElement("div");
+		other.setAttribute("data-owns-escape", "");
+		const input = document.createElement("input");
+		other.appendChild(input);
+		document.body.appendChild(other);
+		input.focus();
+		fireEvent.keyDown(input, { key: "Escape" });
+		other.remove();
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
 	});
 
 	it("opens Workspace with invite focus when asked", () => {

@@ -86,8 +86,8 @@ export default function ConfirmActionDialog({
 		const initial = panel ? focusableIn(panel)[0] : undefined;
 		(initial ?? panel)?.focus();
 
-		// Capture runs before the panel stops keydown propagation, so Escape
-		// from a focused dialog button still reaches this handler.
+		// Capture on the document; Settings skips Escape while this aria-modal
+		// confirm is open, so the confirm handles it here.
 		function onKeyDown(event: KeyboardEvent) {
 			if (event.key === "Escape") {
 				if (!busyRef.current) onCancelRef.current();
