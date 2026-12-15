@@ -18,7 +18,7 @@ every miss scenario at most 5% more median CPU).
 |----|-----------|--------|----------|
 | AC1 | Turbo's client `dist` matches a clean npm build, verified by hash after changes to tsconfig, `vite.config.ts`, `index.html`, a `public/` asset, the lockfile, a declared env var, and a source add, rename and delete. No stale files remain. | PASS | `node scripts/bench/turbo-client-invalidation.mjs` → `25/25 checks passed` @ C2 commit (re-verify on final HEAD) |
 | AC2 | Verify simultaneous cold writers and cache eviction across worktrees. Measure real hit rates and disk use, since client bundles are larger than server output. | FAILING | — |
-| AC3 | Run five paired npm/Turbo comparisons per scenario under ordinary load, reporting CPU, wall time, peak RSS and correctness. Apply the agreed gate before changing any default. | FAILING | — |
+| AC3 | Run five paired npm/Turbo comparisons per scenario under ordinary load, reporting CPU, wall time, peak RSS and correctness. Apply the agreed gate before changing any default. | PASS | `node scripts/bench/turbo-pairs.mjs --workspace=client` (nonce 08eb7802): 25 valid pairs, gate FAIL on shared (-6.56%), so no default changes @ C5 commit |
 | AC4 | Pass `make check`, `make test-gate` and CI, and verify the rollback. | FAILING | — |
 
 ## Chunks
@@ -28,8 +28,8 @@ every miss scenario at most 5% more median CPU).
 | C1 | Client Turbo task + `make build-client-cached`, `build-cached` routes client through it; snapshot harness takes a workspace; client invalidation script with prime/repeat/stale-dist/index.html cases | — | AC1 | DONE | 1129431 |
 | C2 | Full client invalidation matrix (tsconfig, vite.config.ts, index.html, public asset, lockfile, declared env, add/rename/delete, stale tsbuildinfo, test-file type error) | AC1 | — | DONE | 6b844ce |
 | C3 | Client concurrency + eviction across worktrees; real hit-rate and disk sample | AC2 | — | DONE | 39bca88 |
-| C4 | Linux (GNU time) timing support in the bench runner | — | AC3 | DONE | (C4 commit) |
-| C5 | Client paired benchmark (5 pairs x cold/warm/leaf/shared/parallel), gate applied | AC3 | — | TODO | — |
+| C4 | Linux (GNU time) timing support in the bench runner | — | AC3 | DONE | 3ed4e9a |
+| C5 | Client paired benchmark (5 pairs x cold/warm/leaf/shared/parallel), gate applied | AC3 | — | DONE | (C5 commit) |
 | C6 | Perf record, AGENTS.md, rollback rehearsal, make check + test-gate | AC4 (CI after PR) | — | TODO | — |
 
 ## Log
@@ -76,5 +76,22 @@ every miss scenario at most 5% more median CPU).
 
 - 2026-12-15 C4 red: `node --test scripts/bench.test.mjs` → SyntaxError, `parse.mjs` has no export `parseGnuTime` (1 fail). Container got the Debian `time` package 1.9-0.2build1 (`/usr/bin/time --version` prints "GNU Time UNKNOWN" on this build); no repo dependency.
 - 2026-12-15 C4 verify: `node --test scripts/*.test.mjs` → 147 pass, 0 fail, 0 skipped (the real-time e2e ran: 100 MiB touched buffer, 400 ms loop). `make lint` clean. `turbo-pairs.mjs` now times through `platformTiming`; the full run is C5.
+
+- 2026-12-15 C5 plan reviewed (APPROVED round 1; 4 WARNINGs applied). Plan:
+  - Unit first: `pairTarget(ws)` in `turbo-gate.mjs` gives npm argv, make argv and task id for server/client, throws otherwise.
+  - `turbo-pairs.mjs --workspace=server|client` (default server, unknown → exit 2). Client leaf: `src/c5-probe.ts` (side-effect log + `export {}`) imported from main.tsx rewritten from its saved original; client shared: `git checkout` then append `export type BenchRev` to `src/types.ts` (type barrel imported by ~130 files) plus `src/c5-consumer.ts` imported the same way; both reset before every write. cold/warm/parallel unchanged. Raw JSON adds workspace, platform, CPU count; file name has the workspace.
+  - Registered before running: one client run. If any pair is invalid, rerun the whole benchmark once and report both runs. Low-load run (idle container), loads recorded. Linux numbers, not comparable with #308 (macOS). leaf and shared do the same work (tsc -b noEmit rechecks everything, Vite rebundles everything); they differ only in input.
+  - No default changes in C5 even on a full PASS: host assumption not confirmed by V, V builds on macOS, and `make build` is one npm build for both workspaces. Record PASS/FAIL; ask V before any flip.
+
+- 2026-12-15 C5 red: `node --test scripts/bench-turbo-gate.test.mjs` → SyntaxError, no export `pairTarget`. Green: 10 pass. `--workspace=nope` → exit 2. Guards 148 pass, lint clean.
+- 2026-12-15 C5 run 1 (the registered run; all 25 pairs valid, so no rerun): `node scripts/bench/turbo-pairs.mjs --workspace=client` at 3ed4e9a plus the C5 working tree, nonce `08eb7802`, Linux 4 vCPU, Node 22.23.5, GNU time 1.9. Load (1-min) 0.67 at the start, rising to 4.71 from the benchmark's own builds; no other workload. Turbo daemons before/after 0/0. Medians (A npm / B Turbo):
+  | Scenario | Wall ms A/B | CPU s A/B | Peak MiB A/B | Load | CPU savings by pair (%) | Median | Gate |
+  |---|---|---|---|---|---|---|---|
+  | cold | 3547 / 3482 | 11.47 / 10.97 | 987.7 / 952.9 | 0.67–1.96 | 2.69, -5.88, -4.04, 6.64, -18.92 | -4.04% | PASS |
+  | warm | 3828 / 106 | 12.35 / 0.10 | 966.1 / 76.3 | 2.12–2.33 | 99.12, 99.23, 99.19, 99.21, 99.02 | 99.19% | PASS |
+  | leaf | 3774 / 3745 | 12.35 / 12.02 | 1010.0 / 974.9 | 2.50–3.24 | 0.00, 14.68, 2.67, -11.38, 3.68 | 2.67% | PASS |
+  | shared | 3714 / 4031 | 11.89 / 12.56 | 979.4 / 954.8 | 2.90–3.06 | -6.56, -9.54, 8.66, -6.80, 8.96 | -6.56% | FAIL |
+  | parallel | 5877 / 121 | 21.50 / 0.20 | 1017.5 / 78.1 | 2.75–4.71 | 99.21, 99.05, 98.98, 99.24, 99.15 | 99.15% | PASS |
+  Every Turbo output matched a fresh npm build and Turbo reported the expected status in every lane. Gate FAIL (shared). Miss pairs spread from -19% to +15%, so miss medians are noise-dominated at a few points; the client build (~11-13 s CPU) makes Turbo's fixed overhead a smaller share than on the server. Decision: no default changes; `make build` stays npm, `build-cached`/`build-client-cached` stay opt-in. Linux numbers, not comparable with #308's macOS runs.
 
 ## Amendments

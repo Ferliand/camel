@@ -4,6 +4,7 @@ import {
 	evaluateGate,
 	pairProblem,
 	pairSavings,
+	pairTarget,
 	parseRunSummary,
 } from "./bench/turbo-gate.mjs";
 
@@ -120,4 +121,14 @@ test("evaluateGate fails on fewer than five pairs, an invalid pair or a missing 
 	const missing = passing();
 	delete missing.shared;
 	assert.equal(evaluateGate(missing).pass, false);
+});
+
+test("pairTarget names the npm and Turbo builds of a workspace", () => {
+	assert.deepEqual(pairTarget("client"), {
+		npm: ["npm", "run", "build", "--workspace=client"],
+		make: ["make", "build-client-cached"],
+		taskId: "@camel/client#build",
+	});
+	assert.deepEqual(pairTarget("server").make, ["make", "build-server-cached"]);
+	assert.throws(() => pairTarget("docs"), /docs/);
 });

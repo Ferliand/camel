@@ -34,6 +34,18 @@ export function pairSavings(aLanes, bLanes) {
 	return (100 * (a - b)) / a;
 }
 
+/** The npm (A) and Turbo (B) builds a paired benchmark compares for `ws`. */
+export function pairTarget(ws) {
+	if (ws !== "server" && ws !== "client") {
+		throw new Error(`no paired build for workspace ${ws}`);
+	}
+	return {
+		npm: ["npm", "run", "build", `--workspace=${ws}`],
+		make: ["make", `build-${ws}-cached`],
+		taskId: `@camel/${ws}#build`,
+	};
+}
+
 /** Cache status ("hit" | "miss") of one task (default: the server build) in a Turbo run summary. */
 export function parseRunSummary(summary, taskId = SERVER_TASK) {
 	const task = summary?.tasks?.find((t) => t.taskId === taskId);

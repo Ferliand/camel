@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// Paired npm (A) vs Turbo (B) server build benchmark (#308, AC2).
+// Paired npm (A) vs Turbo (B) build benchmark (#308 server, #315 client).
 //
 // Usage (from the repo root, under the Node version in .nvmrc; macOS, or
 // Linux with the GNU time package for /usr/bin/time):
-//   node scripts/bench/turbo-pairs.mjs
+//   node scripts/bench/turbo-pairs.mjs [--workspace=server|client]
 //
-// A = `npm run build --workspace=server` from an empty dist (removal untimed).
-// B = `make build-server-cached` (its dist removal, make, the Turbo shim and Turbo
+// A = `npm run build --workspace=<ws>` from an empty dist (removal untimed).
+// B = `make build-<ws>-cached` (its dist removal, make, the Turbo shim and Turbo
 // startup are timed: that is the real cost of the target).
+// Client edits import their probe from main.tsx (rewritten from its original)
+// so Vite emits it; tsc -b (noEmit) and Vite redo all work on any miss, so
+// leaf and shared differ only in input.
 // Five pairs per scenario, AB/BA alternating, in a disposable snapshot (see
 // turbo-snapshot.mjs). Sequential scenarios run A and B in the same tree;
 // parallel runs both lanes in two worktrees that share one cache. Each pair
@@ -24,7 +27,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { loadavg, tmpdir } from "node:os";
+import { cpus, loadavg, platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import { childEnv } from "./env.mjs";
 import { runBatch } from "./peers.mjs";
@@ -33,18 +36,31 @@ import {
 	evaluateGate,
 	pairProblem,
 	pairSavings,
+	pairTarget,
 	parseRunSummary,
 } from "./turbo-gate.mjs";
 import { createSnapshot, repo } from "./turbo-snapshot.mjs";
 
+const wsArg = process.argv.find((x) => x.startsWith("--workspace="));
+const WS = wsArg ? wsArg.slice("--workspace=".length) : "server";
+if (WS !== "server" && WS !== "client") {
+	console.error("--workspace must be one of server, client");
+	process.exit(2);
+}
+const target = pairTarget(WS);
 const PAIRS = 5;
 const nonce = randomBytes(4).toString("hex");
 const env = childEnv(process.env);
-const snap = createSnapshot("turbo-pairs");
+const snap = createSnapshot(`turbo-pairs-${WS}`, WS);
 const a = snap.main;
 const b = snap.addWorktree("b");
 const cacheDir = join(a.dir, ".git", "turbo-cache");
-const HTTP = "server/src/validators/http.ts";
+// The shared module each workspace's "shared" scenario edits.
+const SHARED =
+	WS === "client" ? "client/src/types.ts" : "server/src/validators/http.ts";
+const MAIN = "client/src/main.tsx";
+const mainOriginal =
+	WS === "client" ? readFileSync(join(a.dir, MAIN), "utf8") : "";
 let seq = 0;
 
 process.on("SIGINT", () => {
@@ -68,15 +84,12 @@ function summaries(tree) {
 	return existsSync(dir) ? new Set(readdirSync(dir)) : new Set();
 }
 
-/** One timed build. side "A" = npm, "B" = make build-server-cached. */
+/** One timed build. side "A" = npm, "B" = make build-<ws>-cached. */
 async function measure(tree, side) {
 	if (side === "A") rmSync(tree.dist, { recursive: true, force: true });
 	const before = summaries(tree);
 	const timeFile = join(tmpdir(), `turbo-pairs-${process.pid}-${seq++}.time`);
-	const argv =
-		side === "A"
-			? ["npm", "run", "build", "--workspace=server"]
-			: ["make", "build-server-cached"];
+	const argv = side === "A" ? target.npm : target.make;
 	const { wrap, parse } = platformTiming(timeFile);
 	const r = await runStep({
 		argv,
@@ -96,6 +109,7 @@ async function measure(tree, side) {
 						JSON.parse(
 							readFileSync(join(tree.dir, ".turbo", "runs", fresh[0]), "utf8"),
 						),
+						target.taskId,
 					)
 				: "?";
 	}
@@ -104,8 +118,14 @@ async function measure(tree, side) {
 
 function resetInputs() {
 	for (const t of [a, b]) {
-		t.git("checkout", "--", HTTP);
-		for (const p of ["c4-probe.ts", "c4-consumer.ts"]) {
+		t.git("checkout", "--", SHARED);
+		if (WS === "client") t.git("checkout", "--", MAIN);
+		for (const p of [
+			"c4-probe.ts",
+			"c4-consumer.ts",
+			"c5-probe.ts",
+			"c5-consumer.ts",
+		]) {
 			rmSync(t.src(p), { force: true });
 		}
 		const dirty = t.git("status", "--porcelain").trim();
@@ -118,20 +138,40 @@ const prime = () => {
 	if (r.code !== 0) throw new Error(`prime failed:\n${r.out}`);
 };
 
+/** Client: main.tsx = its original plus a dynamic import of `mod`. */
+const importFromMain = (t, mod) =>
+	writeFileSync(join(t.dir, MAIN), `${mainOriginal}import("./${mod}");\n`);
+
 const writeProbe = (tag) => {
 	for (const t of [a, b]) {
-		writeFileSync(t.src("c4-probe.ts"), `export const probe = "${tag}";\n`);
+		if (WS === "client") {
+			writeFileSync(
+				t.src("c5-probe.ts"),
+				`console.log("${tag}");\nexport {};\n`,
+			);
+			importFromMain(t, "c5-probe");
+		} else {
+			writeFileSync(t.src("c4-probe.ts"), `export const probe = "${tag}";\n`);
+		}
 	}
 };
 
 const writeShared = (tag) => {
 	for (const t of [a, b]) {
-		t.git("checkout", "--", HTTP);
-		appendFileSync(join(t.dir, HTTP), `\nexport type BenchRev = "${tag}";\n`);
-		writeFileSync(
-			t.src("c4-consumer.ts"),
-			`import type { BenchRev } from "./validators/http.js";\nexport const rev: BenchRev = "${tag}";\n`,
-		);
+		t.git("checkout", "--", SHARED);
+		appendFileSync(join(t.dir, SHARED), `\nexport type BenchRev = "${tag}";\n`);
+		if (WS === "client") {
+			writeFileSync(
+				t.src("c5-consumer.ts"),
+				`import type { BenchRev } from "./types";\nexport const rev: BenchRev = "${tag}";\nconsole.log(rev);\n`,
+			);
+			importFromMain(t, "c5-consumer");
+		} else {
+			writeFileSync(
+				t.src("c4-consumer.ts"),
+				`import type { BenchRev } from "./validators/http.js";\nexport const rev: BenchRev = "${tag}";\n`,
+			);
+		}
 	}
 };
 
@@ -242,11 +282,23 @@ const outDir = join(repo, ".bench");
 mkdirSync(outDir, { recursive: true });
 const file = join(
 	outDir,
-	`turbo-pairs-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
+	`turbo-pairs-${WS}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
 );
 writeFileSync(
 	file,
-	`${JSON.stringify({ nonce, node: process.version, results, gate }, null, 2)}\n`,
+	`${JSON.stringify(
+		{
+			nonce,
+			workspace: WS,
+			platform: platform(),
+			cpus: cpus().length,
+			node: process.version,
+			results,
+			gate,
+		},
+		null,
+		2,
+	)}\n`,
 );
 console.log(`raw: ${file}`);
 // A failing gate is a measurement; only invalid or missing pairs fail the run.
