@@ -34,9 +34,9 @@ export function pairSavings(aLanes, bLanes) {
 	return (100 * (a - b)) / a;
 }
 
-/** Cache status ("hit" | "miss") of the server build in a Turbo run summary. */
-export function parseRunSummary(summary) {
-	const task = summary?.tasks?.find((t) => t.taskId === SERVER_TASK);
+/** Cache status ("hit" | "miss") of one task (default: the server build) in a Turbo run summary. */
+export function parseRunSummary(summary, taskId = SERVER_TASK) {
+	const task = summary?.tasks?.find((t) => t.taskId === taskId);
 	const status = task?.cache?.status;
 	return typeof status === "string" ? status.toLowerCase() : null;
 }

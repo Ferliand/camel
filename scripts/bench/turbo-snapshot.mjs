@@ -176,16 +176,17 @@ export function createSnapshot(prefix, ws = "server") {
 			mkdirSync(dirname(join(main.dir, f)), { recursive: true });
 			cpSync(join(repo, f), join(main.dir, f));
 		}
+		// Symlinks are not directories to git, so `node_modules/` misses them.
+		// The snapshot's own .gitignore (not .git/info/exclude) lists them,
+		// because Turbo in a linked worktree ignores the common info/exclude
+		// and would hash client/node_modules into $TURBO_DEFAULT$ inputs.
+		appendFileSync(
+			join(main.dir, ".gitignore"),
+			`${LINKS.map((l) => `/${l}`).join("\n")}\n`,
+		);
 		main.git("init", "-q");
 		main.git("add", ".");
 		main.git("commit", "-q", "-m", "snapshot");
-		// Symlinks are not directories to git, so `node_modules/` misses them.
-		const info = join(main.dir, ".git", "info");
-		mkdirSync(info, { recursive: true });
-		appendFileSync(
-			join(info, "exclude"),
-			`${LINKS.map((l) => `/${l}`).join("\n")}\n`,
-		);
 		main.linkModules();
 	} catch (err) {
 		cleanup();

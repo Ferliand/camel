@@ -37,9 +37,10 @@ build-uncached: ## Build server and client with npm, no cache (explicit uncached
 # Turbo local cache pilot (#308 server, #315 client). The cache is local-only
 # and shared by every worktree under the git common dir. Limit: node_modules
 # content is not hashed, only the lockfile-resolved dependencies, so run
-# `npm ci` after lockfile changes. --summarize writes ~55 KB per run to the
-# gitignored .turbo/runs/ of each worktree (never pruned) so
-# scripts/bench/turbo-stats.mjs can report hit rates.
+# `npm ci` after lockfile changes. --summarize writes about 55 KB (server) or
+# 80 KB (client) per run to the gitignored .turbo/runs/ of each worktree
+# (never pruned) so scripts/bench/turbo-stats.mjs can report hit rates.
+# A client cache entry takes about 1.5 MiB, a server entry about 0.33 MiB.
 TURBO_GIT_DIR = $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 
 build-cached: build-server-cached build-client-cached ## Build server and client through the Turbo local cache pilot

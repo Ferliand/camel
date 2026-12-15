@@ -44,6 +44,18 @@ test("parseRunSummary reads the server build cache status", () => {
 	assert.equal(parseRunSummary(null), null);
 });
 
+test("parseRunSummary reads another task when asked", () => {
+	const client = {
+		tasks: [{ taskId: "@camel/client#build", cache: { status: "HIT" } }],
+	};
+	assert.equal(parseRunSummary(client, "@camel/client#build"), "hit");
+	assert.equal(parseRunSummary(client), null);
+	const server = {
+		tasks: [{ taskId: "@camel/server#build", cache: { status: "MISS" } }],
+	};
+	assert.equal(parseRunSummary(server, "@camel/client#build"), null);
+});
+
 test("pairProblem rejects failed steps, wrong status and wrong output", () => {
 	const good = {
 		a: [lane(1, 0)],
