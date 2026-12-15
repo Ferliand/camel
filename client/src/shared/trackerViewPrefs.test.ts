@@ -1,8 +1,7 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import {
-	TRACKER_GROUP_BY_STORAGE_KEY,
 	readTrackerGroupBy,
+	TRACKER_GROUP_BY_STORAGE_KEY,
 	writeTrackerGroupBy,
 } from "./trackerViewPrefs";
 
@@ -23,8 +22,8 @@ describe("trackerViewPrefs", () => {
 
 		writeTrackerGroupBy(7, "project");
 		expect(readTrackerGroupBy(7)).toBe("project");
-		expect(JSON.parse(localStorage.getItem(TRACKER_GROUP_BY_STORAGE_KEY)!)).toEqual(
-			{ "7": "project" },
-		);
+		expect(
+			JSON.parse(localStorage.getItem(TRACKER_GROUP_BY_STORAGE_KEY)!),
+		).toEqual({ "7": "project" });
 	});
 });

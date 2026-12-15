@@ -1,13 +1,24 @@
 import { defineConfig } from "vitest/config";
+import { OPTIMIZER_INCLUDE } from "./vitest.optimizer-include.mjs";
 
 export default defineConfig({
 	test: {
 		// Keep test runs light on shared machines; CLI --maxWorkers can override.
 		maxWorkers: 1,
-		// Browser tests use jsdom by default; audited pure suites opt into Node
-		// with a per-file @vitest-environment directive.
-		environment: "jsdom",
+		// Browser tests use happy-dom by default (#317). Suites that need jsdom
+		// fidelity (CSS colour parsing, <dialog>, caret geometry, jsdom storage)
+		// pin `// @vitest-environment jsdom`; audited pure suites opt into Node.
+		environment: "happy-dom",
 		setupFiles: ["./src/shared/testSetup.ts"],
+		// Pre-bundle heavy, never-mocked dependencies once instead of importing
+		// them per test file (#317). Only jsdom suites use the client optimizer;
+		// node suites keep the ssr optimizer off.
+		deps: {
+			optimizer: {
+				client: { enabled: true, include: OPTIMIZER_INCLUDE },
+				ssr: { enabled: false },
+			},
+		},
 		include: ["src/**/*.test.{ts,tsx}"],
 		env: {
 			NODE_ENV: "test",

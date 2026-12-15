@@ -14,6 +14,10 @@ import {
 } from "./import-paths.mjs";
 import { extractImportSpecifiers } from "./import-specifiers.mjs";
 import { KERNEL_IN_WAITING } from "./map.mjs";
+import {
+	isTransportEntryPath,
+	TRANSPORT_ENTRY_IMPORTERS,
+} from "./transport-entry.mjs";
 
 export const DEEP_IMPORT_RULE_ID = "FM-RULE-4";
 export const ONE_WAY_RULE_ID = "FM-RULE-4";
@@ -54,9 +58,14 @@ function checkSpecifier({ filePath, specifier, resolved, mapConfig }) {
 				stripExtension(resolved) === stripExtension(entry.target),
 		);
 
+		const hubToTransportEntry =
+			TRANSPORT_ENTRY_IMPORTERS.includes(toPosix(filePath)) &&
+			isTransportEntryPath(resolved);
+
 		if (
 			!sameModule &&
 			!hubToLeafAllowlisted &&
+			!hubToTransportEntry &&
 			!isIndexImport(resolved, target.root)
 		) {
 			violations.push(

@@ -1,0 +1,619 @@
+{
+  "note": "Issue #317 C1b profile summary: one make test-profile run per workspace (n=1). Phase times are Vitest per-file sums, an upper bound that overlaps; do not add them to bench wall medians.",
+  "workspaces": {
+    "server": {
+      "argv": [
+        "scripts/test-gate.sh",
+        "npm",
+        "run",
+        "test",
+        "--workspace=server",
+        "--",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=<tmpdir>/camel-profile-XXXXXX/results.json",
+        "--experimental.importDurations.print",
+        "--experimental.importDurations.limit",
+        "25"
+      ],
+      "vitestExitCode": 0,
+      "wallMs": 83623,
+      "headShaAfter": "b1aa297519a27ccc147d2ddfa606db74753e17c5",
+      "phases": {
+        "durationMs": 82920,
+        "transform": 2630,
+        "setup": 0,
+        "import": 49250,
+        "tests": 12480,
+        "environment": 17
+      },
+      "files": 264,
+      "numTotalTests": 2279,
+      "numFailedTestSuites": 0,
+      "counts": {
+        "passed": 1755,
+        "failed": 0,
+        "skipped": 524,
+        "pending": 0,
+        "todo": 0,
+        "other": 0
+      },
+      "importFailedFiles": [],
+      "imports": {
+        "rows": [
+          {
+            "module": "src/modules/agent/service.test.ts",
+            "nested": false,
+            "selfMs": 16,
+            "totalMs": 894
+          },
+          {
+            "module": "src/routes.ts",
+            "nested": true,
+            "selfMs": 31,
+            "totalMs": 707
+          },
+          {
+            "module": ".../card-attachments-upload.integration.test.ts",
+            "nested": false,
+            "selfMs": 4,
+            "totalMs": 888
+          },
+          {
+            "module": "src/db/kysely.ts",
+            "nested": true,
+            "selfMs": 24,
+            "totalMs": 484
+          },
+          {
+            "module": "...c/modules/my-work/my-work-capability.test.ts",
+            "nested": false,
+            "selfMs": 5,
+            "totalMs": 743
+          },
+          {
+            "module": "src/modules/my-work/my-work.ts",
+            "nested": true,
+            "selfMs": 3,
+            "totalMs": 634
+          },
+          {
+            "module": "...rd/columns-is-done-remap.integration.test.ts",
+            "nested": false,
+            "selfMs": 18,
+            "totalMs": 700
+          },
+          {
+            "module": ".../board/columns-is-done-remap.test-support.ts",
+            "nested": true,
+            "selfMs": 10,
+            "totalMs": 674
+          },
+          {
+            "module": "src/routes.ts",
+            "nested": true,
+            "selfMs": 11,
+            "totalMs": 477
+          },
+          {
+            "module": "src/modules/auth/oauth.validation.test.ts",
+            "nested": false,
+            "selfMs": 9,
+            "totalMs": 670
+          },
+          {
+            "module": "src/modules/auth/oauth.ts",
+            "nested": true,
+            "selfMs": 10,
+            "totalMs": 463
+          },
+          {
+            "module": "src/routes/workspaceAccess.test.ts",
+            "nested": false,
+            "selfMs": 2,
+            "totalMs": 528
+          },
+          {
+            "module": "src/routes.ts",
+            "nested": true,
+            "selfMs": 9,
+            "totalMs": 525
+          },
+          {
+            "module": "src/workspaces.test.ts",
+            "nested": false,
+            "selfMs": 1,
+            "totalMs": 487
+          },
+          {
+            "module": "src/routes.ts",
+            "nested": true,
+            "selfMs": 6,
+            "totalMs": 485
+          },
+          {
+            "module": "...rkspaces/workspaces.list.integration.test.ts",
+            "nested": false,
+            "selfMs": 6,
+            "totalMs": 472
+          },
+          {
+            "module": "...work/my-work.performance.integration.test.ts",
+            "nested": false,
+            "selfMs": 9,
+            "totalMs": 464
+          },
+          {
+            "module": ".../modules/agent/routes.error-handling.test.ts",
+            "nested": false,
+            "selfMs": 7,
+            "totalMs": 463
+          },
+          {
+            "module": "src/modules/agent/routes.validation.test.ts",
+            "nested": false,
+            "selfMs": 12,
+            "totalMs": 453
+          },
+          {
+            "module": "...tachments-upload-failure.integration.test.ts",
+            "nested": false,
+            "selfMs": 2,
+            "totalMs": 436
+          },
+          {
+            "module": "...rc/routes/cards-identity.integration.test.ts",
+            "nested": false,
+            "selfMs": 11,
+            "totalMs": 435
+          },
+          {
+            "module": "...board/attachments-system.integration.test.ts",
+            "nested": false,
+            "selfMs": 7,
+            "totalMs": 427
+          },
+          {
+            "module": "...rk/my-work.observability.integration.test.ts",
+            "nested": false,
+            "selfMs": 5,
+            "totalMs": 420
+          },
+          {
+            "module": ".../board/column-less-scope.integration.test.ts",
+            "nested": false,
+            "selfMs": 8,
+            "totalMs": 416
+          },
+          {
+            "module": "...s/chat/tools/factory.activity-format.test.ts",
+            "nested": false,
+            "selfMs": 1,
+            "totalMs": 411
+          }
+        ],
+        "totalSelfMs": 39720,
+        "totalTotalMs": 222540
+      },
+      "slowestFiles": [
+        {
+          "file": "src/modules/agent/tools/webSearch.test.ts",
+          "wallMs": 3294,
+          "tests": 8
+        },
+        {
+          "file": "src/__tests__/timeout.test.ts",
+          "wallMs": 3057,
+          "tests": 5
+        },
+        {
+          "file": "src/modules/chat/routes.validation.test.ts",
+          "wallMs": 1544,
+          "tests": 30
+        },
+        {
+          "file": "src/modules/agent/spend-kill-switch.test.ts",
+          "wallMs": 604,
+          "tests": 3
+        },
+        {
+          "file": "src/modules/chat/routes.test.ts",
+          "wallMs": 440,
+          "tests": 20
+        },
+        {
+          "file": "src/modules/auth/change-password.test.ts",
+          "wallMs": 270,
+          "tests": 12
+        },
+        {
+          "file": "src/modules/agent/ticket-intake/routes.integration.test.ts",
+          "wallMs": 166,
+          "tests": 2
+        },
+        {
+          "file": "src/modules/agent/routes.validation.test.ts",
+          "wallMs": 124,
+          "tests": 34
+        },
+        {
+          "file": "src/realtime/card-editing.test.ts",
+          "wallMs": 111,
+          "tests": 8
+        },
+        {
+          "file": "src/lib/attachment-storage.test.ts",
+          "wallMs": 111,
+          "tests": 10
+        },
+        {
+          "file": "src/validators/workspace-id.strict.test.ts",
+          "wallMs": 95,
+          "tests": 60
+        },
+        {
+          "file": "src/modules/auth/oauth.validation.test.ts",
+          "wallMs": 86,
+          "tests": 7
+        },
+        {
+          "file": "src/modules/agent/service.test.ts",
+          "wallMs": 83,
+          "tests": 97
+        },
+        {
+          "file": "src/modules/workspaces/members.mutations.test.ts",
+          "wallMs": 79,
+          "tests": 8
+        },
+        {
+          "file": "src/modules/tracker/tracker-validation.test.ts",
+          "wallMs": 78,
+          "tests": 47
+        },
+        {
+          "file": "src/modules/my-work/my-work.validation.test.ts",
+          "wallMs": 76,
+          "tests": 18
+        },
+        {
+          "file": "src/modules/board/board-validation.test.ts",
+          "wallMs": 73,
+          "tests": 50
+        },
+        {
+          "file": "src/modules/my-work/my-work.authorization.test.ts",
+          "wallMs": 61,
+          "tests": 9
+        },
+        {
+          "file": "src/modules/settings/settings.validation.test.ts",
+          "wallMs": 57,
+          "tests": 37
+        },
+        {
+          "file": "src/modules/tracker/tracker-items.write.test.ts",
+          "wallMs": 54,
+          "tests": 20
+        }
+      ]
+    },
+    "client": {
+      "argv": [
+        "scripts/test-gate.sh",
+        "npm",
+        "run",
+        "test",
+        "--workspace=client",
+        "--",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=<tmpdir>/camel-profile-XXXXXX/results.json",
+        "--experimental.importDurations.print",
+        "--experimental.importDurations.limit",
+        "25"
+      ],
+      "vitestExitCode": 0,
+      "wallMs": 259058,
+      "headShaAfter": "b1aa297519a27ccc147d2ddfa606db74753e17c5",
+      "phases": {
+        "durationMs": 258610,
+        "transform": 3820,
+        "setup": 1140,
+        "import": 96560,
+        "tests": 60810,
+        "environment": 80650
+      },
+      "files": 237,
+      "numTotalTests": 2387,
+      "numFailedTestSuites": 0,
+      "counts": {
+        "passed": 2387,
+        "failed": 0,
+        "skipped": 0,
+        "pending": 0,
+        "todo": 0,
+        "other": 0
+      },
+      "importFailedFiles": [],
+      "imports": {
+        "rows": [
+          {
+            "module": "src/attachments-system.integration.test.tsx",
+            "nested": false,
+            "selfMs": 9,
+            "totalMs": 1990
+          },
+          {
+            "module": "src/features/board/index.ts",
+            "nested": true,
+            "selfMs": 8,
+            "totalMs": 1870
+          },
+          {
+            "module": "...c/features/board/BoardCardTaxonomyFields.tsx",
+            "nested": true,
+            "selfMs": 1,
+            "totalMs": 1520
+          },
+          {
+            "module": "src/api.ts",
+            "nested": true,
+            "selfMs": 4,
+            "totalMs": 1520
+          },
+          {
+            "module": "...c/features/board/addCardImageStaging.test.ts",
+            "nested": false,
+            "selfMs": 2,
+            "totalMs": 1930
+          },
+          {
+            "module": "...rc/features/board/CardChecklistChip.test.tsx",
+            "nested": false,
+            "selfMs": 5,
+            "totalMs": 1830
+          },
+          {
+            "module": "src/features/board/CardChecklistChip.tsx",
+            "nested": true,
+            "selfMs": 4,
+            "totalMs": 1750
+          },
+          {
+            "module": "src/features/board/CardChecklistItems.tsx",
+            "nested": true,
+            "selfMs": 2,
+            "totalMs": 1680
+          },
+          {
+            "module": "src/api.ts",
+            "nested": true,
+            "selfMs": 2,
+            "totalMs": 1680
+          },
+          {
+            "module": "src/features/board/DashboardView.test.tsx",
+            "nested": false,
+            "selfMs": 5,
+            "totalMs": 1580
+          },
+          {
+            "module": "src/features/board/DashboardView.tsx",
+            "nested": true,
+            "selfMs": 3,
+            "totalMs": 1500
+          },
+          {
+            "module": "src/pages/MyWorkDetailSheet.test.tsx",
+            "nested": false,
+            "selfMs": 29,
+            "totalMs": 1570
+          },
+          {
+            "module": "...features/notifications/inboxSurface.test.tsx",
+            "nested": false,
+            "selfMs": 3,
+            "totalMs": 1540
+          },
+          {
+            "module": "...c/features/notifications/InboxDetailPane.tsx",
+            "nested": true,
+            "selfMs": 5,
+            "totalMs": 1480
+          },
+          {
+            "module": ".../features/tracker/timelineReschedule.test.ts",
+            "nested": false,
+            "selfMs": 1,
+            "totalMs": 1530
+          },
+          {
+            "module": "src/features/tracker/timelineReschedule.ts",
+            "nested": true,
+            "selfMs": 0,
+            "totalMs": 1530
+          },
+          {
+            "module": "src/features/tracker/trackerItemPatch.ts",
+            "nested": true,
+            "selfMs": 1,
+            "totalMs": 1530
+          },
+          {
+            "module": "src/api.ts",
+            "nested": true,
+            "selfMs": 3,
+            "totalMs": 1530
+          },
+          {
+            "module": ".../features/focus/FocusSessionContext.test.tsx",
+            "nested": false,
+            "selfMs": 15,
+            "totalMs": 1520
+          },
+          {
+            "module": "...ures/board/BoardPageSurface.filters.test.tsx",
+            "nested": false,
+            "selfMs": 4,
+            "totalMs": 1520
+          },
+          {
+            "module": "...rc/layout/sidebar/sidebarProjectRows.test.ts",
+            "nested": false,
+            "selfMs": 1,
+            "totalMs": 1490
+          },
+          {
+            "module": "src/layout/sidebar/sidebarProjectRows.ts",
+            "nested": true,
+            "selfMs": 1,
+            "totalMs": 1490
+          },
+          {
+            "module": "src/api.ts",
+            "nested": true,
+            "selfMs": 3,
+            "totalMs": 1480
+          },
+          {
+            "module": "src/pages/ActivityPage.test.tsx",
+            "nested": false,
+            "selfMs": 3,
+            "totalMs": 1460
+          },
+          {
+            "module": "src/layout/AppLayout.test.tsx",
+            "nested": false,
+            "selfMs": 18,
+            "totalMs": 1460
+          }
+        ],
+        "totalSelfMs": 82120,
+        "totalTotalMs": 639760
+      },
+      "slowestFiles": [
+        {
+          "file": "src/pages/TrackerProjectPage.test.tsx",
+          "wallMs": 2305,
+          "tests": 50
+        },
+        {
+          "file": "src/pages/TrackerPage.test.tsx",
+          "wallMs": 2251,
+          "tests": 71
+        },
+        {
+          "file": "src/pages/MyWorkDetailSheet.test.tsx",
+          "wallMs": 2158,
+          "tests": 27
+        },
+        {
+          "file": "src/pages/MyWorkPage.test.tsx",
+          "wallMs": 1808,
+          "tests": 24
+        },
+        {
+          "file": "src/features/my-work/useMyWorkNewTask.test.ts",
+          "wallMs": 1702,
+          "tests": 28
+        },
+        {
+          "file": "src/api.test.ts",
+          "wallMs": 1498,
+          "tests": 65
+        },
+        {
+          "file": "src/pages/MyWorkPage.integration.test.tsx",
+          "wallMs": 1485,
+          "tests": 16
+        },
+        {
+          "file": "src/features/tracker/TrackerCreateModal.test.tsx",
+          "wallMs": 1472,
+          "tests": 31
+        },
+        {
+          "file": "src/api.tracker.test.ts",
+          "wallMs": 1403,
+          "tests": 24
+        },
+        {
+          "file": "src/features/search/GlobalSearch.test.tsx",
+          "wallMs": 1371,
+          "tests": 7
+        },
+        {
+          "file": "src/features/board/CardView.inlineKeyboard.test.tsx",
+          "wallMs": 1371,
+          "tests": 35
+        },
+        {
+          "file": "src/pages/BoardPage.test.tsx",
+          "wallMs": 1350,
+          "tests": 21
+        },
+        {
+          "file": "src/shared/useTicketIntakeChat.integration.test.tsx",
+          "wallMs": 1318,
+          "tests": 2
+        },
+        {
+          "file": "src/shared/apiFacade.test.ts",
+          "wallMs": 1297,
+          "tests": 12
+        },
+        {
+          "file": "src/features/board/AddCard.test.tsx",
+          "wallMs": 1287,
+          "tests": 26
+        },
+        {
+          "file": "src/features/chat/useChatStream.test.ts",
+          "wallMs": 1273,
+          "tests": 5
+        },
+        {
+          "file": "src/layout/sidebar/Sidebar.test.tsx",
+          "wallMs": 1172,
+          "tests": 22
+        },
+        {
+          "file": "src/features/focus/FocusSessionContext.test.tsx",
+          "wallMs": 1154,
+          "tests": 24
+        },
+        {
+          "file": "src/features/agent/useAgentBoard.test.tsx",
+          "wallMs": 927,
+          "tests": 16
+        },
+        {
+          "file": "src/features/board/CardChecklistChip.test.tsx",
+          "wallMs": 927,
+          "tests": 19
+        }
+      ]
+    }
+  },
+  "env": {
+    "headSha": "b1aa297519a27ccc147d2ddfa606db74753e17c5",
+    "dirty": [],
+    "nvmrc": "22",
+    "node": "v22.23.4",
+    "nodeMatchesNvmrc": true,
+    "tools": {
+      "biome": "2.5.0",
+      "typescript": "7.0.2",
+      "vite": "8.4.2",
+      "vitest": "4.1.10"
+    },
+    "lockSha256": "94417c9cf85f2dcf0b2f8495ed90bc7a05c74f8f8ab3edeecc50b4db9a46b664",
+    "hw": {
+      "cpu": "Apple A18 Pro",
+      "ncpu": 6,
+      "memBytes": 8589934592
+    },
+    "os": "macOS 27.0.1 26A434"
+  }
+}

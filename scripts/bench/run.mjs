@@ -1,6 +1,6 @@
 // Run one measured command in its own process group.
 import { execFileSync, spawn } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { closeSync, openSync, readFileSync, rmSync } from "node:fs";
 import { parseBsdTime } from "./parse.mjs";
 
 const active = new Set();
@@ -64,7 +64,8 @@ export function abortAll(signal = "SIGTERM") {
 
 /**
  * Run argv once. `wrap` adds the timing wrapper (identity in tests);
- * `sampler(pgid)` returns current process-tree RSS bytes, or null to skip.
+ * `sampler(pgid)` returns current process-tree RSS bytes, or null to skip;
+ * `logFile` sends the step's stdout and stderr to that file instead of discarding them.
  */
 export function runStep({
 	argv,
@@ -74,17 +75,27 @@ export function runStep({
 	sampler,
 	gate = false,
 	timeFile = null,
-	stdio = "ignore",
+	stdio,
+	logFile = null,
 }) {
+	if (logFile && stdio !== undefined)
+		throw new Error("runStep: pass either logFile or stdio, not both");
 	return new Promise((resolvePromise) => {
 		const full = wrap(argv);
 		const started = process.hrtime.bigint();
-		const child = spawn(full[0], full.slice(1), {
-			cwd,
-			env,
-			detached: true,
-			stdio,
-		});
+		// The child gets its own copy of the fd, so the parent closes it at once.
+		const fd = logFile ? openSync(logFile, "w") : null;
+		let child;
+		try {
+			child = spawn(full[0], full.slice(1), {
+				cwd,
+				env,
+				detached: true,
+				stdio: fd === null ? (stdio ?? "ignore") : ["ignore", fd, fd],
+			});
+		} finally {
+			if (fd !== null) closeSync(fd);
+		}
 		active.add(child);
 		let treeRssBytes = null;
 		let samples = 0;

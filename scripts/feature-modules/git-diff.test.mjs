@@ -1196,7 +1196,7 @@ describe("Cycle Map — map data (unit)", () => {
 		);
 		assert.deepEqual(
 			readdirSync(join(repoRoot, "client/src/features/workspaces")).sort(),
-			["index.ts", "workspaceTypes.ts", "workspacesApi.ts"],
+			["api.ts", "index.ts", "workspaceTypes.ts", "workspacesApi.ts"],
 			"workspace feature must own a public API factory, not an empty tree",
 		);
 	});
@@ -1282,7 +1282,7 @@ describe("Cycle Map — map data (unit)", () => {
 		}
 		assert.deepEqual(
 			readdirSync(join(repoRoot, "client/src/features/activity")).sort(),
-			["activityApi.ts", "activityTypes.ts", "index.ts"],
+			["activityApi.ts", "activityTypes.ts", "api.ts", "index.ts"],
 			"activity feature must own a public API factory, not an empty tree",
 		);
 	});

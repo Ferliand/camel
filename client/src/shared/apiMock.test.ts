@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { apiMock, apiModuleMock, resetApiMock } from "./apiMock.test-support";
 import { ApiError } from "./apiRequest";

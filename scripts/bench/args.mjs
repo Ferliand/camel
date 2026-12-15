@@ -18,6 +18,7 @@ export function parseArgs(argv) {
 		envOnly: false,
 		peer: null,
 		interleave: false,
+		probe: false,
 		noisyLoad: null,
 		out: null,
 	};
@@ -58,6 +59,9 @@ export function parseArgs(argv) {
 			case "--interleave":
 				opts.interleave = true;
 				break;
+			case "--probe":
+				opts.probe = true;
+				break;
 			case "--smoke":
 				opts.smoke = true;
 				break;
@@ -69,17 +73,23 @@ export function parseArgs(argv) {
 		}
 	}
 	if (opts.interleave && !opts.peer) errors.push("--interleave needs --peers");
+	if (opts.probe && !(opts.peer && opts.interleave))
+		errors.push("--probe needs --peers and --interleave");
 	if (
 		opts.peer &&
 		(opts.envOnly ||
 			opts.scenarios === DEFAULT_SCENARIOS ||
 			opts.mode !== "warm" ||
 			!opts.scenarios.length ||
-			opts.scenarios.includes("test:full") ||
+			// Concurrent lanes would both take the test gate; interleaved lanes run one at a time.
+			(!opts.interleave &&
+				opts.scenarios.some((name) =>
+					SCENARIOS[name]?.steps.some((step) => step.gate),
+				)) ||
 			new Set(opts.scenarios).size !== opts.scenarios.length)
 	)
 		errors.push(
-			"--peers requires explicit unique warm scenarios excluding test:full",
+			"--peers requires explicit unique warm scenarios, and gated scenarios also need --interleave",
 		);
 	for (const name of opts.scenarios) {
 		if (!Object.hasOwn(SCENARIOS, name))

@@ -4,6 +4,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
@@ -21,10 +22,15 @@ import {
 	envRefusals,
 	isLinkedWorktree,
 } from "./bench/env.mjs";
+import { logTail, stepLogName } from "./bench/logs.mjs";
 import { parseBsdTime, redact } from "./bench/parse.mjs";
 import { renderReport } from "./bench/report.mjs";
 import { abortAll, runExitCode, runStep } from "./bench/run.mjs";
-import { resolveColdTargets, SCENARIOS } from "./bench/scenarios.mjs";
+import {
+	DEFAULT_SCENARIOS,
+	resolveColdTargets,
+	SCENARIOS,
+} from "./bench/scenarios.mjs";
 import { formatStat, summarize, summarizeScenario } from "./bench/stats.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -451,6 +457,44 @@ test("test:full is accepted warm, rejected cold, and runs through the gate", () 
 	assert.equal(steps[0].gate, true);
 });
 
+test("test:server and test:client run one gated workspace suite outside the default set", () => {
+	for (const workspace of ["server", "client"]) {
+		const name = `test:${workspace}`;
+		const { steps, warmup } = SCENARIOS[name];
+		assert.equal(warmup, false);
+		assert.equal(SCENARIOS[name].default, false);
+		assert.deepEqual(steps[0].argv, [
+			"scripts/test-gate.sh",
+			"npm",
+			"run",
+			"test",
+			`--workspace=${workspace}`,
+		]);
+		assert.equal(steps[0].gate, true);
+		assert.ok(!DEFAULT_SCENARIOS.includes(name));
+		assert.equal(
+			parseArgs(["--scenarios", name, "--trials", "1"]).exitCode,
+			undefined,
+		);
+		assert.equal(
+			parseArgs(["--scenarios", name, "--peers", "../x"]).exitCode,
+			2,
+		);
+		assert.equal(
+			parseArgs(["--scenarios", name, "--mode", "cold"]).exitCode,
+			2,
+		);
+	}
+	assert.ok(DEFAULT_SCENARIOS.includes("test:full"));
+	assert.ok(DEFAULT_SCENARIOS.includes("lint"));
+	assert.equal(parseArgs([]).scenarios, DEFAULT_SCENARIOS);
+});
+
+test("--peers with an unknown scenario fails validation instead of throwing", () => {
+	const parsed = parseArgs(["--scenarios", "nope", "--peers", "../x"]);
+	assert.equal(parsed.exitCode, 2);
+});
+
 test("runStep maps exit 75 to skipped only for gate steps", async () => {
 	const argv = [process.execPath, "-e", "process.exit(75)"];
 	const base = {
@@ -534,4 +578,167 @@ test("pre-push rejects mismatched refs and stops on lint or compiler failure", (
 			);
 		}
 	});
+});
+
+// ---- step logs (issue #317) ---------------------------------------------------
+
+test("runStep with logFile captures stdout and stderr of a failing step", async () => {
+	await withTempDirAsync(async (dir) => {
+		const logFile = join(dir, "step.log");
+		const step = await runStep({
+			argv: [
+				process.execPath,
+				"-e",
+				"console.log('out-line'); console.error('err-line'); process.exit(1)",
+			],
+			cwd: repoRoot,
+			env: process.env,
+			wrap: identity,
+			sampler: null,
+			logFile,
+		});
+		assert.equal(step.status, "failed");
+		const text = readFileSync(logFile, "utf8");
+		assert.match(text, /out-line/);
+		assert.match(text, /err-line/);
+	});
+});
+
+test("runStep without logFile writes nothing", async () => {
+	await withTempDirAsync(async (dir) => {
+		await runStep({
+			argv: [process.execPath, "-e", "console.log('x')"],
+			cwd: dir,
+			env: process.env,
+			wrap: identity,
+			sampler: null,
+		});
+		assert.deepEqual(readdirSync(dir), []);
+	});
+});
+
+test("runStep with logFile survives a spawn error", async () => {
+	await withTempDirAsync(async (dir) => {
+		const logFile = join(dir, "missing.log");
+		const step = await runStep({
+			argv: [join(dir, "no-such-binary")],
+			cwd: dir,
+			env: process.env,
+			wrap: identity,
+			sampler: null,
+			logFile,
+		});
+		assert.equal(step.status, "failed");
+		assert.equal(step.exitCode, 127);
+		assert.ok(existsSync(logFile));
+	});
+});
+
+test("runStep rejects logFile together with an explicit stdio", () => {
+	assert.throws(
+		() =>
+			runStep({
+				argv: [process.execPath, "-e", ""],
+				cwd: repoRoot,
+				env: process.env,
+				wrap: identity,
+				sampler: null,
+				stdio: "inherit",
+				logFile: join(tmpdir(), "never.log"),
+			}),
+		/logFile/,
+	);
+});
+
+test("runStep keeps the log of a skipped gate step and a signalled step", async () => {
+	await withTempDirAsync(async (dir) => {
+		const skippedLog = join(dir, "skipped.log");
+		const skipped = await runStep({
+			argv: [process.execPath, "-e", "console.log('busy'); process.exit(75)"],
+			cwd: dir,
+			env: process.env,
+			wrap: identity,
+			sampler: null,
+			gate: true,
+			logFile: skippedLog,
+		});
+		assert.equal(skipped.status, "skipped");
+		assert.match(readFileSync(skippedLog, "utf8"), /busy/);
+		const signalLog = join(dir, "signal.log");
+		const signalled = await runStep({
+			argv: [
+				process.execPath,
+				"-e",
+				"console.log('before-kill'); process.kill(process.pid, 'SIGTERM')",
+			],
+			cwd: dir,
+			env: process.env,
+			wrap: identity,
+			sampler: null,
+			logFile: signalLog,
+		});
+		assert.equal(signalled.status, "signal");
+		assert.match(readFileSync(signalLog, "utf8"), /before-kill/);
+	});
+});
+
+test("stepLogName sanitizes scenario and label and omits a missing lane", () => {
+	assert.equal(
+		stepLogName({ scenario: "test:server", trial: 2, label: "test-gate" }),
+		"test-server-t2-test-gate.log",
+	);
+	assert.equal(
+		stepLogName({ scenario: "build", lane: "A", trial: 0, label: "npm run/x" }),
+		"build-A-t0-npm-run-x.log",
+	);
+});
+
+test("logTail keeps the last lines, strips ANSI and redacts", () => {
+	const lines = Array.from({ length: 50 }, (_, i) => `line ${i}`);
+	lines.push(
+		"\u001b[31mFAIL\u001b[39m /Users/alice/repo/x.test.ts on alicehost",
+	);
+	const tail = logTail(lines.join("\n"), {
+		home: "/Users/alice",
+		user: "alice",
+		host: "alicehost",
+	});
+	const out = tail.split("\n");
+	assert.equal(out.length, 40);
+	assert.equal(out[0], "line 11");
+	assert.ok(!tail.includes("\u001b"));
+	assert.doesNotMatch(tail, /alice/);
+	assert.match(tail, /FAIL .*x\.test\.ts/);
+});
+
+test("renderReport lists kept logs of non-ok trials", () => {
+	const md = renderReport({
+		meta: { baseline: false, mode: "warm", trials: 1, noisyLoad: 4.5 },
+		env: {},
+		trials: [
+			{
+				scenario: "test:server",
+				mode: "warm",
+				trial: 1,
+				status: "failed",
+				noisy: false,
+				wallMs: 1000,
+				userS: 1,
+				sysS: 1,
+				loadBefore: 1,
+				loadAfter: 1,
+				steps: [
+					{
+						label: "test-gate",
+						status: "failed",
+						exitCode: 1,
+						wallMs: 1000,
+						log: "logs/test-server-t1-test-gate.log",
+					},
+				],
+			},
+		],
+	});
+	assert.match(md, /## Kept logs/);
+	assert.match(md, /logs\/test-server-t1-test-gate\.log/);
 });

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // client/src/pages/AgentPage.test.tsx — NEW FILE (jsdom).
 // AgentPage is coupled to useBoard(), react-router, and the api module; mock
 // all three (matching AgentCardDetail.test.tsx) so the test exercises ONLY the

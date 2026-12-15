@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // client/src/pages/InboxPage.test.tsx — InboxPage renders notification list
 // with unread/read distinction, a list + detail pane (mobile: detail replaces
 // the list), sourceDeleted handling, empty state, and "Mark all as read". Uses useNotificationsContext (not useNotifications

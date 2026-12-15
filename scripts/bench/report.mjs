@@ -1,5 +1,5 @@
 // Render benchmark trials (JSONL records) as a markdown report. Pure.
-import { formatStat, summarizeScenario } from "./stats.mjs";
+import { formatStat, summarize, summarizeScenario } from "./stats.mjs";
 
 const sec = (ms) => `${(ms / 1000).toFixed(2)}s`;
 const cpu = (s) => `${s.toFixed(2)}s`;
@@ -24,13 +24,37 @@ function comparisonTable(meta) {
 		"## A (peer) and B (local)",
 		"",
 		meta.interleave
-			? "AB pairs in order. CPU savings = (A − B) / A. Threshold requires ≥5 valid pairs, all positive, median ≥20%."
+			? "AB pairs in order. CPU savings = (A − B) / A. Threshold requires ≥5 valid pairs, all positive, median ≥20%. This pair comparison is CPU only; wall time, CPU and RSS medians for each arm are in the per-lane summary tables below."
 			: "Parallel batch makespan from launch through completion of both lanes.",
 		"",
 	];
 	for (const [name, c] of Object.entries(meta.comparisons)) {
 		rows.push(
 			`- ${name} median (min–max): ${formatStat(c.stats, fmt)}. Trials: ${c.values.map((v) => (v == null ? "n/a" : fmt(v))).join(", ")}${meta.interleave ? "; CPU threshold: " + (c.meetsThreshold ? "met" : "not established") : ""}`,
+		);
+	}
+	return [...rows, ""];
+}
+function probeTable(trials) {
+	const probed = trials.filter((t) => t.probe);
+	if (!probed.length) return [];
+	const ms = (v) => (v == null ? "n/a" : sec(v));
+	const rows = [
+		"## Peer responsiveness",
+		"",
+		"While each lane ran, the other lane's worktree ran `make test-focused WORKSPACE=server FILE=src/core/position.test.ts` back to back. Probe runs add load and warm the peer's caches, so these trials are not AC2 wall/CPU/memory trials; take those from a run without `--probe`.",
+		"",
+		"| Lane under load | Probes | Failed | Median (of trial medians) | p90 (of trial p90s) | Max |",
+		"|---|---|---|---|---|---|",
+	];
+	for (const [key, group] of groupBy(probed, label)) {
+		const all = group.map((t) => t.probe);
+		const count = all.reduce((a, p) => a + p.count, 0);
+		const failures = all.reduce((a, p) => a + p.failures, 0);
+		const pick = (k) => summarize(all.map((p) => p[k])).median;
+		const top = summarize(all.map((p) => p.maxMs)).max;
+		rows.push(
+			`| ${key} | ${count} | ${failures} | ${ms(pick("medianMs"))} | ${ms(pick("p90Ms"))} | ${ms(top)} |`,
 		);
 	}
 	return [...rows, ""];
@@ -73,6 +97,26 @@ function trialTable(trials) {
 	return rows.join("\n");
 }
 
+function keptLogs(trials) {
+	const rows = trials.flatMap((t) =>
+		(t.steps ?? [])
+			.filter((s) => s.log)
+			.map(
+				(s) =>
+					`- ${label(t)} #${t.trial} ${s.label} (${s.status}): \`${s.log}\``,
+			),
+	);
+	if (!rows.length) return [];
+	return [
+		"## Kept logs",
+		"",
+		"Logs of non-ok steps, relative to this results directory (unredacted; the redacted last 40 lines are in `trials.jsonl`).",
+		"",
+		...rows,
+		"",
+	];
+}
+
 export function renderReport({ meta, env, trials, notes = {} }) {
 	const lines = ["# Benchmark results", ""];
 	if (!meta.baseline) {
@@ -89,6 +133,7 @@ export function renderReport({ meta, env, trials, notes = {} }) {
 		"```",
 		"",
 		...comparisonTable(meta),
+		...probeTable(trials),
 		"## Summary — all successful trials",
 		"",
 		"Values are median (min–max).",
@@ -103,11 +148,13 @@ export function renderReport({ meta, env, trials, notes = {} }) {
 		"",
 		trialTable(trials),
 		"",
+		...keptLogs(trials),
 		"## Methodology",
 		"",
 		"- Wall time: `process.hrtime` around each step. User/sys CPU and max RSS: BSD `/usr/bin/time -l -o`.",
 		"- Max 1-proc RSS is the largest single process in the step, not a sum. Tree RSS is a 4 Hz `ps -g` sample (n/a when a step ends before the second sample) of the process group: approximate, can miss short spikes, counts shared pages twice.",
 		"- Warm: one untimed warm-up run per scenario. Cold: allowlisted build outputs/caches deleted before every trial; OS page cache not purged.",
+		"- Step stdout and stderr go to a per-step log file; ok steps' logs are deleted, other logs are kept under `logs/`.",
 		"- Failed and skipped trials are listed but excluded from medians. Skipped = test gate busy (exit 75, another worktree runs the full suite); rerun those cells. Noisy = load1 before the trial above the threshold.",
 		"- Children run without DATABASE_URL, integration gates or worktree port variables.",
 	);

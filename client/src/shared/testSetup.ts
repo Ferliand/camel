@@ -5,6 +5,20 @@ import { restoreJsdomWebStorage } from "./restoreJsdomWebStorage";
 const jsdomGlobal = (globalThis as { jsdom?: { window: Window } }).jsdom;
 if (jsdomGlobal) restoreJsdomWebStorage(globalThis, jsdomGlobal.window);
 
+// happy-dom (the default environment) hits the same Node 26 gap: Vitest keeps
+// Node's undefined `localStorage` getter, and the window is the global itself.
+// Install fresh happy-dom storage so tests never see Node's (issue #317).
+const happyDomGlobal = globalThis as { happyDOM?: unknown };
+if (
+	typeof happyDomGlobal.happyDOM !== "undefined" &&
+	!(globalThis.localStorage instanceof Storage)
+) {
+	restoreJsdomWebStorage(globalThis, {
+		localStorage: new Storage(),
+		sessionStorage: new Storage(),
+	});
+}
+
 // jsdom has no canvas backend. Lottie's SVG player nevertheless creates a
 // one-pixel canvas at import time. Supply only that import-time 2D operation so
 // real feature barrels can load without mocking their factories or UI exports.

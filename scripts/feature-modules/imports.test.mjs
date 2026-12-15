@@ -202,19 +202,19 @@ describe("Cycle B — cross-feature (unit)", () => {
 	});
 
 	it("allows the allowlisted hub-to-leaf import but still flags other deep imports", () => {
-		const allowlisted = `import { createMyWorkApi } from "./features/my-work/myWork";\n`;
+		const allowlisted = `import type { ChatMessage } from "./features/chat/chatTypes";\n`;
 		assert.deepEqual(
 			checkImports({
-				filePath: "client/src/api.ts",
+				filePath: "client/src/types.ts",
 				source: allowlisted,
 				map,
 			}),
 			[],
 		);
 
-		const nonAllowlisted = `import { x } from "./features/my-work/myWorkUtils.ts";\n`;
+		const nonAllowlisted = `import { x } from "./features/chat/chatUtils.ts";\n`;
 		const violations = checkImports({
-			filePath: "client/src/api.ts",
+			filePath: "client/src/types.ts",
 			source: nonAllowlisted,
 			map,
 		});

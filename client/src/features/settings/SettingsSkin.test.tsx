@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Brief skin for Settings identity, invite and members (#235): button atoms,
 // form-group labels and card/list radius. Behavior is covered by the other
 // settings tests.

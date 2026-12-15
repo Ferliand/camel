@@ -131,6 +131,23 @@ describe("GithubSyncSection", () => {
 		expect(repoInput()).toBeTruthy();
 	});
 
+	it("tells the admin when the GitHub settings can't be loaded", async () => {
+		asRole("admin");
+		getGithubConnection.mockRejectedValue(new TypeError("Failed to fetch"));
+		render(<GithubSyncSection />);
+
+		await waitFor(() =>
+			expect(showToast).toHaveBeenCalledWith(
+				"Couldn't load GitHub settings.",
+				"error",
+			),
+		);
+		expect(
+			await screen.findByRole("textbox", { name: /repository/i }),
+		).toBeTruthy();
+		expect(disconnectButton()).toBeNull();
+	});
+
 	it("offers only Disconnect while a repo is connected, and asks first", async () => {
 		asRole("admin");
 		getGithubConnection.mockResolvedValue({ connection });

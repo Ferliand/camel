@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 // Controlled performance environment: Vitest + jsdom on the Node runner with
 // only the HTTP fetch boundary replaced. The page, hooks, and presentation
 // helpers remain real.

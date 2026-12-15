@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { dueTone, formatDueDate } from "./myWorkDueDate";
 import { isMyWorkItemDueToday } from "./myWorkOrdering";
