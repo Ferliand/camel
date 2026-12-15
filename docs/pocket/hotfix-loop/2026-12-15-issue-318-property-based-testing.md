@@ -25,8 +25,8 @@
 |---|-------|-----------|----------|--------|--------|
 | C1 | Baseline metrics, inventory doc, seed/replay policy (fast-check dependency and helpers moved to C2 by review) | AC1 | AC2 | DONE | acaf36c8 |
 | C2 | Node pilot: `server/src/core/position.ts` properties + mutation evidence (+ server fast-check dep and seed helper) | — | AC2, AC5 | DONE | f7c7ce16 |
-| C3 | Date pilot: `ganttDates` / `timelineReschedule` properties + mutation evidence (+ client fast-check dep and helper copy) | — | AC2, AC5 | DONE | see C3 commit (refs #318) |
-| C4 | DOM→Node: extract `queueReducer` from `useQueuedSave`, Node model-based property, trim redundant renderHook permutations, keep wiring tests | — | AC2, AC5 | TODO | — |
+| C3 | Date pilot: `ganttDates` / `timelineReschedule` properties + mutation evidence (+ client fast-check dep and helper copy) | — | AC2, AC5 | DONE | f428184a |
+| C4 | DOM→Node: extract `queueReducer` from `useQueuedSave`, Node model-based property, trim redundant renderHook permutations, keep wiring tests | — | AC2, AC5 | DONE | see C4 commit (refs #318) |
 | C5 | DOM→Node: `BoardTimelineView` geometry → `boardTimelineModel`, `CardAttachments` ordering → `cardAttachmentUtils`, map retained DOM tests | AC2 | AC5 | TODO | — |
 | C6 | 5× paired bench (#317 tooling), full-suite impact, Adopt/Defer/Reject report + rollback | AC3, AC5 | — | TODO | — |
 | C7 | AGENTS.md + test-runner skill docs (replay/stress), `make check` + `make test-gate` | AC4 | — | TODO | — |
@@ -95,6 +95,39 @@ Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C
 - 2026-12-15 **Finding F2 (gate coverage)**: CI runs on `ubuntu-latest` (UTC) and the host is WIB (no DST), so the M4 class of regression, which the properties catch only under a DST zone, passes both the local gate and CI. Options for C6/C7: document an opt-in `TZ=America/New_York` run of the date properties, or propose a CI time-zone run (a CI change; the user decides).
 - 2026-12-15 C3 budget: property file in-test time 17/17/17 ms at defaults (100/100/300 runs), 71/72/73 ms at `FC_NUM_RUNS=1000`; file wall (Vitest Duration) 111–123 ms vs 164–168 ms. Defaults kept. `ganttDates.test.ts` 3 ms, `timelineReschedule.test.ts` 4 ms.
 - 2026-12-15 C3 verify: helper `6 passed`, property `3 passed`, examples `7 passed` and `10 passed`; `npx tsc -b --checkers 2 --builders 1` (client, includes `tsconfig.test.json`) → ok; Biome on the 4 touched files → no fixes. `rescheduleChange`: Reject for properties (two-case field mapping covered by examples).
+
+- 2026-12-15 C3 DONE f428184a; `make check` after commit → exit 0.
+- 2026-12-15 C4 review round 1 BLOCKED: the conflict invariant was unscoped, the no-lost-update oracle ignored the documented accepted edges, and the scheduler model did not match the effect's firing conditions.
+- 2026-12-15 C4 plan reviewed (APPROVED round 2). Plan:
+  - Extraction (no behaviour change): `client/src/features/board/queuedSaveModel.ts`, React-free, holds `QueueState`, `QueueAction`, `queueReducer` and a pure `nextStep(state, current, equals)` that owns the inFlight / desired-null / equal-to-current guards. The hook keeps only `sendingRef`, refs and promises; deps and `biome-ignore` unchanged; not exported from `index.ts`. Why a separate file: the scheduler decision is otherwise untestable in isolation inside the effect, and a React-free leaf runs in the node env. `useQueuedSave.test.tsx`, `CardAssigneeChip.test.tsx`, `CardLabelsChip.test.tsx` must pass unchanged before and after.
+  - Simulator (`queuedSaveModel.property.test.ts`, node env): id sets with a local order-insensitive equals; a saved settle sets server `V := sorted(dedup(sent))`. Commands (≤30): burst of 1–3 true set toggles of ids 1..5 (`update` with `base = P`, no scheduler between; oracle `intent` = the same toggles applied by the test's own toggle to `desired ?? P` at burst start); settle(saved|conflict|error, refresh with|after|never) while in flight; refresh `P := V`. After each command the scheduler runs to a fixpoint (`nextStep` loop, bound 10, throws if exceeded); `settle(after)` runs the fixpoint before `P := V`. Equivalence: `clear`/`send` change `desired`/`inFlight`, so React re-runs the effect; extra evaluations return null at the fixpoint. `sendingRef` not modelled (send is synchronous in the model).
+  - Invariants: S1 send only when not in flight (checked before applying); S2 the sent value never equals `P`; S3 right after a not-saved settle (reducer output, before the scheduler) desired/sent null and not in flight; S4 right after a saved settle sent null and not in flight; S5 `busy === (inFlight || desired !== null)` and false after a drain; S6 the visible `desired ?? P` equals `intent` after every command (intent resets to `P` after a not-saved settle); S6 and liveness only for sequences whose settles all use refresh `with` (the real saveCard path). Liveness: in all-saved `with` sequences, drain (settle saved+with, fixpoint, bounded) then `equals(V, intent)` and idle. `after`/`never` and failed results are safety-only: the documented accepted edge (e.g. a revert during a flight cleared against stale props while the server holds the earlier set) is named in a test comment.
+  - Retained DOM tests: all 11 stay; trimming deferred (the file must stay for wiring, so environment cost is unchanged). Mapping recorded below after implementation.
+  - Mutations (temporary): M1 settled keeps desired after failure (expect S3), M2 settled always drops desired (liveness, S6), M3 nextStep sends when desired equals current (S2), M4 update ignores pending desired (liveness, S6), M5 nextStep ignores inFlight (S1, fixpoint bound). Default seed + three random seeds, DOM file vs property file; one FC_SEED/FC_PATH replay.
+  - Budget + verify: default vs `FC_NUM_RUNS=1000`; focused runs of the 4 files; client `tsc -b --checkers 2 --builders 1`; Biome; `make check` after commit.
+
+- 2026-12-15 C4 implemented. Extraction: `queuedSaveModel.ts` (64 lines, no React import); `useQueuedSave.ts` 127 → 94 lines; deps line and `biome-ignore` unchanged, Biome clean. Before/after the extraction: `useQueuedSave.test.tsx` `11 passed` / `11 passed`, `CardAssigneeChip.test.tsx` `15 passed` / `15 passed`, `CardLabelsChip.test.tsx` `21 passed` / `21 passed`. `nextStep` returns `{ kind: "send", value }` so the hook needs no non-null cast.
+- 2026-12-15 C4 mutation evidence (`queuedSaveModel.ts` restored from a copy after each; default seeds 318201–318203; random seeds 11, 2024, 777777 gave the same counts as the default for every mutation):
+  - M1 settled keeps desired after a failure → DOM `1 failed | 10 passed (11)`; property `2 failed | 1 passed`, `Counterexample: [[],[burst [1], burst [1], settle error+with]]` (seeds 318201, 318202). Caught by both.
+  - M2 settled always drops desired → DOM `2 failed | 9 passed`; property `2 failed | 1 passed` (S6 and liveness), liveness `Counterexample: [[],[burst [1], burst [1]]]`. Caught by both.
+  - **M3 nextStep sends a wish equal to props → DOM `11 passed` (missed); property `3 failed (3)`**, `{ seed: 318202, path: "12:0" }` `Counterexample: [[],[{"kind":"burst","ids":[2,2]}]]` (toggling an id on and off in one tick sends a no-op save: an extra request, version bump and activity event). Property-only detection of a real regression.
+  - M4 update ignores a pending wish → DOM `2 failed | 9 passed`; property `2 failed | 1 passed`, `Counterexample: [[],[burst [1,1]]]`. Caught by both.
+  - M5 nextStep ignores inFlight → DOM `11 passed`; property `3 failed (3)`, `Counterexample: [[],[burst [1]]]`. Property-only, but in the real hook `sendingRef` still blocks a second send during a flight, so M5 removes a redundant guard rather than causing a user-visible regression; recorded as weaker evidence.
+  - Replay: under M3, `FC_SEED=318202 FC_PATH=12:0 make test-focused WORKSPACE=client FILE=src/features/board/queuedSaveModel.property.test.ts TEST_NAME=intent.when` → `Error: Property failed after 1 tests`, `Counterexample: [[],[{"kind":"burst","ids":[2,2]}]]`, `Tests 1 failed | 2 skipped (3)`.
+- 2026-12-15 C4 budget: property file in-test 19/18/19 ms at numRuns 100 (wall 106–109 ms); 128/129/135 ms at `FC_NUM_RUNS=1000` (wall 216–225 ms). Default kept.
+- 2026-12-15 C4 retained DOM tests → behaviour mapping (`useQueuedSave.test.tsx`; all 11 kept, trimming Deferred: the file stays for wiring, so its environment cost stays):
+  - 1 saves a change at once: wiring (effect fires on update) + S2/S6 first send.
+  - 2 holds a second change until the first settles: wiring (effect deps on `currentKey`) + S1 and liveness.
+  - 3 composes two changes in one tick: React batching + burst composition (S6; M4).
+  - 4 no resend when the refresh normalises the saved set: liveness with server normalisation.
+  - 5 no resend when props have not refreshed yet: `after` refresh flag + S2.
+  - 6 sends a revert made during the flight once props catch up: React commit of result + props in one batch (`with` flag) + liveness.
+  - 7 add-and-remove during the flight is no change: reducer `settled` equality + liveness.
+  - 8 drops the queue on conflict or error, then saves new changes: S3 + liveness.
+  - 9 recovers from a save that throws: wiring only (try/catch around `save`).
+  - 10 does nothing after unmount: wiring only (`mountedRef`).
+  - 11 settles under StrictMode: wiring only (double effects, `sendingRef`).
+- 2026-12-15 C4 verify: property `3 passed`; DOM files as above; `npx tsc -b --checkers 2 --builders 1` (client) → ok; Biome on the 3 files → no fixes.
 
 ## Amendments
 
