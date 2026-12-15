@@ -90,8 +90,10 @@ test("/settings deep link opens Settings on Profile over the board", async () =>
 
 test("header Invite opens Workspace with Username focused, staying on the page", async () => {
 	await page.goto(`${BASE_URL}/dashboard`);
+	// Wait out the "Loading dashboard..." placeholder: it is replaced by the
+	// loaded view, so marking it would look like a remount.
+	await page.getByText("This week compared with last week.").waitFor();
 	const view = page.locator("main > *").first();
-	await view.waitFor();
 	await view.evaluate((el) => el.setAttribute("data-e2e-mark", "dashboard"));
 
 	await page
