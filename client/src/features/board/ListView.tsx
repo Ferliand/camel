@@ -19,6 +19,8 @@ interface Props {
 	columns: Column[];
 	onOpenCard: (card: Card) => void;
 	onColumnChange: (card: Card, toColumnId: number) => void;
+	/** Board filters are on, so an empty column means "no match". */
+	filtered?: boolean;
 }
 
 function ColumnDot({
@@ -144,9 +146,11 @@ function ListGroup({
 	onToggleCollapsed,
 	onOpenCard,
 	onColumnChange,
+	filtered,
 }: {
 	column: Column;
 	columns: Column[];
+	filtered?: boolean;
 	collapsed: boolean;
 	onToggleCollapsed: () => void;
 	onOpenCard: (card: Card) => void;
@@ -184,7 +188,7 @@ function ListGroup({
 				<div>
 					{sortedCards.length === 0 ? (
 						<p className="border-t border-dashed border-neutral-200 px-3 py-4 text-center text-xs text-neutral-500">
-							Nothing here yet.
+							{filtered ? "No matching cards" : "Nothing here yet."}
 						</p>
 					) : (
 						sortedCards.map((card) => (
@@ -208,6 +212,7 @@ export default function ListView({
 	columns,
 	onOpenCard,
 	onColumnChange,
+	filtered = false,
 }: Props) {
 	const [collapsedIds, setCollapsedIds] = useState<Set<number>>(
 		() => new Set(),
@@ -255,6 +260,7 @@ export default function ListView({
 					key={column.id}
 					column={column}
 					columns={columns}
+					filtered={filtered}
 					collapsed={collapsedIds.has(column.id)}
 					onToggleCollapsed={() =>
 						setCollapsedIds((prev) => {

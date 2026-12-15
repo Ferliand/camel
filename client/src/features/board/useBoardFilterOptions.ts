@@ -3,6 +3,8 @@ import { useTaskMetadataCatalogs } from "../../shared/TaskMetadataCatalogProvide
 export interface BoardFilterOption {
 	id: number;
 	name: string;
+	/** A label's stored colour; chips map it to the category palette. */
+	colour?: string;
 }
 
 export interface BoardFilterOptions {

@@ -2,7 +2,7 @@ import {
 	localDateInTimezone,
 	sundayOnOrAfter,
 } from "../../shared/workspaceDates";
-import type { Card } from "../../types";
+import type { Card, Column } from "../../types";
 
 /** The Board's card filters (#283). Active dimensions combine with AND. */
 export interface BoardCardFilters {
@@ -61,4 +61,19 @@ export function cardMatchesBoardFilters(
 		if (!week || !due || due < week.today || due > week.weekEnd) return false;
 	}
 	return true;
+}
+
+/**
+ * Columns with only the cards a filter keeps. Every column stays, so pickers
+ * that list columns are unaffected; with no filter the same array returns.
+ */
+export function filterColumnCards(
+	columns: Column[],
+	cardFilter: ((card: Card) => boolean) | undefined,
+): Column[] {
+	if (!cardFilter) return columns;
+	return columns.map((column) => ({
+		...column,
+		cards: column.cards.filter(cardFilter),
+	}));
 }
