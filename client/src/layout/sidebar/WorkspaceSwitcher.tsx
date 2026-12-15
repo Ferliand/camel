@@ -225,26 +225,24 @@ export function WorkspaceSwitcher({
 					placement={placement}
 					ariaLabel="Pending workspace invites"
 				>
-					<p className="text-sm font-medium text-neutral-700">
-						Pending invites
-					</p>
+					<p className="text-sm font-medium text-label">Pending invites</p>
 					<ul className="mt-2 space-y-3">
 						{invitePopover.invites.map((invite) => {
 							const busy = busyInviteId === invite.id;
 							return (
 								<li key={invite.id} className="space-y-1.5">
-									<p className="text-xs text-neutral-600">
-										<span className="font-medium text-neutral-800">
+									<p className="text-xs text-muted">
+										<span className="font-medium text-strong">
 											{invite.workspaceName}
 										</span>
-										<span className="text-neutral-500"> · {invite.role}</span>
+										<span className="text-disabled"> · {invite.role}</span>
 									</p>
 									<div className="flex gap-1.5">
 										<button
 											type="button"
 											disabled={busy}
 											onClick={() => void handleAcceptInvite(invite)}
-											className="flex-1 bg-ink px-2 py-1 text-xs text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
+											className="flex-1 bg-action px-2 py-1 text-xs text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
 										>
 											{busy ? "…" : "Accept"}
 										</button>
@@ -252,7 +250,7 @@ export function WorkspaceSwitcher({
 											type="button"
 											disabled={busy}
 											onClick={() => void handleDeclineInvite(invite)}
-											className="flex-1 rounded-full border border-neutral-300 bg-neutral-100 px-2 py-1 text-xs font-medium text-primary-700 hover:bg-neutral-200 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+											className="flex-1 rounded-pill border border-separator bg-subtle px-2 py-1 text-xs font-medium text-link-hover hover:bg-contrast disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 										>
 											Decline
 										</button>

@@ -338,6 +338,7 @@
 	--ui-strong: var(--color-neutral-800);
 	--ui-label: var(--color-neutral-700);
 	--ui-muted: var(--color-neutral-600);
+	--ui-disabled-soft: var(--color-neutral-400);
 	--ui-disabled: var(--color-neutral-500);
 	--ui-line: var(--color-neutral-200);
 	--ui-separator: var(--color-neutral-300);
@@ -382,6 +383,7 @@
 	--color-strong: var(--ui-strong);
 	--color-label: var(--ui-label);
 	--color-muted: var(--ui-muted);
+	--color-disabled-soft: var(--ui-disabled-soft);
 	--color-disabled: var(--ui-disabled);
 	--color-line: var(--ui-line);
 	--color-separator: var(--ui-separator);

@@ -127,8 +127,8 @@ export function PopoverShell({
 
 	const arrowClasses =
 		placement === "right"
-			? "absolute left-0 bottom-4 -translate-y-1/2 -translate-x-1 w-2 h-2 rotate-45 bg-white border-l border-b border-neutral-200"
-			: "absolute left-4 bottom-0 translate-y-1/2 w-2 h-2 rotate-45 bg-white border-r border-b border-neutral-200";
+			? "absolute left-0 bottom-4 -translate-y-1/2 -translate-x-1 w-2 h-2 rotate-45 bg-elevated border-l border-b border-line"
+			: "absolute left-4 bottom-0 translate-y-1/2 w-2 h-2 rotate-45 bg-elevated border-r border-b border-line";
 
 	return (
 		<div
@@ -141,7 +141,7 @@ export function PopoverShell({
 			role="dialog"
 			aria-label={ariaLabel}
 		>
-			<div className="relative rounded-lg border border-neutral-200 bg-white p-3 shadow-lg w-56">
+			<div className="relative rounded-lg border border-line bg-elevated p-3 shadow-lg w-56">
 				<div className={arrowClasses} />
 				{children}
 			</div>
