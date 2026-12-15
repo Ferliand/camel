@@ -29,7 +29,7 @@
 | C4 | DOM→Node: extract `queueReducer` from `useQueuedSave`, Node model-based property, trim redundant renderHook permutations, keep wiring tests | — | AC2, AC5 | DONE | 66f96cd2 |
 | C5 | DOM→Node: `BoardTimelineView` geometry → `boardTimelineModel`, `CardAttachments` ordering → `cardAttachmentUtils`, map retained DOM tests | AC2 | AC5 | DONE | 645e77db |
 | C6 | 5× paired bench (#317 tooling), full-suite impact, Adopt/Defer/Reject report + rollback | AC3, AC5 | — | DONE | ac8cc082 |
-| C7 | AGENTS.md + test-runner skill docs (replay/stress), `make check` + `make test-gate` | AC4 | AC5 | DONE | see C7 commit (refs #318) |
+| C7 | AGENTS.md + test-runner skill docs (replay/stress), `make check` + `make test-gate` | AC4 | AC5 | DONE | ae3af7ab |
 
 Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C6; AC4 ← C7; AC5 advanced by C2–C5, completed by C6 (docs part also touched in C7, re-verified at the closing gate).
 
@@ -203,3 +203,14 @@ Coverage matrix: AC1 ← C1; AC2 advanced by C1–C4, completed by C5; AC3 ← C
     - non-matching `TEST_NAME`: `No tests ran`, exit 2.
   - `make check` exit 0.
   - `make test-gate` exit 0: guards `# pass 143 # fail 0`; server `Test Files 173 passed | 11 skipped (184)`, `Tests 1773 passed | 91 skipped (1864)`; client `Test Files 243 passed (243)`, `Tests 2409 passed (2409)`; feature-modules `# pass 192 # fail 0`.
+- 2026-12-15 Closing gate re-verified on HEAD `ae3af7ab`:
+  - `make check` exit 0 and `make test-gate` exit 0 (C7 log).
+  - inventory.tsv has 503 lines (header + 502).
+  - No deleted file in `git diff --name-status 2c0e1738..HEAD`.
+  - The 5 property files are tracked.
+  - Arm A worktree removed with plain `git worktree remove`.
+- 2026-12-15 Independent AC auditor (sonnet): AC1, AC2, AC3, AC5 MET; AC4 MET-PENDING-CI.
+  - It found 0 CRITICAL and 0 WARNING.
+  - It recomputed the report medians and deltas from the raw rows, and they match within rounding (server wall max +2.33 vs +2.34).
+  - It confirmed the `useQueuedSave` extraction is behaviour-preserving and that the 5 property files pass.
+  - AC4 stays FAILING until CI passes on the PR. The PR body may say `Closes #318` only once CI is green.
