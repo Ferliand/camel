@@ -31,11 +31,20 @@ function item(overrides: Partial<WorkItem> & { key: string }): WorkItem {
 }
 
 function setup() {
-	let emit: (event: LiveItemEvent) => void = () => undefined;
+	let emitTracker: (event: LiveItemEvent) => void = () => undefined;
+	let emitCard: (event: LiveItemEvent) => void = () => undefined;
+	const unsubscribed: string[] = [];
 	const subscribeTrackerEvents = (handler: (event: LiveItemEvent) => void) => {
-		emit = handler;
+		emitTracker = handler;
 		return () => {
-			emit = () => undefined;
+			unsubscribed.push("tracker");
+		};
+	};
+	// The board stream sends card.* on its own registry.
+	const subscribeCardEvents = (handler: (event: LiveItemEvent) => void) => {
+		emitCard = handler;
+		return () => {
+			unsubscribed.push("card");
 		};
 	};
 	// Stable props: a new callback per render would re-run the load effect.
@@ -43,11 +52,16 @@ function setup() {
 		workspaceId: 1,
 		showToast: vi.fn(),
 		subscribeTrackerEvents,
+		subscribeCardEvents,
 		registerRefreshTrackerList: vi.fn(),
 		revealGroup: vi.fn(),
 	};
 	const hook = renderHook(() => useTrackerListData(options));
-	return { hook, emit: (event: LiveItemEvent) => act(() => emit(event)) };
+	const emit = (event: LiveItemEvent) =>
+		act(() =>
+			event.type.startsWith("card.") ? emitCard(event) : emitTracker(event),
+		);
+	return { hook, emit, unsubscribed };
 }
 
 describe("useTrackerListData live events", () => {
@@ -91,5 +105,28 @@ describe("useTrackerListData live events", () => {
 		await emit({ type: "card.updated" });
 		await waitFor(() => expect(mockApi.listWorkItems).toHaveBeenCalledTimes(2));
 		expect(mockApi.getWorkItem).not.toHaveBeenCalled();
+	});
+
+	it("patches a tracker.updated row by tracker item id", async () => {
+		mockApi.listWorkItems.mockResolvedValue([
+			item({ key: "CA-1", id: 9, source: "tracker", title: "Old" }),
+		]);
+		const { hook, emit } = setup();
+		await waitFor(() => expect(hook.result.current.items).toHaveLength(1));
+		mockApi.getWorkItem.mockResolvedValue(
+			item({ key: "CA-1", id: 9, source: "tracker", title: "New", version: 2 }),
+		);
+		await emit({ type: "tracker.updated", trackerItemId: 9 });
+		await waitFor(() =>
+			expect(hook.result.current.items[0]?.title).toBe("New"),
+		);
+		expect(mockApi.listWorkItems).toHaveBeenCalledTimes(1);
+	});
+
+	it("unsubscribes from both event streams on unmount", async () => {
+		const { hook, unsubscribed } = setup();
+		await waitFor(() => expect(hook.result.current.items).toHaveLength(2));
+		hook.unmount();
+		expect(unsubscribed.sort()).toEqual(["card", "tracker"]);
 	});
 });

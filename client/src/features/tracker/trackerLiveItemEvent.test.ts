@@ -352,6 +352,19 @@ describe("createLiveItemHandler", () => {
 		expect(h.items()[0]?.title).toBe("Server");
 	});
 
+	it("coalesces a burst of reloads into one plus one trailing reload", async () => {
+		const first = deferred<boolean>();
+		const h = harness([item({ key: "CA-1" })], async () =>
+			item({ key: "CA-1" }),
+		);
+		vi.mocked(h.ctx.loadData).mockImplementationOnce(() => first.promise);
+		for (let i = 0; i < 5; i += 1) h.handler.handle({ type: "card.updated" });
+		expect(h.ctx.loadData).toHaveBeenCalledTimes(1);
+		first.resolve(true);
+		await flush();
+		expect(h.ctx.loadData).toHaveBeenCalledTimes(2);
+	});
+
 	it("reloads once instead of fetching when too many keys are in flight", async () => {
 		const keys = Array.from(
 			{ length: MAX_LIVE_ITEM_FETCHES + 1 },

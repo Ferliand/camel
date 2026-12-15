@@ -17,14 +17,17 @@ import type {
 	TrackerVocabulary,
 	WorkItem,
 } from "./trackerTypes";
-import { useLiveItemSubscription } from "./useLiveItemSubscription";
+import {
+	type SubscribeLiveEvents,
+	useLiveItemSubscription,
+} from "./useLiveItemSubscription";
 
 export interface UseTrackerListDataOptions {
 	workspaceId: number | null;
 	showToast: ShowToast;
-	subscribeTrackerEvents?: (
-		handler: (event: LiveItemEvent) => void,
-	) => () => void;
+	subscribeTrackerEvents?: SubscribeLiveEvents;
+	/** Board `card.*` events, which arrive on their own registry. */
+	subscribeCardEvents?: SubscribeLiveEvents;
 	registerRefreshTrackerList: (fn: (() => void) | null) => void;
 	revealGroup: RevealTrackerGroup;
 }
@@ -53,6 +56,7 @@ export function useTrackerListData({
 	workspaceId,
 	showToast,
 	subscribeTrackerEvents,
+	subscribeCardEvents,
 	registerRefreshTrackerList,
 	revealGroup,
 }: UseTrackerListDataOptions): TrackerListData {
@@ -235,6 +239,7 @@ export function useTrackerListData({
 	useLiveItemSubscription({
 		workspaceId,
 		subscribeTrackerEvents,
+		subscribeCardEvents,
 		itemsRef,
 		updateItems,
 		deletedKeysRef,

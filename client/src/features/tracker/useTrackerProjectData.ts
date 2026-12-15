@@ -9,7 +9,6 @@ import {
 	updateWorkItemStatus,
 } from "../../shared/workItemMutations";
 import { rescheduleItem as reschedule } from "./timelineReschedule";
-import type { LiveItemEvent } from "./trackerLiveItemEvent";
 import {
 	optimisticReorderPosition,
 	reorderNeighborBody,
@@ -26,7 +25,10 @@ import type {
 	TrackerVocabulary,
 	WorkItem,
 } from "./trackerTypes";
-import { useLiveItemSubscription } from "./useLiveItemSubscription";
+import {
+	type SubscribeLiveEvents,
+	useLiveItemSubscription,
+} from "./useLiveItemSubscription";
 import { useTrackerProjectItems } from "./useTrackerProjectItems";
 
 export interface UseTrackerProjectDataOptions {
@@ -34,9 +36,9 @@ export interface UseTrackerProjectDataOptions {
 	/** Route project id; `null` when the URL param is not a positive integer. */
 	projectId: number | null;
 	showToast: ShowToast;
-	subscribeTrackerEvents?: (
-		handler: (event: LiveItemEvent) => void,
-	) => () => void;
+	subscribeTrackerEvents?: SubscribeLiveEvents;
+	/** Board `card.*` events, which arrive on their own registry. */
+	subscribeCardEvents?: SubscribeLiveEvents;
 }
 
 /**
@@ -48,6 +50,7 @@ export function useTrackerProjectData({
 	projectId,
 	showToast,
 	subscribeTrackerEvents,
+	subscribeCardEvents,
 }: UseTrackerProjectDataOptions) {
 	const [projects, setProjects] = useState<TrackerProject[]>([]);
 	const [statuses, setStatuses] = useState<TrackerVocabulary[]>([]);
@@ -109,6 +112,7 @@ export function useTrackerProjectData({
 	useLiveItemSubscription({
 		workspaceId,
 		subscribeTrackerEvents,
+		subscribeCardEvents,
 		itemsRef,
 		updateItems,
 		deletedKeysRef,

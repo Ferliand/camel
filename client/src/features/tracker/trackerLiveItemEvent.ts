@@ -110,8 +110,27 @@ export function createLiveItemHandler(ctx: LiveItemContext) {
 	const inFlight = new Set<string>();
 	const rerun = new Set<string>();
 
+	let reloading = false;
+	let reloadQueued = false;
+
+	/**
+	 * Single-flight reload: a burst of events (e.g. keyless checklist or
+	 * phase-release `card.updated`s) costs one reload plus one trailing one.
+	 */
 	const reload = () => {
-		if (!disposed) void ctx.loadData();
+		if (disposed) return;
+		if (reloading) {
+			reloadQueued = true;
+			return;
+		}
+		reloading = true;
+		void ctx.loadData().finally(() => {
+			reloading = false;
+			if (reloadQueued) {
+				reloadQueued = false;
+				reload();
+			}
+		});
 	};
 
 	/** Fetches one item; returns false when the caller must reload instead. */
