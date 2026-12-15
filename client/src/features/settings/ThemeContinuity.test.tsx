@@ -1,20 +1,20 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
-import { FocusSessionProvider, useFocusSession } from "./features/focus";
-import { ThemeProvider, useTheme } from "./features/settings";
 import {
 	FOCUS_RUNNING_SINCE,
 	makeFocusSession,
-} from "./shared/focusFixtures.test-support";
-import { ToastProvider } from "./shared/ToastContext";
-import { useWorkspace, WorkspaceProvider } from "./shared/WorkspaceContext";
+} from "../../shared/focusFixtures.test-support";
+import { ToastProvider } from "../../shared/ToastContext";
+import { useWorkspace, WorkspaceProvider } from "../../shared/WorkspaceContext";
+import { FocusSessionProvider, useFocusSession } from "../focus";
+import { ThemeProvider, useTheme } from "./ThemeProvider";
 
 const { loadWorkspaces, loadFocus } = vi.hoisted(() => ({
 	loadWorkspaces: vi.fn(),
 	loadFocus: vi.fn(),
 }));
-vi.mock("./api", () => ({
+vi.mock("../../api", () => ({
 	ApiError: Error,
 	api: {
 		getWorkspaces: loadWorkspaces,
@@ -23,7 +23,7 @@ vi.mock("./api", () => ({
 		ticketIntake: { getConfig: async () => ({ enabled: false }) },
 	},
 }));
-vi.mock("./features/board", () => ({
+vi.mock("../board", () => ({
 	useBoard: () => ({ subscribeFocusEvents: () => () => undefined }),
 }));
 const user = {
