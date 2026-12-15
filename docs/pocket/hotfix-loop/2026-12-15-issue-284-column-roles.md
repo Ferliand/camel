@@ -5,7 +5,7 @@
 - Baseline SHA: 4805b7af
 - Education: implement-by-agent (guard N/A — no `## Pocket Education` heading)
 - Sync: off
-- Pacing: checkpoint
+- Pacing: batch through C6 (authorized 2026-12-15, user: "lanjut secara batch")
 
 ## Decisions (user, 2026-12-15)
 
@@ -23,7 +23,7 @@
 | AC2b | Changing a column's role updates the status of live cards in that column in place, in one transaction, with `version + 1`, `recordActivity`, and `card.updated` + `column.updated` events. | FAILING | — |
 | AC2c | Changing column display order, adding a column, or deleting another column does not change the status of cards in other columns. | FAILING | — |
 | AC3 | Status changes for Board-backed cards from Tracker, and from My Work (In Progress / Done), resolve to a column whose effective slot matches. A card already in a matching column stays; otherwise the first matching column by `(position, id)` is used. With no matching column the transition is reported unavailable (`unmappable`). | FAILING | — |
-| AC4a | Migration backfills `status_role` so every existing column's effective slot equals the current positional mapping per `(workspace_id, board_id)`; re-running the migration is a no-op. | FAILING | — |
+| AC4a | Migration backfills `status_role` so every existing column's effective slot equals the current positional mapping per `(workspace_id, board_id)`; re-running the migration is a no-op. | PASS | `RUN_INTEGRATION=1 make test-focused WORKSPACE=server FILE=src/db/column-status-role-migration.integration.test.ts` → 3 passed (backfill == mapColumnSlots per board incl. agent board, ties, done first/middle/last; re-run xmin unchanged) @ b7c9b4a7 |
 | AC4b | Done and canceled semantics are unchanged, and column configuration changes do not rewrite existing `started_at`/`done_at` beyond rule D2. | FAILING | — |
 | AC5 | Tracker shows the precise status (backlog/todo/in_progress/done). My Work groups Backlog and Todo under **Not started** and In Progress in its existing group. | FAILING | — |
 
@@ -31,8 +31,10 @@
 
 | # | Scope | Completes | Advances | Status | Commit |
 |---|-------|-----------|----------|--------|--------|
-| C1 | Schema `columns.status_role` + backfill + DB types + selects/RETURNING | AC4a | AC1 | IN_PROGRESS | — |
-| C2 | `mapColumnSlots` + started_at boundary use role (create/move paths) | AC2a, AC2c | — | TODO | — |
+| C1 | Schema `columns.status_role` + backfill + DB types + selects/RETURNING | AC4a | AC1 | DONE | b7c9b4a7 |
+| C2 | (split → C2a, C2b) | — | — | SPLIT | — |
+| C2a | `mapColumnSlots` reads role; all mapping callers select `status_role`; delete/add column stop remapping others | AC2a, AC2c | — | IN_PROGRESS | — |
+| C2b | started_at boundary by role (move, status change, remap) + GitHub issue lands in first backlog-role column | — | AC4b | TODO | — |
 | C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | TODO | — |
 | C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | TODO | — |
 | C5 | D3 default role: POST /columns, templates/batch, agent boards, seed | — | AC1 | TODO | — |
@@ -50,6 +52,17 @@
   4. Types/selects: `types.ts` `Columns.status_role: Generated<...>`; add `status_role` to `RETURNING_COLUMNS`, `getHumanColumns` + `HumanColumn`, columns-batch `created` type. No mapping behavior change (C2).
   5. Test first: `server/src/db/column-status-role-migration.integration.test.ts` (scratch schema): simulate pre-migration, re-apply → effective slot equals `mapColumnSlots`; re-apply → no-op; insert without role → D3; explicit kept. Verify `make db-migrate`, typecheck, server suite.
   Applied warnings: W1 update helpers.test select assertion; W2 drop duplicate RETURNING_COLUMNS in column-is-done-remap.ts, import shared one; W3 trigger: NEW.is_done → in_progress directly; W4 test multi-row INSERT + comment on concurrent-insert race; W5 trigger comment (safety net for raw inserts); W6 constraint lookup scoped by conrelid, test drop+reapply; W7 typecheck.
+- 2026-12-15 C1 DONE b7c9b4a7. Verify: new migration test red (3 failed) → green 3 passed; server typecheck clean; `npm run test --workspace=server` → 174 files / 1784 passed; `RUN_INTEGRATION=1 npm run test --workspace=server` → 1 failed (work-items.merged: TZ off-by-one, known WIB issue) → rerun `TZ=UTC` 5 passed; columns-is-done-remap expectation updated for new `status_role` field → 12 passed; `make check` exit 0.
+- 2026-12-15 Batch run authorized through C6.
+- 2026-12-15 C2 SPLIT → C2a, C2b (mapping switch and started_at boundary together exceed 5 bullets).
+- 2026-12-15 C2a round 1 BLOCKED (1 CRITICAL: is_done remap scenarios assume positional landing when a column leaves Done; plan did not update them).
+- 2026-12-15 C2a plan reviewed (APPROVED round 2):
+  1. TDD first: rewrite `core/column-status-map.test.ts` into role cases (role order ≠ position, position irrelevant, Done overrides role); new `modules/board/column-role-status.integration.test.ts` (create/move into role≠position columns; direct `UPDATE columns SET position` + `POST /columns` leave statuses/versions unchanged and create/move still follow role). Run red first.
+  2. Core + callers: export `ColumnStatusRole`; `ColumnStatusInput.status_role` required; `mapColumnSlots` = `is_done ? "done" : status_role`. Add `status_role` to selects in allocate-card-identity, cards-move, board-card-status-change, my-work-response-hydration (+ row map), my-work-mark-done. Unit fixtures get roles equal to old positional result.
+  3. Intended behavior changes: (a) delete no longer remaps other cards (AC2c) → update columns-delete-remap test; (b) a column leaving Done lands in its stored role (default in_progress) per D1 → `insertColumns` gets explicit positional-default roles + optional `statusRole` override; landing-slot scenarios set explicit role; new scenario for default in_progress landing.
+  4. Known gap until C3: reverse backlog routing uses `nonDone[0]` by position.
+  5. Verify: focused unit, tsc, `TZ=UTC RUN_INTEGRATION=1` full server suite, `make check`.
+  Applied warnings: insertColumns default explicit roles; red phase includes delete-remap test; state 3b in commit message.
 
 ## Amendments
 

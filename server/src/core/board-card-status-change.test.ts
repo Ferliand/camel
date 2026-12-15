@@ -54,7 +54,12 @@ type MockScenario = {
 	} | null;
 	targetStatusId: number;
 	targetStatusSlot: string | null;
-	siblingColumns: Array<{ id: number; position: number; is_done: boolean }>;
+	siblingColumns: Array<{
+		id: number;
+		position: number;
+		is_done: boolean;
+		status_role: string;
+	}>;
 	targetColumn?: {
 		id: number;
 		wip_limit: number | null;
@@ -105,6 +110,7 @@ function makeTrx(scenario: MockScenario) {
 						id: 15,
 						wip_limit: null,
 						is_done: true,
+						status_role: "in_progress",
 						is_signable: false,
 						signable_assignee_id: null,
 						is_first: false,
@@ -218,8 +224,8 @@ describe("applyBoardCardStatusChange", () => {
 			targetStatusId: 103,
 			targetStatusSlot: "in_progress",
 			siblingColumns: [
-				{ id: 11, position: 1024, is_done: false },
-				{ id: 12, position: 2048, is_done: true },
+				{ id: 11, position: 1024, is_done: false, status_role: "backlog" },
+				{ id: 12, position: 2048, is_done: true, status_role: "in_progress" },
 			],
 		});
 
@@ -246,9 +252,9 @@ describe("applyBoardCardStatusChange", () => {
 			targetStatusId: 105,
 			targetStatusSlot: "canceled",
 			siblingColumns: [
-				{ id: 11, position: 1024, is_done: false },
-				{ id: 12, position: 2048, is_done: false },
-				{ id: 15, position: 5120, is_done: true },
+				{ id: 11, position: 1024, is_done: false, status_role: "backlog" },
+				{ id: 12, position: 2048, is_done: false, status_role: "todo" },
+				{ id: 15, position: 5120, is_done: true, status_role: "in_progress" },
 			],
 		});
 
@@ -287,14 +293,15 @@ describe("applyBoardCardStatusChange", () => {
 			targetStatusId: 104,
 			targetStatusSlot: "done",
 			siblingColumns: [
-				{ id: 11, position: 1024, is_done: false },
-				{ id: 12, position: 2048, is_done: false },
-				{ id: 15, position: 5120, is_done: true },
+				{ id: 11, position: 1024, is_done: false, status_role: "backlog" },
+				{ id: 12, position: 2048, is_done: false, status_role: "todo" },
+				{ id: 15, position: 5120, is_done: true, status_role: "in_progress" },
 			],
 			targetColumn: {
 				id: 15,
 				wip_limit: 1,
 				is_done: true,
+				status_role: "in_progress",
 				is_signable: false,
 				signable_assignee_id: null,
 				is_first: false,
@@ -328,14 +335,15 @@ describe("applyBoardCardStatusChange", () => {
 			targetStatusId: 104,
 			targetStatusSlot: "done",
 			siblingColumns: [
-				{ id: 11, position: 1024, is_done: false },
-				{ id: 12, position: 2048, is_done: false },
-				{ id: 15, position: 5120, is_done: true },
+				{ id: 11, position: 1024, is_done: false, status_role: "backlog" },
+				{ id: 12, position: 2048, is_done: false, status_role: "todo" },
+				{ id: 15, position: 5120, is_done: true, status_role: "in_progress" },
 			],
 			targetColumn: {
 				id: 15,
 				wip_limit: null,
 				is_done: true,
+				status_role: "in_progress",
 				is_signable: true,
 				signable_assignee_id: 42,
 				is_first: false,

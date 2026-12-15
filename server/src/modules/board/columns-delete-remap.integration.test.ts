@@ -20,7 +20,7 @@ installDatabaseHooks();
 describe.skipIf(!process.env.RUN_INTEGRATION)(
 	"column delete — status remap and events",
 	() => {
-		it("remaps surviving cards, cascades deleted-column cards, and publishes events", async () => {
+		it("keeps surviving card statuses, cascades deleted-column cards, and publishes events", async () => {
 			const [backlog, todo, doing, done] = await insertColumns([
 				{ title: "Backlog", position: 1000, isDone: false },
 				{ title: "Todo", position: 2000, isDone: false },
@@ -33,7 +33,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			const doingCard = await addCard(doing, "in_progress");
 			await addCard(done, "done");
 
-			const todoStatusId = await statusId("todo");
+			const beforeBacklog = await readCard(backlogCard);
 			const beforeDoing = await readCard(doingCard);
 
 			const response = await request(app).delete(
@@ -49,18 +49,20 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 
 			const backlogAfter = await readCard(backlogCard);
 			const doingAfter = await readCard(doingCard);
+			// Roles do not depend on position, so other columns keep their slot (#284).
 			expect(backlogAfter.status_id).toBe(await statusId("backlog"));
-			expect(doingAfter.status_id).toBe(todoStatusId);
-			expect(doingAfter.version).toBe(beforeDoing.version + 1);
+			expect(backlogAfter.version).toBe(beforeBacklog.version);
+			expect(doingAfter.status_id).toBe(await statusId("in_progress"));
+			expect(doingAfter.version).toBe(beforeDoing.version);
 
 			const published = mockPublishEvent.mock.calls.map((call) => call[1]);
+			expect(
+				published.filter(
+					(event) => (event as { type?: string }).type === "card.updated",
+				),
+			).toEqual([]);
 			expect(published).toEqual(
 				expect.arrayContaining([
-					expect.objectContaining({
-						type: "card.updated",
-						cardId: doingCard,
-						actor: mockTestUser,
-					}),
 					expect.objectContaining({
 						type: "column.deleted",
 						actor: mockTestUser,

@@ -24,7 +24,8 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			const [inbox, doing, finished] = await insertColumns([
 				{ title: "Inbox", position: 1000, isDone: false },
 				{ title: "Doing", position: 2000, isDone: false },
-				{ title: "Finished", position: 3000, isDone: true },
+				// Leaving Done lands on the stored role (#284).
+				{ title: "Finished", position: 3000, isDone: true, statusRole: "todo" },
 			]);
 			const doingCard = await addCard(doing, "todo");
 			const finishedCard = await addCard(finished, "done");
@@ -129,8 +130,13 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 
 		it("preserves null timestamps when a first column leaves Done", async () => {
 			const [finished, todo] = await insertColumns([
-				{ title: "Finished", position: 1000, isDone: true },
-				{ title: "Todo", position: 2000, isDone: false },
+				{
+					title: "Finished",
+					position: 1000,
+					isDone: true,
+					statusRole: "backlog",
+				},
+				{ title: "Todo", position: 2000, isDone: false, statusRole: "todo" },
 			]);
 			const cardId = await addCard(finished, "done");
 			const backlogId = await statusId("backlog");
@@ -169,7 +175,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 		it("starts a preexisting-done card when leaving a non-first Done column", async () => {
 			const [, finished] = await insertColumns([
 				{ title: "Inbox", position: 1000, isDone: false },
-				{ title: "Finished", position: 2000, isDone: true },
+				{ title: "Finished", position: 2000, isDone: true, statusRole: "todo" },
 			]);
 			const cardId = await addCard(finished, "done");
 			const todoId = await statusId("todo");

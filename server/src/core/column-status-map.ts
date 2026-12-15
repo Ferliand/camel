@@ -10,10 +10,14 @@ export const STATUS_SLOTS = [
 export type StatusSlot = (typeof STATUS_SLOTS)[number];
 export type ColumnStatusSlot = Exclude<StatusSlot, "canceled">;
 
+/** A Board column's configured status role; Done is carried by `is_done`. */
+export type ColumnStatusRole = "backlog" | "todo" | "in_progress";
+
 export interface ColumnStatusInput {
 	id: number;
 	position: number;
 	is_done: boolean;
+	status_role: ColumnStatusRole;
 }
 
 export interface StatusVocabularyInput {
@@ -32,34 +36,18 @@ function compareColumns(
 }
 
 /**
- * Map each column id to its fixed status slot by column geometry.
+ * Map each column id to its fixed status slot from its saved role (#284).
  *
- * Done columns are assigned first conceptually, so they do not consume one
- * of the backlog/todo/in-progress positions among non-done columns.
+ * A Done column maps to done whatever its stored role; position is ignored,
+ * so reordering, adding, or deleting other columns never changes a slot.
  */
 export function mapColumnSlots(
 	columns: readonly ColumnStatusInput[],
 ): Map<number, ColumnStatusSlot> {
 	const mapped = new Map<number, ColumnStatusSlot>();
-	const orderedColumns = [...columns].sort(compareColumns);
-	let nonDoneIndex = 0;
-
-	for (const column of orderedColumns) {
-		if (column.is_done) {
-			mapped.set(column.id, "done");
-			continue;
-		}
-
-		const slot: ColumnStatusSlot =
-			nonDoneIndex === 0
-				? "backlog"
-				: nonDoneIndex === 1
-					? "todo"
-					: "in_progress";
-		mapped.set(column.id, slot);
-		nonDoneIndex += 1;
+	for (const column of columns) {
+		mapped.set(column.id, column.is_done ? "done" : column.status_role);
 	}
-
 	return mapped;
 }
 

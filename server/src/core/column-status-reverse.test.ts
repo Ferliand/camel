@@ -3,8 +3,8 @@ import { resolveColumnForStatusChange } from "./column-status-reverse.js";
 
 describe("resolveColumnForStatusChange", () => {
 	const twoCol = [
-		{ id: 1, position: 0, is_done: false },
-		{ id: 2, position: 1, is_done: true },
+		{ id: 1, position: 0, is_done: false, status_role: "backlog" },
+		{ id: 2, position: 1, is_done: true, status_role: "in_progress" },
 	];
 
 	it("moves backlog card to is_done column when target is done", () => {
@@ -21,18 +21,18 @@ describe("resolveColumnForStatusChange", () => {
 
 	it("stays on in_progress column when already in_progress", () => {
 		const cols = [
-			{ id: 10, position: 0, is_done: false },
-			{ id: 11, position: 1, is_done: false },
-			{ id: 12, position: 2, is_done: false },
+			{ id: 10, position: 0, is_done: false, status_role: "backlog" },
+			{ id: 11, position: 1, is_done: false, status_role: "todo" },
+			{ id: 12, position: 2, is_done: false, status_role: "in_progress" },
 		];
 		expect(resolveColumnForStatusChange(12, "in_progress", cols)).toBe(12);
 	});
 
 	it("moves to first in_progress column from backlog", () => {
 		const cols = [
-			{ id: 10, position: 0, is_done: false },
-			{ id: 11, position: 1, is_done: false },
-			{ id: 12, position: 2, is_done: false },
+			{ id: 10, position: 0, is_done: false, status_role: "backlog" },
+			{ id: 11, position: 1, is_done: false, status_role: "todo" },
+			{ id: 12, position: 2, is_done: false, status_role: "in_progress" },
 		];
 		expect(resolveColumnForStatusChange(10, "in_progress", cols)).toBe(12);
 	});
@@ -50,16 +50,18 @@ describe("resolveColumnForStatusChange", () => {
 	});
 
 	it("rejects done when board has no done column", () => {
-		const cols = [{ id: 1, position: 0, is_done: false }];
+		const cols = [
+			{ id: 1, position: 0, is_done: false, status_role: "backlog" as const },
+		];
 		expect(resolveColumnForStatusChange(1, "done", cols)).toBe("unmappable");
 	});
 
 	const sdBoard = [
-		{ id: 11, position: 1024, is_done: false },
-		{ id: 12, position: 2048, is_done: false },
-		{ id: 13, position: 3072, is_done: false },
-		{ id: 14, position: 4096, is_done: false },
-		{ id: 15, position: 5120, is_done: true },
+		{ id: 11, position: 1024, is_done: false, status_role: "backlog" },
+		{ id: 12, position: 2048, is_done: false, status_role: "todo" },
+		{ id: 13, position: 3072, is_done: false, status_role: "in_progress" },
+		{ id: 14, position: 4096, is_done: false, status_role: "in_progress" },
+		{ id: 15, position: 5120, is_done: true, status_role: "in_progress" },
 	];
 
 	it("moves backlog card to dedicated todo column on SD board", () => {
@@ -92,8 +94,8 @@ describe("resolveColumnForStatusChange", () => {
 
 	it("rejects todo when no todo column exists", () => {
 		const singleNonDone = [
-			{ id: 1, position: 1024, is_done: false },
-			{ id: 2, position: 2048, is_done: true },
+			{ id: 1, position: 1024, is_done: false, status_role: "backlog" },
+			{ id: 2, position: 2048, is_done: true, status_role: "in_progress" },
 		];
 		expect(resolveColumnForStatusChange(1, "todo", singleNonDone)).toBe(
 			"unmappable",
@@ -102,21 +104,21 @@ describe("resolveColumnForStatusChange", () => {
 
 	it("maps leftmost is_done column when resolving done slot", () => {
 		const leftDone = [
-			{ id: 31, position: 1024, is_done: true },
-			{ id: 32, position: 2048, is_done: false },
-			{ id: 33, position: 3072, is_done: false },
+			{ id: 31, position: 1024, is_done: true, status_role: "in_progress" },
+			{ id: 32, position: 2048, is_done: false, status_role: "backlog" },
+			{ id: 33, position: 3072, is_done: false, status_role: "todo" },
 		];
 		expect(resolveColumnForStatusChange(32, "done", leftDone)).toBe(31);
 	});
 
 	it("picks first in_progress column when multiple share the slot", () => {
 		const fiveNonDone = [
-			{ id: 41, position: 1024, is_done: false },
-			{ id: 42, position: 2048, is_done: false },
-			{ id: 43, position: 3072, is_done: false },
-			{ id: 44, position: 4096, is_done: false },
-			{ id: 45, position: 5120, is_done: false },
-			{ id: 46, position: 6144, is_done: true },
+			{ id: 41, position: 1024, is_done: false, status_role: "backlog" },
+			{ id: 42, position: 2048, is_done: false, status_role: "todo" },
+			{ id: 43, position: 3072, is_done: false, status_role: "in_progress" },
+			{ id: 44, position: 4096, is_done: false, status_role: "in_progress" },
+			{ id: 45, position: 5120, is_done: false, status_role: "in_progress" },
+			{ id: 46, position: 6144, is_done: true, status_role: "in_progress" },
 		];
 		expect(resolveColumnForStatusChange(41, "in_progress", fiveNonDone)).toBe(
 			43,

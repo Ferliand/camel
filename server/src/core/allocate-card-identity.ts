@@ -32,7 +32,7 @@ export async function allocateCardIdentity(
 
 	const siblingColumns = await dbExec
 		.selectFrom("columns")
-		.select(["id", "position", "is_done"])
+		.select(["id", "position", "is_done", "status_role"])
 		.where("workspace_id", "=", input.workspaceId)
 		.where(sql<boolean>`board_id IS NOT DISTINCT FROM ${destination.board_id}`)
 		.orderBy("position")

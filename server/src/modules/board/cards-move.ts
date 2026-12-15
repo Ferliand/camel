@@ -103,7 +103,7 @@ cardsMoveRouter.post(
 			if (!isSameColumn) {
 				const siblingColumns = await trx
 					.selectFrom("columns")
-					.select(["id", "position", "is_done"])
+					.select(["id", "position", "is_done", "status_role"])
 					.where("workspace_id", "=", workspaceId)
 					.where(sql<boolean>`board_id IS NOT DISTINCT FROM ${target.board_id}`)
 					.orderBy("position")

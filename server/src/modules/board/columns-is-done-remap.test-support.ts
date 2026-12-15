@@ -144,26 +144,55 @@ export async function setup() {
 	}
 }
 
+export type StatusRole = "backlog" | "todo" | "in_progress";
+
+/**
+ * Inserts columns with explicit status roles. Without `statusRole`, a column
+ * gets the pre-#284 positional role (first non-done backlog, second todo, rest
+ * in_progress; Done columns in_progress) so scenarios do not depend on the
+ * insert trigger's row order. Pass `statusRole: null` to let the trigger pick.
+ */
 export async function insertColumns(
-	definitions: Array<{ title: string; position: number; isDone: boolean }>,
+	definitions: Array<{
+		title: string;
+		position: number;
+		isDone: boolean;
+		statusRole?: StatusRole | null;
+	}>,
 ) {
-	const inserted = await pool.query<{ id: number; position: number }>(
-		`INSERT INTO columns (workspace_id, title, position, is_done)
-		 SELECT $1, definition.title, definition.position, definition.is_done
-		 FROM jsonb_to_recordset($2::jsonb) AS definition(title text, position double precision, is_done boolean)
-		 RETURNING id, position`,
-		[
-			WORKSPACE_ID,
-			JSON.stringify(
-				definitions.map((definition) => ({
-					title: definition.title,
-					position: definition.position,
-					is_done: definition.isDone,
-				})),
-			),
-		],
-	);
-	return inserted.rows
+	const positionalRole = new Map<number, StatusRole>();
+	const nonDone = definitions
+		.map((definition, index) => ({ definition, index }))
+		.filter(({ definition }) => !definition.isDone)
+		.sort(
+			(left, right) => left.definition.position - right.definition.position,
+		);
+	nonDone.forEach(({ index }, rank) => {
+		positionalRole.set(
+			index,
+			rank === 0 ? "backlog" : rank === 1 ? "todo" : "in_progress",
+		);
+	});
+	const ids: Array<{ id: number; position: number }> = [];
+	for (const [index, definition] of definitions.entries()) {
+		const statusRole =
+			definition.statusRole === undefined
+				? (positionalRole.get(index) ?? "in_progress")
+				: definition.statusRole;
+		const inserted = await pool.query<{ id: number; position: number }>(
+			`INSERT INTO columns (workspace_id, title, position, is_done, status_role)
+			 VALUES ($1, $2, $3, $4, $5) RETURNING id, position`,
+			[
+				WORKSPACE_ID,
+				definition.title,
+				definition.position,
+				definition.isDone,
+				statusRole,
+			],
+		);
+		ids.push(inserted.rows[0]);
+	}
+	return ids
 		.sort((left, right) => left.position - right.position)
 		.map((row) => row.id);
 }
