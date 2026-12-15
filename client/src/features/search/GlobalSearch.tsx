@@ -1,11 +1,22 @@
 import { Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { NAV_ITEMS } from "../../layout/sidebar/navItems";
+import { NAV_ITEMS, SETTINGS_ITEM } from "../../layout/sidebar/navItems";
 import { useWorkspace } from "../../shared/WorkspaceContext";
+import { useSettingsModal } from "../settings";
 import { useSearchResults } from "./useSearchResults";
 
 const OPEN_SEARCH = "camel:open-search";
+
+type Row = { title: string; href: string; kind: string };
+
+/** Where focus goes when search hands off: the opener, else <main>. */
+function focusTarget(opener: HTMLElement | null): HTMLElement | null {
+	if (opener?.isConnected) return opener;
+	const main = document.querySelector<HTMLElement>("main");
+	main?.setAttribute("tabindex", "-1");
+	return main;
+}
 export function SearchButton({
 	collapsed = false,
 	onOpen,
@@ -52,6 +63,7 @@ export function GlobalSearch() {
 	const id = useId(),
 		navigate = useNavigate();
 	const remote = useSearchResults(open, activeWorkspaceId, query);
+	const { openSettings } = useSettingsModal();
 	const term = query.trim().toLowerCase();
 	const pages = [
 		...NAV_ITEMS,
@@ -61,21 +73,25 @@ export function GlobalSearch() {
 	]
 		.filter((page) => page.label.toLowerCase().includes(term))
 		.map((page) => ({ title: page.label, href: page.to, kind: "page" }));
-	const rows = [...pages, ...remote.rows];
+	const rows: Row[] = [...pages, ...remote.rows];
 	const active = Math.min(selected, Math.max(0, rows.length - 1));
 	const close = useCallback(() => {
 		setOpen(false);
 		queueMicrotask(() => {
-			const trigger = opener.current;
-			if (trigger?.isConnected) {
-				trigger.focus({ preventScroll: true });
-				return;
-			}
-			const main = document.querySelector<HTMLElement>("main");
-			main?.setAttribute("tabindex", "-1");
-			main?.focus({ preventScroll: true });
+			focusTarget(opener.current)?.focus({ preventScroll: true });
 		});
 	}, []);
+	const choose = (row: Row) => {
+		if (row.href === SETTINGS_ITEM.to) {
+			// Settings is a modal over this page, not a route. Skip close():
+			// its focus restore would run after the modal took focus.
+			setOpen(false);
+			openSettings("profile", { returnFocusTo: focusTarget(opener.current) });
+			return;
+		}
+		navigate(row.href);
+		close();
+	};
 	useEffect(() => {
 		const show = () => {
 			opener.current =
@@ -181,8 +197,7 @@ export function GlobalSearch() {
 					}
 					if (event.key === "Enter" && rows[active]) {
 						event.preventDefault();
-						navigate(rows[active].href);
-						close();
+						choose(rows[active]);
 					}
 				}}
 				className="my-3 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-100"
@@ -212,7 +227,11 @@ export function GlobalSearch() {
 							to={row.href}
 							onMouseMove={() => setSelected(index)}
 							onFocus={() => setSelected(index)}
-							onClick={close}
+							onClick={(event) => {
+								if (row.href !== SETTINGS_ITEM.to) return close();
+								event.preventDefault();
+								choose(row);
+							}}
 							className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-600 ${index === active ? "bg-cat-lavender-100" : "hover:bg-neutral-100"}`}
 						>
 							<span className="truncate">{row.title}</span>
