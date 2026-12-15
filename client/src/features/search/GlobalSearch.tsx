@@ -17,6 +17,21 @@ function focusTarget(opener: HTMLElement | null): HTMLElement | null {
 	main?.setAttribute("tabindex", "-1");
 	return main;
 }
+
+/**
+ * Close native dialogs still open behind search (e.g. the board's New task
+ * dialog): they sit in the browser's top layer, above the Settings modal.
+ * Each gets the same cancel Escape would send; one nobody handles is closed.
+ */
+function dismissOtherDialogs(except: HTMLDialogElement | null) {
+	for (const other of document.querySelectorAll<HTMLDialogElement>(
+		"dialog[open]",
+	)) {
+		if (other === except) continue;
+		const cancel = new Event("cancel", { cancelable: true });
+		if (other.dispatchEvent(cancel)) other.close();
+	}
+}
 export function SearchButton({
 	collapsed = false,
 	onOpen,
@@ -85,8 +100,15 @@ export function GlobalSearch() {
 		if (row.href === SETTINGS_ITEM.to) {
 			// Settings is a modal over this page, not a route. Skip close():
 			// its focus restore would run after the modal took focus.
+			// An opener inside a dismissed dialog is hidden or gone: use <main>.
+			const openerDialog = opener.current?.closest("dialog") ?? null;
+			const openerDismissed =
+				openerDialog !== null && openerDialog !== dialog.current;
+			dismissOtherDialogs(dialog.current);
 			setOpen(false);
-			openSettings("profile", { returnFocusTo: focusTarget(opener.current) });
+			openSettings("profile", {
+				returnFocusTo: focusTarget(openerDismissed ? null : opener.current),
+			});
 			return;
 		}
 		navigate(row.href);
