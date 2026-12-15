@@ -15,12 +15,22 @@ interface SettingsModalApi {
 	isOpen: boolean;
 	openSettings: (
 		section?: SettingsSectionId,
-		opts?: { focusInvite?: boolean },
+		opts?: {
+			focusInvite?: boolean;
+			/** Focus target on close when the opener itself unmounts. */
+			returnFocusTo?: HTMLElement | null;
+		},
 	) => void;
 	closeSettings: () => void;
 }
 
-const SettingsModalContext = createContext<SettingsModalApi | null>(null);
+// No-op default so components rendered outside AppLayout (isolated tests)
+// still mount; AppLayout always provides the real context.
+const SettingsModalContext = createContext<SettingsModalApi>({
+	isOpen: false,
+	openSettings: () => undefined,
+	closeSettings: () => undefined,
+});
 
 /**
  * Holds the Settings dialog's open state outside the router, so opening it
@@ -37,7 +47,8 @@ export function SettingsModalProvider({ children }: { children: ReactNode }) {
 		(section = "profile", opts) => {
 			// Read before the dialog mounts and moves focus into itself.
 			const active = document.activeElement;
-			openerRef.current = active instanceof HTMLElement ? active : null;
+			openerRef.current =
+				opts?.returnFocusTo ?? (active instanceof HTMLElement ? active : null);
 			setState({ section, focusInvite: Boolean(opts?.focusInvite) });
 		},
 		[],
@@ -73,11 +84,5 @@ export function SettingsModalProvider({ children }: { children: ReactNode }) {
 }
 
 export function useSettingsModal(): SettingsModalApi {
-	const ctx = useContext(SettingsModalContext);
-	if (!ctx) {
-		throw new Error(
-			"useSettingsModal must be used inside SettingsModalProvider",
-		);
-	}
-	return ctx;
+	return useContext(SettingsModalContext);
 }

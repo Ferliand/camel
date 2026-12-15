@@ -12,6 +12,28 @@ export function navLinkClass({ isActive }: { isActive: boolean }): string {
 		: `${base} text-neutral-700 hover:bg-neutral-900/5 hover:text-neutral-900`;
 }
 
+/**
+ * True while a workspace overlay (create, switch confirm, required picker or
+ * a pending invite) must sit on top of everything. Mobile drawer and the
+ * Settings modal both step aside for it. Tolerates partial test mocks.
+ */
+export function workspaceOverlayRequired(ws: {
+	createWorkspaceOpen?: boolean;
+	switchConfirm?: { open: boolean };
+	pickerRequired?: boolean;
+	activeWorkspaceId?: number | null;
+	pendingInvites?: { id: number }[];
+	remindedInviteIds?: number[];
+}): boolean {
+	const reminded = ws.remindedInviteIds ?? [];
+	return Boolean(
+		ws.createWorkspaceOpen ||
+			ws.switchConfirm?.open ||
+			(ws.pickerRequired && ws.activeWorkspaceId === null) ||
+			(ws.pendingInvites ?? []).some((invite) => !reminded.includes(invite.id)),
+	);
+}
+
 export const inputClass = `mt-1 w-full px-3 py-2 text-sm ${inputBaseClass} ${inputOkClass}`;
 
 /* ------------------------------------------------------------------ */

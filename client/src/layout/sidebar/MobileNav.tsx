@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import { MyWorkCountBadge } from "../../features/my-work";
 import { SearchButton } from "../../features/search";
+import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
 import { SignOutPopover } from "./SignOutPopover";
-import { type Mode, navLinkClass } from "./shared";
+import { type Mode, navLinkClass, workspaceOverlayRequired } from "./shared";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 interface MobileNavProps {
@@ -24,25 +25,15 @@ export function MobileNav({
 	mode,
 	onModeChange,
 }: MobileNavProps) {
-	const {
-		activeWorkspaceId,
-		createWorkspaceOpen,
-		logout,
-		pendingInvites,
-		pickerRequired,
-		remindedInviteIds,
-		settings,
-		switchConfirm,
-	} = useWorkspace();
+	const workspace = useWorkspace();
+	const { logout, settings } = workspace;
+	const { isOpen: settingsOpen, openSettings } = useSettingsModal();
+	// The drawer's trigger, so Settings can hand focus back to it on close.
+	const drawerOpenerRef = useRef<HTMLElement | null>(null);
 	const [showSignOutPopover, setShowSignOutPopover] = useState(false);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
-	const workspaceDialogOpen =
-		open &&
-		(createWorkspaceOpen ||
-			switchConfirm.open ||
-			(pickerRequired && activeWorkspaceId === null) ||
-			pendingInvites.some((invite) => !remindedInviteIds.includes(invite.id)));
+	const workspaceDialogOpen = open && workspaceOverlayRequired(workspace);
 
 	const close = useCallback(() => {
 		setShowSignOutPopover(false);
@@ -54,6 +45,7 @@ export function MobileNav({
 		const dialog = dialogRef.current;
 		if (!dialog) return;
 		const opener = document.activeElement;
+		drawerOpenerRef.current = opener instanceof HTMLElement ? opener : null;
 		dialog.showModal();
 		closeRef.current?.focus();
 		return () => {
@@ -164,16 +156,19 @@ export function MobileNav({
 
 				{/* Footer */}
 				<div className="shrink-0 border-t border-neutral-200 p-3 space-y-1">
-					<NavLink
-						to={SETTINGS_ITEM.to}
-						onClick={close}
-						className={({ isActive }) =>
-							`${navLinkClass({ isActive })} min-h-11 text-base`
-						}
+					<button
+						type="button"
+						aria-haspopup="dialog"
+						onClick={() => {
+							const opener = drawerOpenerRef.current;
+							close();
+							openSettings("profile", { returnFocusTo: opener });
+						}}
+						className={`${navLinkClass({ isActive: settingsOpen })} w-full min-h-11 text-base`}
 					>
 						<SETTINGS_ITEM.icon size={20} className="shrink-0" aria-hidden />
 						{SETTINGS_ITEM.label}
-					</NavLink>
+					</button>
 
 					<WorkspaceSwitcher placement="top" renderConfirmation={false} />
 

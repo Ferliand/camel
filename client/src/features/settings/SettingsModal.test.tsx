@@ -200,6 +200,18 @@ describe("SettingsModal", () => {
 		expect(document.activeElement).toBe(opener);
 	});
 
+	it("keeps the Escape that closes it from background listeners", () => {
+		open();
+		const background = vi.fn();
+		window.addEventListener("keydown", background);
+		document.addEventListener("keydown", background);
+		pressKey("Escape");
+		window.removeEventListener("keydown", background);
+		document.removeEventListener("keydown", background);
+		expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+		expect(background).not.toHaveBeenCalled();
+	});
+
 	it("does not close when clicking inside the panel", () => {
 		const { dialog } = open();
 		fireEvent.click(dialog);

@@ -6,10 +6,11 @@ import {
 	waitFor,
 	within,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { type ReactNode, useState } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
+import { useSettingsModal } from "../features/settings";
 import SettingsPage from "../pages/SettingsPage";
 
 const { mockUseWorkspace, mockUsePresence, mockUseToastState, mockUseBoard } =
@@ -121,6 +122,7 @@ vi.mock("./sidebar", () => ({
 			tint: "bg-cat-butter-200 text-cat-butter-700",
 		},
 		{ to: "/settings", label: "Settings", icon: () => null },
+		{ to: "/plain", label: "Plain", icon: () => null },
 	],
 	WorkspaceOverlays: () => null,
 }));
@@ -131,8 +133,28 @@ vi.mock("./sidebar/useSidebarMode", () => ({
 import AppLayout from "./AppLayout";
 import { PageHeaderPortal } from "./pageHeaderSlot";
 
+let outletMounts = 0;
+
+/** Catch-all page: counts mounts, shows its path and can open Settings. */
+function OutletStub() {
+	const { pathname } = useLocation();
+	const { openSettings } = useSettingsModal();
+	const [mountId] = useState(() => ++outletMounts);
+	return (
+		<div data-testid="outlet" data-path={pathname} data-mount={mountId}>
+			<button type="button" onClick={() => openSettings()}>
+				Open settings
+			</button>
+		</div>
+	);
+}
+
 function renderLayout(initialEntry: string) {
-	return render(
+	return render(layoutTree(initialEntry));
+}
+
+function layoutTree(initialEntry: string) {
+	return (
 		<MemoryRouter initialEntries={[initialEntry]}>
 			<Routes>
 				<Route element={<AppLayout />}>
@@ -149,10 +171,10 @@ function renderLayout(initialEntry: string) {
 							/>
 						}
 					/>
-					<Route path="*" element={<div data-testid="outlet" />} />
+					<Route path="*" element={<OutletStub />} />
 				</Route>
 			</Routes>
-		</MemoryRouter>,
+		</MemoryRouter>
 	);
 }
 
@@ -408,7 +430,7 @@ describe("AppLayout My Work detail overlay", () => {
 		});
 	});
 
-	it("leaves focus alone on a regular visit to Settings", () => {
+	it("opens Profile, not the invite field, on a regular visit to Settings", () => {
 		mockUseWorkspace.mockReturnValue({
 			user: null,
 			activeWorkspace: { id: 7, role: "owner", name: "Team" },
@@ -416,8 +438,13 @@ describe("AppLayout My Work detail overlay", () => {
 			settings: { boardName: "Camel", logoPath: null },
 		});
 		renderLayout("/settings");
-		const username = screen.getByRole("textbox", { name: "Username" });
-		expect(document.activeElement).not.toBe(username);
+		const dialog = screen.getByRole("dialog", { name: "Settings" });
+		expect(
+			within(dialog)
+				.getByRole("button", { name: "Profile" })
+				.getAttribute("aria-current"),
+		).toBe("page");
+		expect(screen.queryByRole("textbox", { name: "Username" })).toBeNull();
 	});
 
 	it("keeps focus mode free of the panel frame", () => {
@@ -507,7 +534,7 @@ describe("AppLayout shared page header", () => {
 	});
 
 	it("falls back to a neutral tile for a page without a tint", () => {
-		renderLayout("/settings");
+		renderLayout("/plain");
 		const tile = within(screen.getByRole("banner")).getByTestId(
 			"page-icon-tile",
 		);
@@ -571,5 +598,89 @@ describe("AppLayout shared page header", () => {
 		expect(banner.getByTestId("page-icon-tile").className).toContain(
 			"bg-cat-mint-200",
 		);
+	});
+});
+
+describe("AppLayout Settings modal", () => {
+	afterEach(() => {
+		cleanup();
+		vi.restoreAllMocks();
+	});
+
+	beforeEach(() => {
+		vi.spyOn(api, "getGithubConnection").mockResolvedValue({
+			connection: null,
+		});
+		mockNotifications.mockReturnValue({
+			notifications: [],
+			unreadCount: 0,
+			loading: false,
+		});
+		mockFocusSession.mockReturnValue({ session: null, loading: false });
+		mockUseBoard.mockReturnValue({ columns: null });
+		mockUseToastState.mockReturnValue(null);
+		mockUsePresence.mockReturnValue({ presence: [] });
+		mockUseWorkspace.mockReturnValue({
+			user: null,
+			activeWorkspace: { id: 7, role: "owner", name: "Team" },
+			activeWorkspaceId: 7,
+			settings: { boardName: "Camel", logoPath: null },
+		});
+	});
+
+	it("opens over the current view and closes back to it", () => {
+		renderLayout("/board");
+		const outlet = screen.getByTestId("outlet");
+		const mountId = outlet.dataset.mount;
+		const boardTitle = document.title;
+		fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+		expect(document.title).toBe("Settings — Camel");
+		expect(screen.queryByTestId("floating-chat-button")).toBeNull();
+		expect(screen.getByTestId("outlet").dataset.path).toBe("/board");
+
+		fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
+		expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+		expect(document.title).toBe(boardTitle);
+		expect(screen.getByTestId("outlet")).toBe(outlet);
+		expect(outlet.dataset.mount).toBe(mountId);
+		expect(outlet.dataset.path).toBe("/board");
+		expect(screen.getByTestId("floating-chat-button")).toBeTruthy();
+	});
+
+	it("turns /settings into Settings over the board", () => {
+		renderLayout("/settings");
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+		expect(screen.getByTestId("outlet").dataset.path).toBe("/board");
+	});
+
+	it("opens Workspace with Username focused for /settings#invite-member", () => {
+		renderLayout("/settings#invite-member");
+		const dialog = screen.getByRole("dialog", { name: "Settings" });
+		expect(
+			within(dialog)
+				.getByRole("button", { name: "Workspace" })
+				.getAttribute("aria-current"),
+		).toBe("page");
+		expect(document.activeElement).toBe(
+			screen.getByRole("textbox", { name: "Username" }),
+		);
+	});
+
+	it("closes Settings when a workspace invite must be answered", () => {
+		const view = renderLayout("/board");
+		fireEvent.click(screen.getByRole("button", { name: "Open settings" }));
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+		mockUseWorkspace.mockReturnValue({
+			user: null,
+			activeWorkspace: { id: 7, role: "owner", name: "Team" },
+			activeWorkspaceId: 7,
+			settings: { boardName: "Camel", logoPath: null },
+			pendingInvites: [{ id: 3 }],
+			remindedInviteIds: [],
+		});
+		view.rerender(layoutTree("/board"));
+		expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
 	});
 });

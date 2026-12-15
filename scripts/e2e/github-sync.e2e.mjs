@@ -93,6 +93,10 @@ describe("GitHub issue sync", { skip }, () => {
 
 	test("Settings shows the connected repository", async () => {
 		await page.goto(`${BASE_URL}/settings`);
+		await page
+			.getByRole("dialog", { name: "Settings" })
+			.getByRole("button", { name: "Workspace", exact: true })
+			.click();
 		await page.getByText(`Connected to ${REPO_NAME} by`).waitFor();
 	});
 });

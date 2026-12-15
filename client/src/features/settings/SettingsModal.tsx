@@ -49,6 +49,8 @@ export function SettingsModal({
 		if (!panel) return;
 		if (event.key === "Escape") {
 			if (panel.querySelector('[aria-modal="true"]')) return;
+			// Board, card and sheet Escape handlers behind the modal stay quiet.
+			event.stopPropagation();
 			onClose();
 			return;
 		}
@@ -70,6 +72,7 @@ export function SettingsModal({
 	return (
 		<div
 			data-testid="settings-backdrop"
+			data-app-ui
 			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 md:p-6"
 			onClick={(e) => {
 				if (e.target === e.currentTarget) onClose();
