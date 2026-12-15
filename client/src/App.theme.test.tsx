@@ -1,0 +1,131 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import { FocusSessionProvider, useFocusSession } from "./features/focus";
+import { ThemeProvider, useTheme } from "./features/settings";
+import {
+	FOCUS_RUNNING_SINCE,
+	makeFocusSession,
+} from "./shared/focusFixtures.test-support";
+import { ToastProvider } from "./shared/ToastContext";
+import { useWorkspace, WorkspaceProvider } from "./shared/WorkspaceContext";
+
+const { loadWorkspaces, loadFocus } = vi.hoisted(() => ({
+	loadWorkspaces: vi.fn(),
+	loadFocus: vi.fn(),
+}));
+vi.mock("./api", () => ({
+	ApiError: Error,
+	api: {
+		getWorkspaces: loadWorkspaces,
+		getSettings: async () => ({ boardName: "Atlas", version: 1 }),
+		focus: { get: loadFocus, getConfig: async () => ({ enabled: true }) },
+		ticketIntake: { getConfig: async () => ({ enabled: false }) },
+	},
+}));
+vi.mock("./features/board", () => ({
+	useBoard: () => ({ subscribeFocusEvents: () => () => undefined }),
+}));
+const user = {
+	id: 7,
+	username: "alex",
+	displayName: "Alex",
+	needsUsername: false,
+	emailVerified: true,
+};
+const signOut = vi.fn();
+
+function Editor() {
+	const { theme, setTheme } = useTheme();
+	const { activeWorkspaceId, setBoardViewMode, boardViewMode } = useWorkspace();
+	const { session } = useFocusSession();
+	const navigate = useNavigate();
+	const { pathname } = useLocation();
+	return (
+		<>
+			<button
+				type="button"
+				onClick={() => {
+					setBoardViewMode("list");
+					navigate("/board/card/481");
+				}}
+			>
+				Open
+			</button>
+			<input aria-label="Draft" />
+			<button type="button" onClick={() => setTheme("dark")}>
+				Switch
+			</button>
+			<output>
+				{[
+					theme,
+					pathname,
+					activeWorkspaceId,
+					boardViewMode,
+					session?.id,
+					session?.state,
+				].join("|")}
+			</output>
+		</>
+	);
+}
+
+afterEach(() => {
+	cleanup();
+	for (const key of [
+		"camel:theme:7",
+		"activeWorkspaceId",
+		"boardViewModeByWorkspace",
+	])
+		localStorage.removeItem(key);
+});
+
+it("retains the route, workspace, running session and focused draft on a theme change", async () => {
+	loadWorkspaces.mockResolvedValue({
+		workspaces: [
+			{
+				id: 7,
+				name: "Atlas",
+				role: "owner",
+				isPersonal: false,
+				memberCount: 1,
+			},
+		],
+		pendingInvites: [],
+	});
+	loadFocus.mockResolvedValue({
+		session: makeFocusSession({
+			state: "running",
+			runningSince: FOCUS_RUNNING_SINCE,
+		}),
+	});
+	localStorage.setItem("activeWorkspaceId", "7");
+	render(
+		<ToastProvider>
+			<ThemeProvider userId={user.id}>
+				<WorkspaceProvider user={user} onSignedOut={signOut}>
+					<FocusSessionProvider>
+						<MemoryRouter initialEntries={["/board"]}>
+							<Editor />
+						</MemoryRouter>
+					</FocusSessionProvider>
+				</WorkspaceProvider>
+			</ThemeProvider>
+		</ToastProvider>,
+	);
+	await screen.findByText("pastel|/board|7|board|1|running");
+	fireEvent.click(screen.getByText("Open"));
+	const draft = screen.getByLabelText<HTMLInputElement>("Draft");
+	draft.focus();
+	fireEvent.input(draft, { target: { value: "Keep this edit" } });
+	fireEvent.click(screen.getByText("Switch"));
+	expect(document.documentElement.dataset.theme).toBe("dark");
+	expect(screen.getByLabelText("Draft")).toBe(draft);
+	expect(document.activeElement).toBe(draft);
+	expect(draft.value).toBe("Keep this edit");
+	expect(
+		screen.getByText("dark|/board/card/481|7|list|1|running"),
+	).toBeTruthy();
+	expect(loadWorkspaces).toHaveBeenCalledTimes(1);
+	expect(loadFocus).toHaveBeenCalledTimes(1);
+});
