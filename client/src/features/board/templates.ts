@@ -1,3 +1,5 @@
+import type { ColumnStatusRole } from "./boardTypes";
+
 // Column color palette names (must match server validation and ColumnView)
 const COLUMN_COLORS = [
 	"powder-blue",
@@ -15,6 +17,8 @@ export type TemplateColumn = {
 	wipLimit: number | null;
 	policy: string;
 	isDone: boolean;
+	/** Omitted on Done columns; the server stores its fallback role (#284). */
+	statusRole?: ColumnStatusRole;
 	isSignable?: boolean;
 	signableAssigneeId?: number | null;
 };
@@ -38,6 +42,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Ideas & requests, not yet scheduled.",
 				isDone: false,
+				statusRole: "backlog",
 			},
 			{
 				title: "To Do",
@@ -45,6 +50,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Ready to pick up next.",
 				isDone: false,
+				statusRole: "todo",
 			},
 			{
 				title: "In Progress",
@@ -52,6 +58,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 3,
 				policy: "Actively being worked on.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "In Review",
@@ -59,6 +66,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 2,
 				policy: "Awaiting review or QA.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Done",
@@ -80,6 +88,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Requests & ideas, not yet scheduled.",
 				isDone: false,
+				statusRole: "backlog",
 			},
 			{
 				title: "Design",
@@ -87,6 +96,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Schematics & specs in progress.",
 				isDone: false,
+				statusRole: "todo",
 			},
 			{
 				title: "Implementation",
@@ -94,6 +104,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 2,
 				policy: "Building the unit.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Bench Test",
@@ -101,6 +112,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 2,
 				policy: "Validation on the bench.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Shipped",
@@ -122,6 +134,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Needs scoping before scheduling.",
 				isDone: false,
+				statusRole: "backlog",
 			},
 			{
 				title: "This Week",
@@ -129,6 +142,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 5,
 				policy: "Committed for this week.",
 				isDone: false,
+				statusRole: "todo",
 			},
 			{
 				title: "In Progress",
@@ -136,6 +150,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 3,
 				policy: "Currently being executed.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Blocked",
@@ -143,6 +158,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Stuck — needs unblocking.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Done",
@@ -164,6 +180,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Requested, pending review.",
 				isDone: false,
+				statusRole: "backlog",
 			},
 			{
 				title: "Approval",
@@ -171,6 +188,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Awaiting budget sign-off.",
 				isDone: false,
+				statusRole: "todo",
 			},
 			{
 				title: "Ordered",
@@ -178,6 +196,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "PO placed with supplier.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Received",
@@ -185,6 +204,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Goods received, pending check.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Closed",
@@ -206,6 +226,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Reported, not yet triaged.",
 				isDone: false,
+				statusRole: "backlog",
 			},
 			{
 				title: "Triaged",
@@ -213,6 +234,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: null,
 				policy: "Confirmed & prioritized.",
 				isDone: false,
+				statusRole: "todo",
 			},
 			{
 				title: "Fixing",
@@ -220,6 +242,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 3,
 				policy: "Fix in progress.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Verifying",
@@ -227,6 +250,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 				wipLimit: 2,
 				policy: "Fix under verification.",
 				isDone: false,
+				statusRole: "in_progress",
 			},
 			{
 				title: "Resolved",

@@ -178,6 +178,7 @@ function makeColumn(overrides: Partial<Column> = {}): Column {
 		wipLimit: null,
 		policy: "",
 		isDone: false,
+		statusRole: "backlog" as const,
 		isSignable: false,
 		signableAssigneeId: null,
 		color: null,
@@ -427,6 +428,7 @@ describe("Done column stack", () => {
 		const column = makeColumn({
 			title: "Done",
 			isDone: true,
+			statusRole: "in_progress" as const,
 			cards: [makeCard(1), makeCard(2)],
 		});
 		const { rerenderColumns } = renderColumn(column);
@@ -473,6 +475,7 @@ describe("Done column stack", () => {
 			makeColumn({
 				title: "Done",
 				isDone: true,
+				statusRole: "in_progress" as const,
 				cards: [makeCard(1)],
 			}),
 			makeColumn({
@@ -652,6 +655,7 @@ describe("Filtered column (#283)", () => {
 			makeColumn({
 				title: "Done",
 				isDone: true,
+				statusRole: "in_progress" as const,
 				cards: [makeCard(1), makeCard(2), makeCard(3)],
 			}),
 			(card) => card.id !== 1,

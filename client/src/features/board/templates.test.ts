@@ -25,6 +25,25 @@ describe("WORKSPACE_TEMPLATES", () => {
 		}
 	});
 
+	it("gives non-done columns explicit positional roles (#284)", () => {
+		for (const t of WORKSPACE_TEMPLATES) {
+			const roles = t.columns.filter((c) => !c.isDone).map((c) => c.statusRole);
+			expect(roles, t.id).toEqual([
+				"backlog",
+				"todo",
+				...roles.slice(2).map(() => "in_progress"),
+			]);
+		}
+	});
+
+	it("omits the role on Done columns (the server stores its fallback)", () => {
+		for (const t of WORKSPACE_TEMPLATES) {
+			for (const c of t.columns.filter((column) => column.isDone)) {
+				expect(c, t.id).not.toHaveProperty("statusRole");
+			}
+		}
+	});
+
 	it("has exactly one done-column per template", () => {
 		for (const t of WORKSPACE_TEMPLATES) {
 			expect(t.columns.filter((c) => c.isDone)).toHaveLength(1);

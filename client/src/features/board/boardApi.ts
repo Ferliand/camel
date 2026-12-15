@@ -9,6 +9,7 @@ import type {
 	FlowMetrics,
 	MetricsHistoryBucket,
 } from "../../types";
+import type { ColumnStatusRole } from "./boardTypes";
 import type { TemplateColumn } from "./templates";
 
 export type CardAttachmentUploadResponse = {
@@ -229,6 +230,7 @@ export function createBoardApi(request: ApiRequest) {
 				isSignable?: boolean;
 				signableAssigneeId?: number | null;
 				color?: string | null;
+				statusRole?: ColumnStatusRole;
 			},
 		) =>
 			request<Column>(`/workspaces/${workspaceId}/columns/${id}`, {

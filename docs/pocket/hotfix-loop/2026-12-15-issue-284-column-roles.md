@@ -38,8 +38,8 @@
 | C3 | Role-based reverse routing (Tracker status change + My Work done target) | AC3 | — | DONE | f62ead6b |
 | C4 | PATCH column `statusRole` + transactional remap + D2 timestamps | AC2b, AC4b | — | DONE | 17ca84ee |
 | C5 | (split → C5a, C5b) | — | — | SPLIT | — |
-| C5a | Server: optional statusRole on POST /columns + /columns/batch (D3 default via trigger), GET board returns statusRole | — | AC1 | IN_PROGRESS | — |
-| C5b | Client: Column.statusRole type, templates with explicit roles, API patch type, test fixtures | — | AC1 | TODO | — |
+| C5a | Server: optional statusRole on POST /columns + /columns/batch (D3 default via trigger), GET board returns statusRole | — | AC1 | DONE | a07bb16a |
+| C5b | Client: Column.statusRole type, templates with explicit roles, API patch type, test fixtures | — | AC1 | IN_PROGRESS | — |
 | C6 | Role control in Column Settings (new component, creative brief) | AC1 | — | TODO | — |
 | C7 | (removed) AC5 verified manually by user on dev server after C6, from a checklist | AC5 | — | MANUAL | — |
 
@@ -99,6 +99,13 @@
   4. GET board response adds statusRole.
   5. Tests first: column.test.ts unit, columns.batch IT (explicit stored, omitted D3), POST /columns IT (explicit, default, invalid), board.test.ts shape; verify tsc, unit, TZ=UTC full IT, make check.
   Applied warnings: W1 null/""/0 rejected (`!== undefined` check); W2 explicit role on a Done column stored as given (unit case); W3 board.test makeColumn gets status_role; W4 mixed batch [todo, omitted, omitted] → todo, backlog, in_progress. INFO: concurrent POST may duplicate a default role — benign, no lock (YAGNI); POST activity payload adds statusRole.
+- 2026-12-15 C5a DONE a07bb16a. Verify: red (column.test 5 failed, board.test 1 failed, batch IT 3 failed) → green (16, 11, 8 passed). Unit run 1778 passed, 1 failed (workspace-id.strict — 60/60 alone). Full `TZ=UTC RUN_INTEGRATION=1` → 2318 passed, 1 failed (my-work.performance p95 — 6/6 alone twice, ~660–700ms). tsc ok, make check exit 0.
+- 2026-12-15 C5b plan reviewed (APPROVED round 1, 0 CRITICAL):
+  1. boardTypes.ts: export ColumnStatusRole; Column.statusRole required. boardApi.updateColumn patch gains statusRole?. createColumn unchanged.
+  2. templates.ts: TemplateColumn.statusRole?; every non-done template column gets the positional role (backlog, todo, in_progress…). templates.test first.
+  3. Fixtures: typecheck-driven statusRole additions.
+  4. Verify client typecheck, client tests, make lint, make check.
+  Applied warnings: W1 typecheck is the fixture source of truth; W2 C6 must widen onUpdateColumn types in useBoardPageActions.ts and ColumnSettings.tsx; W3 test wording "template omits role on Done columns (server trigger stores in_progress)"; W4 pin all remaining non-done columns in_progress. INFO: POST/PATCH responses are snake_case — C6 must read roles from refreshed GET board, not mutation return values.
 
 ## Amendments
 
