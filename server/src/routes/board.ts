@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { db } from "../db/kysely.js";
 import { requireWorkspaceMember } from "../middleware/workspace.js";
 import { loadCardAssigneesForCards } from "./card-assignees.js";
+import type { CardBlocker } from "./card-blockers.js";
 import { getHumanColumns, type HumanColumn } from "./helpers.js";
 
 type CardRow = {
@@ -16,12 +17,17 @@ type CardRow = {
 	started_at: string | null;
 	done_at: string | null;
 	due_date: string | null;
+	entered_column_at?: string | null;
+	blocker?: CardBlocker | null;
 };
 
 export function buildBoardResponse(
 	columns: HumanColumn[],
 	cards: CardRow[],
-	assigneesByCard: Map<number, { id: number; username: string; displayName: string }[]>,
+	assigneesByCard: Map<
+		number,
+		{ id: number; username: string; displayName: string }[]
+	>,
 ) {
 	const cardsByColumn = new Map<number, CardRow[]>();
 	for (const c of cards) {
@@ -52,6 +58,8 @@ export function buildBoardResponse(
 				startedAt: c.started_at,
 				doneAt: c.done_at,
 				dueDate: c.due_date,
+				enteredColumnAt: c.entered_column_at ?? null,
+				...(c.blocker === undefined ? {} : { blocker: c.blocker }),
 				assignees: assigneesByCard.get(c.id) ?? [],
 			})),
 		})),
@@ -77,6 +85,25 @@ boardRouter.get("/board", requireWorkspaceMember, async (req, res) => {
 			"started_at",
 			"done_at",
 			sql<string | null>`due_date::text`.as("due_date"),
+			sql<Date | null>`(
+				SELECT MAX(e.created_at)
+				FROM card_events e
+				WHERE e.card_id = cards.id
+					AND e.workspace_id = cards.workspace_id
+					AND e.to_column_id = cards.column_id
+					AND e.event_type IN ('create', 'move')
+			)`.as("entered_column_at"),
+			sql<CardBlocker | null>`(
+				SELECT CASE WHEN e.event_type = 'block' THEN
+					(e.payload -> 'blocker') || jsonb_build_object('startedAt', e.created_at)
+				END
+				FROM card_events e
+				WHERE e.card_id = cards.id
+					AND e.workspace_id = cards.workspace_id
+					AND e.event_type IN ('block', 'unblock')
+				ORDER BY e.id DESC
+				LIMIT 1
+			)`.as("blocker"),
 		])
 		.where("workspace_id", "=", workspaceId)
 		.where("deleted_at", "is", null)
@@ -87,6 +114,7 @@ boardRouter.get("/board", requireWorkspaceMember, async (req, res) => {
 		created_at: c.created_at.toISOString(),
 		started_at: c.started_at?.toISOString() ?? null,
 		done_at: c.done_at?.toISOString() ?? null,
+		entered_column_at: c.entered_column_at?.toISOString() ?? null,
 	}));
 	const cardIds = cards.map((c) => c.id);
 	const assigneesByCard = await loadCardAssigneesForCards(db, cardIds);

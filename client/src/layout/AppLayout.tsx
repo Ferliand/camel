@@ -14,7 +14,7 @@ import { useSidebarMode } from "./sidebar/useSidebarMode";
 const SIDEBAR_COLLAPSED_KEY = "camel.sidebar.collapsed";
 
 export default function AppLayout() {
-	const { user, presence, toast, settings } = useBoard();
+	const { user, presence, toast, settings, activeWorkspace } = useBoard();
 	const [mode, setMode] = useSidebarMode();
 	const [collapsed, setCollapsed] = useState(
 		() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1",
@@ -69,7 +69,7 @@ export default function AppLayout() {
 				/>
 
 				<div className="flex min-w-0 flex-1 flex-col">
-					<header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 md:px-6">
+					<header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 md:px-6">
 						<div className="flex items-center gap-3">
 							<button
 								onClick={() => setMobileNavOpen(true)}
@@ -82,6 +82,11 @@ export default function AppLayout() {
 								<PageIcon size={15} className="text-neutral-400" aria-hidden />
 								{pageTitle}
 							</span>
+							{location.pathname.startsWith("/board") && activeWorkspace && (
+								<span className="line-clamp-1 text-sm text-neutral-700">
+									{activeWorkspace.name}
+								</span>
+							)}
 						</div>
 
 						<div className="flex items-center gap-3">

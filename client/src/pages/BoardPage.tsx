@@ -11,93 +11,33 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { Columns3, Plus } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { Outlet, useNavigate } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import { ApiError, api } from "../api";
-import { CardBody } from "../components/CardView";
+import { CardBody, type CardDensity } from "../components/CardView";
 import ColumnView from "../components/ColumnView";
 import EmptyState from "../components/EmptyState";
 import TemplatePicker from "../components/TemplatePicker";
 import TrashZone from "../components/TrashZone";
 import { useBoard } from "../context/BoardContext";
+import type { OverviewSelection } from "../features/board/BoardOverview";
+import {
+	type AssigneeFilter,
+	BoardToolbar,
+	type DateFilter,
+	toolbarControl,
+} from "../features/board/BoardToolbar";
+import {
+	boardStage,
+	deadlineDaysPast,
+	restoreDraggedCard,
+	summarizeBoard,
+	workspaceCalendarDate,
+} from "../features/board/boardOverviewStats";
+import { BoardTaskList, type BoardView } from "../features/board/BoardTaskList";
 import { WORKSPACE_TEMPLATES } from "../lib/templates";
 import type { WorkspaceTemplate } from "../lib/templates";
 import type { Card, Column } from "../types";
-
-/* ------------------------------------------------------------------ */
-/*  Board toolbar — live flow summary, gives the board a sense of place */
-/* ------------------------------------------------------------------ */
-
-function StatChip({
-	dot,
-	value,
-	label,
-}: {
-	dot: string;
-	value: number | string;
-	label: string;
-}) {
-	return (
-		<span className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs text-neutral-600">
-			<span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden />
-			<span className="font-semibold tabular-nums text-neutral-900">
-				{value}
-			</span>
-			{label}
-		</span>
-	);
-}
-
-function BoardToolbar({ columns }: { columns: Column[] }) {
-	const s = useMemo(() => {
-		let total = 0;
-		let active = 0;
-		let done = 0;
-		let over = 0;
-		for (const col of columns) {
-			total += col.cards.length;
-			if (col.wipLimit !== null && col.cards.length > col.wipLimit) over++;
-			for (const c of col.cards) {
-				if (c.doneAt) done++;
-				else if (c.startedAt) active++;
-			}
-		}
-		return { total, active, done, over, cols: columns.length };
-	}, [columns]);
-
-	return (
-		<div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:px-6">
-			<StatChip dot="bg-neutral-300" value={s.total} label="cards" />
-			<StatChip dot="bg-primary-400" value={s.active} label="in progress" />
-			<StatChip dot="bg-success-500" value={s.done} label="done" />
-			<span className="hidden text-neutral-300 sm:inline" aria-hidden>
-				·
-			</span>
-			<span className="hidden text-xs text-neutral-500 sm:inline">
-				{s.cols} column{s.cols === 1 ? "" : "s"}
-			</span>
-			<div className="ml-auto">
-				{s.over > 0 ? (
-					<span className="inline-flex items-center gap-1.5 rounded-md bg-error-100 px-2.5 py-1 text-xs font-medium text-error-900">
-						<span
-							className="h-1.5 w-1.5 rounded-full bg-error-500"
-							aria-hidden
-						/>
-						WIP over in {s.over} column{s.over === 1 ? "" : "s"}
-					</span>
-				) : (
-					<span className="inline-flex items-center gap-1.5 rounded-md bg-success-100 px-2.5 py-1 text-xs font-medium text-success-900">
-						<span
-							className="h-1.5 w-1.5 rounded-full bg-success-500"
-							aria-hidden
-						/>
-						Flow healthy
-					</span>
-				)}
-			</div>
-		</div>
-	);
-}
 
 function cardIdFrom(dndId: string | number): number | null {
 	const s = String(dndId);
@@ -118,8 +58,10 @@ function findColumnOfCard(
 
 function AddColumn({
 	onAddColumn,
+	compact = false,
 }: {
 	onAddColumn: (title: string) => Promise<void>;
+	compact?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const [title, setTitle] = useState("");
@@ -128,7 +70,7 @@ function AddColumn({
 		return (
 			<button
 				onClick={() => setOpen(true)}
-				className="flex w-72 shrink-0 items-center gap-1.5 self-start rounded-xl border border-dashed border-neutral-300 px-3 py-2.5 text-left text-sm font-medium text-neutral-500 transition-colors hover:border-primary-300 hover:bg-primary-100/50 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				className={`flex ${compact ? "w-auto whitespace-nowrap" : "w-72"} shrink-0 items-center gap-1.5 self-start rounded-xl border border-dashed border-neutral-500 px-3 py-2.5 text-left text-sm font-medium text-neutral-700 transition-colors hover:border-primary-300 hover:bg-primary-100/50 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600`}
 			>
 				<Plus size={16} className="shrink-0" aria-hidden />
 				Add column
@@ -187,18 +129,134 @@ export default function BoardPage() {
 		showToast,
 		deleteCard,
 		activeWorkspaceId,
+		activeWorkspace,
+		user,
 	} = useBoard();
 	const navigate = useNavigate();
+	const { pathname } = useLocation();
 	const [activeCard, setActiveCard] = useState<Card | null>(null);
 	const [pickerState, setPickerState] = useState<
 		"idle" | "loading" | "success"
 	>("idle");
 	const [startBlank, setStartBlank] = useState(false);
 	const snapshotRef = useRef<Column[] | null>(null);
+	const draggedCardId = useRef<number | null>(null);
+	const dragRequestInFlight = useRef(false);
+	const timezone = activeWorkspace?.timezone;
+	const [now, setNow] = useState(() => new Date());
+	const today = workspaceCalendarDate(now, timezone);
+	const [view, setView] = useState<BoardView>("Board");
+	const [selection, setSelection] = useState<OverviewSelection | null>(null);
+	const [dateFilter, setDateFilter] = useState<DateFilter>("all");
+	const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>(null);
+	const [sortByDeadline, setSortByDeadline] = useState(false);
+	const [mobileColumn, setMobileColumn] = useState<number | null>(null);
+	const [announcement, setAnnouncement] = useState("");
+	const originRef = useRef<{ cardId: number; columnId: number } | null>(null);
+	const boardRef = useRef<HTMLDivElement>(null);
+	const densityKey = `camel.board.density.${user?.id ?? "guest"}`;
+	const [density, setDensity] = useState<CardDensity>(() => {
+		try {
+			const stored = window.localStorage.getItem(densityKey);
+			if (stored === "compact" || stored === "detailed") return stored;
+		} catch {
+			// The browser may disable storage.
+		}
+		return "comfortable";
+	});
+
+	useEffect(() => {
+		const updateClock = () => setNow(new Date());
+		const timer = window.setInterval(updateClock, 60_000);
+		document.addEventListener("visibilitychange", updateClock);
+		return () => {
+			window.clearInterval(timer);
+			document.removeEventListener("visibilitychange", updateClock);
+		};
+	}, []);
+
+	useEffect(() => {
+		if (pathname !== "/board" || !originRef.current) return;
+		const { cardId, columnId } = originRef.current;
+		originRef.current = null;
+		const card = document.querySelector<HTMLElement>(
+			`[data-board-card="${cardId}"]`,
+		);
+		if (card?.offsetParent || card?.getClientRects().length) {
+			card.focus({ preventScroll: true });
+			return;
+		}
+		const heading = document.getElementById(`board-column-${columnId}`);
+		(heading?.getClientRects().length ? heading : boardRef.current)?.focus();
+		setAnnouncement("The task is no longer visible in this view.");
+	}, [pathname]);
+
+	const filtered =
+		selection !== null || dateFilter !== "all" || assigneeFilter !== null;
+	const visibleColumns = (columns ?? []).map((column) => {
+		const stage = boardStage(column);
+		const cards = column.cards.filter((card) => {
+			if (selection && selection !== "overdue" && selection !== stage)
+				return false;
+			if (assigneeFilter === "unassigned" && card.assignees.length > 0)
+				return false;
+			if (
+				typeof assigneeFilter === "number" &&
+				!card.assignees.some((assignee) => assignee.id === assigneeFilter)
+			)
+				return false;
+			const daysPast = deadlineDaysPast(card.dueDate, today);
+			if (selection === "overdue" || dateFilter === "overdue") {
+				if (stage === "done" || daysPast === null || daysPast <= 0)
+					return false;
+			}
+			return dateFilter !== "today" || (stage !== "done" && daysPast === 0);
+		});
+		if (sortByDeadline) {
+			cards.sort((a, b) => {
+				if (a.dueDate === b.dueDate) return 0;
+				if (a.dueDate === null) return 1;
+				if (b.dueDate === null) return -1;
+				return a.dueDate.localeCompare(b.dueDate);
+			});
+		}
+		return { ...column, cards };
+	});
+	const summary = summarizeBoard(visibleColumns, today);
+	const assignees = new Map(
+		(columns ?? []).flatMap((column) =>
+			column.cards.flatMap((card) =>
+				card.assignees.map(
+					(assignee) => [assignee.id, assignee.displayName] as const,
+				),
+			),
+		),
+	);
+	const currentMobileColumn =
+		visibleColumns.find((column) => column.id === mobileColumn) ??
+		(filtered
+			? visibleColumns.find((column) => column.cards.length > 0)
+			: undefined) ??
+		visibleColumns[0];
+	const wipOver =
+		columns?.filter(
+			(column) =>
+				column.wipLimit !== null && column.cards.length > column.wipLimit,
+		).length ?? 0;
+	const resetFilters = () => {
+		setSelection(null);
+		setDateFilter("all");
+		setAssigneeFilter(null);
+		setMobileColumn(null);
+	};
 
 	// Card click opens the route-driven context panel (deep-linkable URL).
 	const onOpenCard = useCallback(
-		(card: Card) => navigate(`/board/card/${card.id}`),
+		(card: Card) => {
+			originRef.current = { cardId: card.id, columnId: card.columnId };
+			setAnnouncement("");
+			navigate(`/board/card/${card.id}`);
+		},
 		[navigate],
 	);
 
@@ -207,17 +265,18 @@ export default function BoardPage() {
 	);
 
 	const onDragStart = (event: DragStartEvent) => {
-		if (!columns) return;
-		snapshotRef.current = structuredClone(columns);
+		if (!columns || dragRequestInFlight.current) return;
 		const cardId = cardIdFrom(event.active.id);
 		if (cardId === null) return;
+		snapshotRef.current = columns;
+		draggedCardId.current = cardId;
 		const col = findColumnOfCard(columns, cardId);
 		setActiveCard(col?.cards.find((c) => c.id === cardId) ?? null);
 	};
 
 	const onDragOver = (event: DragOverEvent) => {
 		const { active, over } = event;
-		if (!over || !columns) return;
+		if (!over || !columns || dragRequestInFlight.current) return;
 		const cardId = cardIdFrom(active.id);
 		if (cardId === null) return;
 
@@ -231,11 +290,14 @@ export default function BoardPage() {
 		// Move the card across columns in local state so the preview follows.
 		setColumns((cols) => {
 			if (!cols) return cols;
-			const card = sourceCol.cards.find((c) => c.id === cardId);
+			const liveSource = findColumnOfCard(cols, cardId);
+			const card = liveSource?.cards.find((c) => c.id === cardId);
 			if (!card) return cols;
 			const overCardId = cardIdFrom(over.id);
 			return cols.map((col) => {
-				if (col.id === sourceCol.id) {
+				if (col.id === targetColId && liveSource?.id === targetColId)
+					return col;
+				if (col.id === liveSource?.id) {
 					return { ...col, cards: col.cards.filter((c) => c.id !== cardId) };
 				}
 				if (col.id === targetColId) {
@@ -260,15 +322,27 @@ export default function BoardPage() {
 		});
 	};
 
-	const revert = useCallback(() => {
-		if (snapshotRef.current) setColumns(snapshotRef.current);
-		snapshotRef.current = null;
-	}, [setColumns]);
+	const revert = useCallback(
+		(allowMissing = false) => {
+			const before = snapshotRef.current;
+			const cardId = draggedCardId.current;
+			if (before && cardId !== null) {
+				setColumns((current) =>
+					current
+						? restoreDraggedCard(current, before, cardId, allowMissing)
+						: current,
+				);
+			}
+			snapshotRef.current = null;
+			draggedCardId.current = null;
+		},
+		[setColumns],
+	);
 
 	const onDragEnd = async (event: DragEndEvent) => {
 		setActiveCard(null);
 		const { active, over } = event;
-		if (!columns) return;
+		if (!columns || dragRequestInFlight.current) return;
 		const cardId = cardIdFrom(active.id);
 		if (cardId === null || !over) {
 			revert();
@@ -288,16 +362,19 @@ export default function BoardPage() {
 						}))
 					: cols,
 			);
+			dragRequestInFlight.current = true;
 			try {
 				cancelScheduledRefresh();
 				await deleteCard(cardId);
 				snapshotRef.current = null;
 			} catch {
-				revert();
+				revert(true);
 				showToast(
 					"Couldn't delete the card. Check your connection and try again.",
 					"error",
 				);
+			} finally {
+				dragRequestInFlight.current = false;
 			}
 			return;
 		}
@@ -354,6 +431,7 @@ export default function BoardPage() {
 			return;
 		}
 
+		dragRequestInFlight.current = true;
 		try {
 			cancelScheduledRefresh();
 			await api.moveCard(activeWorkspaceId, cardId, {
@@ -379,16 +457,19 @@ export default function BoardPage() {
 					"error",
 				);
 			}
+		} finally {
+			dragRequestInFlight.current = false;
 		}
 	};
 
 	const onAddCard = useCallback(
 		async (columnId: number, title: string) => {
-			if (activeWorkspaceId === null) return;
+			if (activeWorkspaceId === null) return false;
 			try {
 				cancelScheduledRefresh();
 				await api.createCard(activeWorkspaceId, { columnId, title });
 				await refresh();
+				return true;
 			} catch (err) {
 				if (err instanceof ApiError && err.status === 409) {
 					showToast("WIP limit reached — finish something first.", "warning");
@@ -398,6 +479,7 @@ export default function BoardPage() {
 						"error",
 					);
 				}
+				return false;
 			}
 		},
 		[activeWorkspaceId, cancelScheduledRefresh, refresh, showToast],
@@ -484,19 +566,93 @@ export default function BoardPage() {
 			{/* Board identity heading — visually carried by the toolbar/columns, but
 			    kept in the document so heading order starts at h1 (topbar is a span). */}
 			<h1 className="sr-only">Board</h1>
-			{columns && columns.length > 0 && <BoardToolbar columns={columns} />}
+			{!loadError && columns && columns.length > 0 && (
+				<BoardToolbar
+					boardRef={boardRef}
+					summary={summary}
+					filtered={filtered}
+					selection={selection}
+					setSelection={(value) => {
+						setSelection(value);
+						setMobileColumn(null);
+					}}
+					view={view}
+					setView={setView}
+					user={user}
+					assigneeFilter={assigneeFilter}
+					setAssigneeFilter={(value) => {
+						setAssigneeFilter(value);
+						setMobileColumn(null);
+					}}
+					dateFilter={dateFilter}
+					setDateFilter={(value) => {
+						setDateFilter(value);
+						setMobileColumn(null);
+					}}
+					columns={columns}
+					visibleColumns={visibleColumns}
+					assignees={assignees}
+					sortByDeadline={sortByDeadline}
+					setSortByDeadline={setSortByDeadline}
+					density={density}
+					densityKey={densityKey}
+					setDensity={setDensity}
+					resetFilters={resetFilters}
+					wipOver={wipOver}
+					currentMobileColumn={currentMobileColumn}
+					setMobileColumn={setMobileColumn}
+					announcement={announcement}
+					onAddCard={onAddCard}
+				/>
+			)}
 
-			<div className="board-canvas relative flex-1 overflow-x-auto p-6">
+			<div className="relative min-h-0 flex-1 overflow-auto bg-neutral-100 p-3">
 				{loadError && (
-					<div className="mx-auto max-w-md rounded-md border border-error-500 bg-error-100 px-4 py-3 text-sm text-error-900">
-						Couldn't load the board. Check that the server is running, then
-						refresh.
+					<div
+						role="alert"
+						className="mx-auto max-w-md space-y-2 rounded-md border border-error-500 bg-error-100 px-4 py-3 text-sm text-error-900"
+					>
+						<p>Couldn't load the board.</p>
+						<button
+							type="button"
+							className={toolbarControl}
+							onClick={() => void refresh()}
+						>
+							Try again
+						</button>
 					</div>
 				)}
 				{!loadError && columns === null && (
-					<p className="text-sm text-neutral-500">Loading board...</p>
+					<div
+						aria-label="Loading board"
+						role="status"
+						className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
+					>
+						{[1, 2, 3, 4, 5].map((column) => (
+							<div
+								key={column}
+								aria-hidden
+								className="space-y-2 rounded-xl bg-neutral-200 p-3 motion-safe:animate-pulse"
+							>
+								<div className="mb-4 h-4 w-1/2 rounded-md bg-neutral-300" />
+								{[1, 2, 3].map((card) => (
+									<div key={card} className="h-16 rounded-lg bg-white" />
+								))}
+							</div>
+						))}
+					</div>
 				)}
-				{columns && (
+				{!loadError && columns && view !== "Board" && (
+					<BoardTaskList
+						columns={visibleColumns}
+						onOpen={onOpenCard}
+						timeline={view === "Timeline"}
+						today={today}
+						now={now}
+						density={density}
+					/>
+				)}
+				{!loadError && columns && view === "Board" && (
 					<DndContext
 						sensors={sensors}
 						collisionDetection={closestCorners}
@@ -505,7 +661,7 @@ export default function BoardPage() {
 						onDragEnd={onDragEnd}
 						onDragCancel={() => {
 							setActiveCard(null);
-							revert();
+							if (!dragRequestInFlight.current) revert();
 						}}
 					>
 						{columns.length === 0 ? (
@@ -527,22 +683,27 @@ export default function BoardPage() {
 								)}
 							</div>
 						) : (
-							<div className="flex h-full items-start gap-5 pb-2">
+							<div className="flex min-h-full flex-col gap-3 pb-2 sm:flex-row sm:items-start">
 								{columns.map((column, i) => (
 									<div
 										key={column.id}
-										className="animate-rise-in shrink-0"
-										style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+										className={`w-full sm:min-w-68 sm:flex-1 sm:basis-0 ${currentMobileColumn?.id === column.id ? "" : "hidden sm:block"}`}
 									>
 										<ColumnView
 											column={column}
+											shownCards={visibleColumns[i].cards}
+											filtered={filtered}
+											today={today}
+											now={now}
+											density={density}
+											sortable={!sortByDeadline}
 											onOpenCard={onOpenCard}
 											onAddCard={onAddCard}
 											onUpdateColumn={onUpdateColumn}
 										/>
 									</div>
 								))}
-								<AddColumn onAddColumn={onAddColumn} />
+								<AddColumn onAddColumn={onAddColumn} compact />
 							</div>
 						)}
 						<DragOverlay>

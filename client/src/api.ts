@@ -7,6 +7,7 @@ import type {
 	AgentCardOutput,
 	Board,
 	Card,
+	CardBlocker,
 	Column,
 	FlowMetrics,
 	MetricsHistoryBucket,
@@ -174,6 +175,16 @@ export const api = {
 		request<{ events: ActivityEvent[] }>(
 			`/workspaces/${workspaceId}/cards/${id}/activity`,
 		),
+	updateCardBlocker: (
+		workspaceId: number,
+		id: number,
+		version: number,
+		blocker: Pick<CardBlocker, "reason" | "ownerId" | "followUpDate"> | null,
+	) =>
+		request<void>(`/workspaces/${workspaceId}/cards/${id}/blocker`, {
+			method: "PUT",
+			body: JSON.stringify({ version, blocker }),
+		}),
 	moveCard: (
 		workspaceId: number,
 		id: number,

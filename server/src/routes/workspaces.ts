@@ -19,11 +19,13 @@ workspacesRouter.get("/", async (req, res) => {
 	const wsRows = await db
 		.selectFrom("workspace_members as wm")
 		.innerJoin("workspaces as w", "w.id", "wm.workspace_id")
+		.leftJoin("workspace_settings as ws", "ws.workspace_id", "w.id")
 		.select((eb) => [
 			"w.id",
 			"w.name",
 			"w.is_personal",
 			"wm.role",
+			"ws.timezone",
 			eb
 				.selectFrom("workspace_members as m")
 				.select([sql<number>`count(*)::int`.as("count")])
@@ -37,12 +39,7 @@ workspacesRouter.get("/", async (req, res) => {
 	const invRows = await db
 		.selectFrom("workspace_invites as wi")
 		.innerJoin("workspaces as w", "w.id", "wi.workspace_id")
-		.select([
-			"wi.id",
-			"wi.workspace_id",
-			"w.name as workspace_name",
-			"wi.role",
-		])
+		.select(["wi.id", "wi.workspace_id", "w.name as workspace_name", "wi.role"])
 		.where("wi.username", "=", username as string)
 		.orderBy("wi.created_at")
 		.execute();
@@ -55,6 +52,7 @@ workspacesRouter.get("/", async (req, res) => {
 				role: row.role,
 				isPersonal: row.is_personal,
 				memberCount: Number(row.member_count),
+				timezone: row.timezone ?? "UTC",
 			})),
 			invites: invRows.map((row) => ({
 				id: row.id,

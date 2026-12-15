@@ -19,7 +19,13 @@ describe("workspace helper contracts", () => {
 	it("serializes workspaces and pending invites for the client", () => {
 		const response = serializeWorkspaceList({
 			workspaces: [
-				{ id: 1, name: "Default Workspace", role: "owner", isPersonal: false },
+				{
+					id: 1,
+					name: "Default Workspace",
+					role: "owner",
+					isPersonal: false,
+					timezone: "Asia/Jakarta",
+				},
 			],
 			invites: [
 				{ id: 5, workspaceId: 9, workspaceName: "Team", role: "member" },
@@ -31,6 +37,7 @@ describe("workspace helper contracts", () => {
 			name: "Default Workspace",
 			role: "owner",
 			isPersonal: false,
+			timezone: "Asia/Jakarta",
 		});
 		expect(response.pendingInvites).toEqual([
 			{ id: 5, workspaceId: 9, workspaceName: "Team", role: "member" },

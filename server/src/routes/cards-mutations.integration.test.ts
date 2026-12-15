@@ -125,6 +125,65 @@ afterAll(async () => {
 	await pool.query("DELETE FROM workspaces WHERE id = $1", [WORKSPACE_ID]);
 });
 
+describe.skipIf(!process.env.RUN_INTEGRATION)("card blocker lifecycle", () => {
+	it("retains the column and history when blocking and resolving a card", async () => {
+		const {
+			rows: [column],
+		} = await pool.query(
+			"INSERT INTO columns (title, position, workspace_id) VALUES ('In Progress', 1024, $1) RETURNING id",
+			[WORKSPACE_ID],
+		);
+		const {
+			rows: [card],
+		} = await pool.query(
+			"INSERT INTO cards (column_id, title, position, workspace_id) VALUES ($1, 'Task with blocker', 1024, $2) RETURNING id, version",
+			[column.id, WORKSPACE_ID],
+		);
+		const path = `/api/workspaces/${WORKSPACE_ID}/cards/${card.id}/blocker`;
+		const boardPath = `/api/workspaces/${WORKSPACE_ID}/board`;
+		await request(app)
+			.put(path)
+			.send({
+				version: card.version,
+				blocker: {
+					reason: "Waiting for field access",
+					ownerId: mockTestUser.id,
+					followUpDate: "2026-12-16",
+				},
+			})
+			.expect(204);
+		const blocked = await request(app).get(boardPath).expect(200);
+		expect(blocked.body.columns[0].cards[0]).toMatchObject({
+			columnId: column.id,
+			version: card.version + 1,
+			blocker: {
+				reason: "Waiting for field access",
+				ownerId: mockTestUser.id,
+				followUpDate: "2026-12-16",
+			},
+		});
+		await request(app)
+			.put(path)
+			.send({ version: card.version, blocker: null })
+			.expect(409);
+		await request(app)
+			.put(path)
+			.send({ version: card.version + 1, blocker: null })
+			.expect(204);
+		const resolved = await request(app).get(boardPath).expect(200);
+		expect(resolved.body.columns[0].cards[0]).toMatchObject({
+			columnId: column.id,
+			blocker: null,
+		});
+		const history = await request(app)
+			.get(`/api/workspaces/${WORKSPACE_ID}/cards/${card.id}/activity`)
+			.expect(200);
+		expect(
+			history.body.events.map((event: { type: string }) => event.type),
+		).toEqual(["unblock", "block"]);
+	});
+});
+
 describe.skipIf(!process.env.RUN_INTEGRATION)(
 	"POST /api/workspaces/:wid/cards — WIP enforcement",
 	() => {

@@ -42,8 +42,8 @@ export default function Sidebar({
 
 	return (
 		<aside
-			className={`hidden shrink-0 flex-col border-r border-neutral-200 bg-white transition-[width] duration-200 md:flex ${
-				collapsed ? "w-14" : "w-14 lg:w-56"
+			className={`hidden shrink-0 flex-col border-r border-neutral-200 bg-accent-100 transition-[width] duration-200 md:flex ${
+				collapsed ? "w-14" : "w-14 lg:w-54"
 			}`}
 		>
 			{/* Header */}

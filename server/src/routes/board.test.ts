@@ -38,6 +38,23 @@ function makeCard(overrides: {
 }
 
 describe("buildBoardResponse", () => {
+	it("exposes when a card entered its current column when the history exists", () => {
+		const columns = [makeColumn({ id: 1, title: "In Review" })];
+		const cards = [
+			{
+				...makeCard({ id: 10, column_id: 1 }),
+				entered_column_at: "2026-12-14T09:00:00.000Z",
+			},
+			{ ...makeCard({ id: 11, column_id: 1 }), entered_column_at: null },
+		];
+
+		expect(
+			buildBoardResponse(columns, cards, new Map()).columns[0].cards,
+		).toMatchObject([
+			{ id: 10, enteredColumnAt: "2026-12-14T09:00:00.000Z" },
+			{ id: 11, enteredColumnAt: null },
+		]);
+	});
 	it("groups cards into the correct columns", () => {
 		const columns = [makeColumn({ id: 1 }), makeColumn({ id: 2 })];
 		const cards = [
@@ -146,6 +163,7 @@ describe("buildBoardResponse", () => {
 			startedAt: "2026-06-02T08:00:00Z",
 			doneAt: "2026-06-03T16:00:00Z",
 			dueDate: "2026-06-10",
+			enteredColumnAt: null,
 			assignees: [],
 		});
 	});

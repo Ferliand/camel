@@ -29,11 +29,13 @@ vi.mock("react-router", () => ({
 
 const getWorkspaceMembers = vi.fn();
 const getCardActivity = vi.fn();
+const moveCard = vi.fn();
 const mockGetHistory = vi.fn();
 vi.mock("../api", () => ({
 	api: {
 		getWorkspaceMembers: (...a: unknown[]) => getWorkspaceMembers(...a),
 		getCardActivity: (...a: unknown[]) => getCardActivity(...a),
+		moveCard: (...a: unknown[]) => moveCard(...a),
 		ticketIntake: {
 			getHistory: (...a: unknown[]) => mockGetHistory(...a),
 		},
@@ -147,6 +149,37 @@ describe("ContextPanel server→form sync", () => {
 	});
 });
 
+it("moves a task to a selected column using its current version", async () => {
+	const card = makeCard({ version: 3 });
+	setBoard(card);
+	const board = mockUseBoard();
+	const [source] = columnsWith(card);
+	const refresh = vi.fn();
+	moveCard.mockResolvedValueOnce({ ...card, columnId: 2, version: 4 });
+	mockUseBoard.mockReturnValue({
+		...board,
+		columns: [
+			source,
+			{ ...source, id: 2, title: "Done", isDone: true, cards: [] },
+		],
+		refresh,
+		cancelScheduledRefresh: vi.fn(),
+	});
+
+	render(<ContextPanel />);
+	fireEvent.change(screen.getByLabelText("Move to"), {
+		target: { value: "2" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Move task" }));
+
+	await waitFor(() => expect(refresh).toHaveBeenCalled());
+	expect(moveCard).toHaveBeenCalledWith(1, 1, {
+		toColumnId: 2,
+		index: 0,
+		version: 3,
+	});
+});
+
 describe("ContextPanel — Report issue prefill", () => {
 	it("opens the card-variant chat prefilled with title, description, and a link back to the card", () => {
 		setBoard(
@@ -221,8 +254,6 @@ describe("ContextPanel — Report issue gated on active workspace (Story 9)", ()
 			setHasUnsavedCardEdits: vi.fn(),
 		});
 		render(<ContextPanel />);
-		expect(
-			screen.queryByRole("button", { name: /report issue/i }),
-		).toBeNull();
+		expect(screen.queryByRole("button", { name: /report issue/i })).toBeNull();
 	});
 });
