@@ -73,9 +73,10 @@ describe("positionBetween", () => {
 		it.each([
 			["-2^23", 2 ** 23],
 			["-2^24", 2 ** 24],
-		])("throws for adjacent doubles at %s", (_label, b) => {
-			const before = -adjacentAbove(b);
-			const after = -b;
+		])("throws for adjacent doubles at %s", (_label, magnitude) => {
+			// Mirror the positive pair so the negative pair stays adjacent.
+			const before = -adjacentAbove(magnitude);
+			const after = -magnitude;
 			expect(before).toBeLessThan(after);
 			expect(() => positionBetween(before, after)).toThrow(RangeError);
 		});
