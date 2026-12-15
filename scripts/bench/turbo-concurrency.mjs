@@ -2,7 +2,11 @@
 // Verify the shared Turbo cache across worktrees (#308, AC1b and AC1c).
 //
 // Usage (from the repo root, under the Node version in .nvmrc):
-//   node scripts/bench/turbo-concurrency.mjs
+//   node scripts/bench/turbo-concurrency.mjs [--workspace=server|client]
+//
+// The client run (#315) builds `make build-client-cached` the same way.
+// Concurrent client builds share only the real client/node_modules/.vite-temp
+// through the snapshot's symlink; Vite gives each temp config a unique name.
 //
 // Snapshot A (see turbo-snapshot.mjs) plus a linked worktree B share A's git
 // common dir and so the same `<A>/.git/turbo-cache`, exactly as real
@@ -14,15 +18,32 @@
 //   re-save the entry), then a manual prune; B must miss on the same hash,
 //   rebuild correctly, and hit afterwards.
 // Exit code 1 on any failure.
-import { existsSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	readdirSync,
+	readFileSync,
+	unlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createSnapshot, report } from "./turbo-snapshot.mjs";
 
+const WORKSPACES = ["server", "client"];
+const wsArg = process.argv.find((a) => a.startsWith("--workspace="));
+const WS = wsArg ? wsArg.slice("--workspace=".length) : "server";
+if (!WORKSPACES.includes(WS)) {
+	console.error(`--workspace must be one of ${WORKSPACES.join(", ")}`);
+	process.exit(2);
+}
+/** Turbo names the package it built; a wrong package fails every build row. */
+const TASK_LINE = `@camel/${WS}:build: cache`;
+const tasked = (...rs) => rs.every((r) => r.out.includes(TASK_LINE));
+
 const ROUNDS = 3;
 const TOTAL = 1 + ROUNDS * 2 + 6;
 
-const snap = createSnapshot("turbo-concurrency");
+const snap = createSnapshot(`turbo-concurrency-${WS}`, WS);
 const a = snap.main;
 const cacheDir = join(a.dir, ".git", "turbo-cache");
 const entries = (hash) =>
@@ -36,9 +57,25 @@ function check(name, ok, detail, log = "") {
 	if (!ok) rows.at(-1).log = log.slice(-2000);
 }
 
+// Server: tsc emits every module. Client: Vite bundles only what is imported,
+// so main.tsx (rewritten from its original, never appended) imports a probe
+// with a side effect that Rolldown keeps as its own chunk.
+const mainOriginal =
+	WS === "client" ? readFileSync(a.src("main.tsx"), "utf8") : "";
 function writeProbe(trees, tag) {
 	for (const t of trees) {
-		writeFileSync(t.src("c3-probe.ts"), `export const probe = "${tag}";\n`);
+		if (WS === "client") {
+			writeFileSync(
+				t.src("main.tsx"),
+				`${mainOriginal}import("./c3-probe");\n`,
+			);
+			writeFileSync(
+				t.src("c3-probe.ts"),
+				`console.log("${tag}");\nexport {};\n`,
+			);
+		} else {
+			writeFileSync(t.src("c3-probe.ts"), `export const probe = "${tag}";\n`);
+		}
 	}
 }
 
@@ -48,7 +85,11 @@ function expectHit(name, tree, hash, ref) {
 	const d = tree.digest();
 	check(
 		name,
-		r.code === 0 && r.observed === "hit" && r.hash === hash && d === ref,
+		r.code === 0 &&
+			tasked(r) &&
+			r.observed === "hit" &&
+			r.hash === hash &&
+			d === ref,
 		{ expect: "hit", observed: r.observed, hash: r.hash, turbo: d, npm: ref },
 		r.out,
 	);
@@ -60,7 +101,11 @@ function expectRebuild(name, b, hash, ref) {
 	const d = b.digest();
 	check(
 		`${name}: B rebuilds`,
-		r.code === 0 && r.observed === "miss" && r.hash === hash && d === ref,
+		r.code === 0 &&
+			tasked(r) &&
+			r.observed === "miss" &&
+			r.hash === hash &&
+			d === ref,
 		{ expect: "miss", observed: r.observed, hash: r.hash, turbo: d, npm: ref },
 		r.out,
 	);
@@ -80,6 +125,7 @@ async function concurrentRound(b, i) {
 		`round ${i}: concurrent cold A+B`,
 		ra.code === 0 &&
 			rb.code === 0 &&
+			tasked(ra, rb) &&
 			ra.hash === rb.hash &&
 			ra.hash !== "-" &&
 			ratio >= 0.5 &&
@@ -98,7 +144,8 @@ async function concurrentRound(b, i) {
 	const hb = b.makeBuild();
 	check(
 		`round ${i}: sequential rerun A, B`,
-		ha.observed === "hit" &&
+		tasked(ha, hb) &&
+			ha.observed === "hit" &&
 			hb.observed === "hit" &&
 			ha.hash === ra.hash &&
 			hb.hash === ra.hash &&
@@ -132,7 +179,7 @@ async function evictAndPrune(b) {
 			"turbo",
 			"run",
 			"build",
-			"--filter=@camel/server",
+			`--filter=@camel/${WS}`,
 			"--cache=local:rw",
 			`--cache-dir=${cacheDir}`,
 			"--dry=json",
@@ -149,7 +196,11 @@ async function evictAndPrune(b) {
 	const after = entries(hash).length;
 	check(
 		"evict: TURBO_CACHE_MAX_AGE=1s in A",
-		cold.code === 0 && ev.code === 0 && before > 0 && after === 0,
+		cold.code === 0 &&
+			tasked(cold) &&
+			ev.code === 0 &&
+			before > 0 &&
+			after === 0,
 		{ expect: "entry removed", observed: `${before}->${after} files`, hash },
 		`${cold.out}\n${ev.out}`,
 	);

@@ -1,7 +1,7 @@
 // Run one measured command in its own process group.
 import { execFileSync, spawn } from "node:child_process";
 import { closeSync, openSync, readFileSync, rmSync } from "node:fs";
-import { parseBsdTime } from "./parse.mjs";
+import { GNU_TIME_FORMAT, parseBsdTime, parseGnuTime } from "./parse.mjs";
 
 const active = new Set();
 const SAMPLE_MS = 250;
@@ -14,6 +14,27 @@ export const bsdTimeWrap = (timeFile) => (argv) => [
 	timeFile,
 	...argv,
 ];
+
+/** Timing wrapper and its parser: BSD time on macOS, GNU time on Linux. */
+export function platformTiming(timeFile, platform = process.platform) {
+	if (platform === "darwin") {
+		return { wrap: bsdTimeWrap(timeFile), parse: parseBsdTime };
+	}
+	if (platform === "linux") {
+		return {
+			wrap: (argv) => [
+				"/usr/bin/time",
+				"-f",
+				GNU_TIME_FORMAT,
+				"-o",
+				timeFile,
+				...argv,
+			],
+			parse: parseGnuTime,
+		};
+	}
+	throw new Error(`no timing wrapper for platform ${platform}`);
+}
 
 /** Sum RSS (bytes) of every process in a process group via `ps`. */
 export function psGroupRss(pgid) {
@@ -65,7 +86,8 @@ export function abortAll(signal = "SIGTERM") {
 /**
  * Run argv once. `wrap` adds the timing wrapper (identity in tests);
  * `sampler(pgid)` returns current process-tree RSS bytes, or null to skip;
- * `logFile` sends the step's stdout and stderr to that file instead of discarding them.
+ * `logFile` sends the step's stdout and stderr to that file instead of discarding them;
+ * `parseTime` reads `timeFile` (see platformTiming).
  */
 export function runStep({
 	argv,
@@ -77,6 +99,7 @@ export function runStep({
 	timeFile = null,
 	stdio,
 	logFile = null,
+	parseTime = parseBsdTime,
 }) {
 	if (logFile && stdio !== undefined)
 		throw new Error("runStep: pass either logFile or stdio, not both");
@@ -125,7 +148,7 @@ export function runStep({
 			let timing = null;
 			if (timeFile) {
 				try {
-					timing = parseBsdTime(readFileSync(timeFile, "utf8"));
+					timing = parseTime(readFileSync(timeFile, "utf8"));
 				} catch {
 					// No timing file (wrapper failed to start): metrics stay null.
 				}
