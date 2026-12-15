@@ -1,8 +1,11 @@
 import { Menu, UserPlus } from "lucide-react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { BoardHeaderStats, useBoard } from "../features/board";
 import { NotificationBellPopover } from "../features/notifications";
-import { canEditWorkspaceSettings } from "../features/settings";
+import {
+	canEditWorkspaceSettings,
+	useSettingsModal,
+} from "../features/settings";
 import { StarButton } from "../features/starred";
 import PresenceBar from "../shared/PresenceBar";
 import { usePresence } from "../shared/PresenceContext";
@@ -34,6 +37,7 @@ export default function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
 	const { presence } = usePresence();
 	const { pathname } = useLocation();
 	const { claimed, setSlot } = usePageHeaderSlot();
+	const { openSettings } = useSettingsModal();
 
 	const activeItem = NAV_ITEMS.find((item) => matchesRoute(pathname, item.to));
 	const onBoard = activeItem?.to === "/board";
@@ -84,13 +88,15 @@ export default function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
 				<NotificationBellPopover />
 				<PresenceBar users={presence} self={user} />
 				{canInvite && (
-					<Link
-						to="/settings#invite-member"
+					<button
+						type="button"
+						aria-haspopup="dialog"
+						onClick={() => openSettings("workspace", { focusInvite: true })}
 						className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 text-sm font-semibold text-white shadow-sm hover:bg-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
 					>
 						<UserPlus size={15} aria-hidden />
 						Invite
-					</Link>
+					</button>
 				)}
 			</div>
 		</header>

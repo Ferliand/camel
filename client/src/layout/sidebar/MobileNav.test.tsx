@@ -3,7 +3,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
+import { SettingsModalProvider } from "../../features/settings";
 import { MobileNav } from "./MobileNav";
+
+vi.mock("../../features/settings/SettingsPanels", () => ({
+	ProfileSettingsPanel: () => <p>Profile panel</p>,
+	WorkspaceSettingsPanel: () => <p>Workspace panel</p>,
+}));
 
 const workspace = vi.hoisted(() => ({
 	activeWorkspaceId: 1,
@@ -78,4 +84,27 @@ it("closes the drawer when workspace confirmation opens", () => {
 	expect(
 		screen.queryByRole("dialog", { name: "Workspace navigation" }),
 	).toBeNull();
+});
+
+it("hands off to the Settings dialog and returns focus to the menu trigger", () => {
+	render(
+		<SettingsModalProvider>
+			<Harness />
+		</SettingsModalProvider>,
+	);
+	const trigger = screen.getByRole("button", { name: "Open menu" });
+	trigger.focus();
+	fireEvent.click(trigger);
+	const settings = screen.getByRole("button", { name: "Settings" });
+	expect(settings.getAttribute("aria-haspopup")).toBe("dialog");
+	settings.focus();
+	fireEvent.click(settings);
+	expect(
+		screen.queryByRole("dialog", { name: "Workspace navigation" }),
+	).toBeNull();
+	const dialog = screen.getByRole("dialog", { name: "Settings" });
+	expect(dialog.contains(document.activeElement)).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
+	expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+	expect(document.activeElement).toBe(trigger);
 });

@@ -64,8 +64,19 @@ vi.mock("./ModeSwitcher", () => ({ ModeSwitcher: () => null }));
 vi.mock("./WorkspaceSwitcher", () => ({ WorkspaceSwitcher: () => null }));
 vi.mock("./SignOutPopover", () => ({ SignOutPopover: () => null }));
 
+vi.mock("../../features/settings/SettingsPanels", () => ({
+	ProfileSettingsPanel: () => <p>Profile panel</p>,
+	WorkspaceSettingsPanel: () => <p>Workspace panel</p>,
+}));
+
+import { MemoryRouter as Router, useLocation } from "react-router";
+import { SettingsModalProvider } from "../../features/settings";
 import { MobileNav } from "./MobileNav";
 import Sidebar from "./Sidebar";
+
+function LocationProbe() {
+	return <p data-testid="location">{useLocation().pathname}</p>;
+}
 
 function sidebarElement({
 	entry = "/",
@@ -584,5 +595,44 @@ describe("sidebar projects accordion", () => {
 		render(sidebarElement({ collapsed: true }));
 		expect(screen.getByRole("link", { name: "Projects" })).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /projects$/i })).toBeNull();
+	});
+});
+
+describe("sidebar Settings button", () => {
+	afterEach(cleanup);
+
+	beforeEach(() => {
+		mockUseWorkspace.mockReturnValue({
+			createWorkspaceOpen: false,
+			logout: vi.fn(),
+			pendingInvites: [],
+			pickerRequired: false,
+			remindedInviteIds: [],
+			settings: { boardName: "Camel", logoPath: null },
+			switchConfirm: { open: false },
+		});
+	});
+
+	it("opens the Settings dialog without leaving the current page", () => {
+		render(
+			<Router initialEntries={["/board"]}>
+				<SettingsModalProvider>
+					<Sidebar
+						collapsed={false}
+						onToggle={vi.fn()}
+						mode="kanban"
+						onModeChange={vi.fn()}
+					/>
+					<LocationProbe />
+				</SettingsModalProvider>
+			</Router>,
+		);
+		const button = screen.getByRole("button", { name: "Settings" });
+		expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+		expect(button.className).toContain("w-full");
+		fireEvent.click(button);
+		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
+		expect(screen.getByText("Profile panel")).toBeTruthy();
+		expect(screen.getByTestId("location").textContent).toBe("/board");
 	});
 });

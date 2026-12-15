@@ -32,7 +32,7 @@ export default function Toast({ message, type = "info" }: Props) {
 			role="status"
 			aria-live={type === "error" ? "assertive" : "polite"}
 			aria-atomic="true"
-			className={`fixed bottom-6 left-1/2 z-50 flex animate-toast-in items-center gap-2 rounded-md border px-3.5 py-2.5 text-sm font-medium shadow-sm ${classes}`}
+			className={`fixed bottom-6 left-1/2 z-[60] flex animate-toast-in items-center gap-2 rounded-md border px-3.5 py-2.5 text-sm font-medium shadow-sm ${classes}`}
 		>
 			{icon}
 			{message}

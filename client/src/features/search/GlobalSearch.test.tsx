@@ -6,7 +6,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -24,7 +24,12 @@ vi.mock("../../shared/WorkspaceContext", () => ({
 	}),
 }));
 vi.mock("./searchApi", () => ({ searchApi: { search: mocks.search } }));
+vi.mock("../settings/SettingsPanels", () => ({
+	ProfileSettingsPanel: () => <p>Profile panel</p>,
+	WorkspaceSettingsPanel: () => <p>Workspace panel</p>,
+}));
 
+import { SettingsModalProvider } from "../settings";
 import { GlobalSearch, SearchButton } from "./index";
 
 function Location() {
@@ -177,6 +182,132 @@ describe("global command palette", () => {
 		await waitFor(() =>
 			expect(document.activeElement).toBe(screen.getByRole("main")),
 		);
+	});
+});
+
+describe("Settings from search", () => {
+	let mounts = 0;
+	function View() {
+		useEffect(() => {
+			mounts += 1;
+		}, []);
+		return <Location />;
+	}
+	function SettingsApp({ mobile = false }: { mobile?: boolean }) {
+		const [visible, setVisible] = useState(true);
+		return (
+			<MemoryRouter initialEntries={["/dashboard"]}>
+				<SettingsModalProvider>
+					{visible && (
+						<SearchButton
+							onOpen={mobile ? () => setVisible(false) : undefined}
+						/>
+					)}
+					<GlobalSearch />
+					<main>
+						<View />
+					</main>
+				</SettingsModalProvider>
+			</MemoryRouter>
+		);
+	}
+	async function searchSettings() {
+		const opener = screen.getByRole("button", {
+			name: "Search tasks, projects and pages",
+		});
+		opener.focus();
+		fireEvent.click(opener);
+		const input = await screen.findByRole("combobox");
+		fireEvent.change(input, { target: { value: "settings" } });
+		return { opener, input };
+	}
+	function expectSettingsOverDashboard() {
+		const dialog = screen.getByRole("dialog", { name: "Settings" });
+		expect(screen.queryByRole("combobox")).toBeNull();
+		expect(screen.getByText("Profile panel")).toBeTruthy();
+		expect(screen.getByTestId("location").textContent).toBe("/dashboard");
+		expect(mounts).toBe(1);
+		return dialog;
+	}
+
+	it.each([
+		"Enter",
+		"click",
+	])("opens the Settings modal over the page on %s, then returns focus to the opener", async (how) => {
+		mounts = 0;
+		mocks.search.mockResolvedValue([]);
+		render(<SettingsApp />);
+		const { opener, input } = await searchSettings();
+		const option = await screen.findByRole("option", { name: /Settings/ });
+		if (how === "Enter") fireEvent.keyDown(input, { key: "Enter" });
+		else fireEvent.click(option);
+		const dialog = expectSettingsOverDashboard();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(dialog.contains(document.activeElement)).toBe(true);
+		fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
+		expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
+		expect(document.activeElement).toBe(opener);
+	});
+
+	it("closes dialogs left open behind search so Settings isn't stuck under them", async () => {
+		mounts = 0;
+		mocks.search.mockResolvedValue([]);
+		function Dialogs() {
+			const [open, setOpen] = useState(true);
+			return (
+				<>
+					<dialog data-testid="uncontrolled">
+						<button type="button">Inside new task</button>
+					</dialog>
+					{open && (
+						<dialog
+							open
+							data-testid="controlled"
+							onCancel={(event) => {
+								event.preventDefault();
+								setOpen(false);
+							}}
+						/>
+					)}
+				</>
+			);
+		}
+		render(
+			<>
+				<Dialogs />
+				<SettingsApp />
+			</>,
+		);
+		const uncontrolled = screen.getByTestId(
+			"uncontrolled",
+		) as HTMLDialogElement;
+		uncontrolled.showModal();
+		const inside = screen.getByRole("button", { name: "Inside new task" });
+		inside.focus();
+		fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+		const input = await screen.findByRole("combobox");
+		fireEvent.change(input, { target: { value: "settings" } });
+		await screen.findByRole("option", { name: /Settings/ });
+		fireEvent.keyDown(input, { key: "Enter" });
+		const dialog = expectSettingsOverDashboard();
+		expect(uncontrolled.hasAttribute("open")).toBe(false);
+		expect(screen.queryByTestId("controlled")).toBeNull();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(dialog.contains(document.activeElement)).toBe(true);
+		fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
+		expect(document.activeElement).toBe(screen.getByRole("main"));
+	});
+
+	it("returns focus to main when the mobile trigger is gone", async () => {
+		mounts = 0;
+		mocks.search.mockResolvedValue([]);
+		render(<SettingsApp mobile />);
+		const { input } = await searchSettings();
+		await screen.findByRole("option", { name: /Settings/ });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expectSettingsOverDashboard();
+		fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
+		expect(document.activeElement).toBe(screen.getByRole("main"));
 	});
 });
 
