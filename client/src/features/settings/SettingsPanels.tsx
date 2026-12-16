@@ -7,7 +7,7 @@ import { GithubSyncSection } from "./GithubSyncSection";
 import { InviteMemberSection } from "./InviteMemberSection";
 import LeaveWorkspaceSection from "./LeaveWorkspaceSection";
 import ManageMembersSection from "./ManageMembersSection";
-import { PasswordSettings } from "./PasswordSettings";
+
 import { ProfileDetails } from "./ProfileDetails";
 import { SettingsSection } from "./SettingsSection";
 import { canEditWorkspaceSettings } from "./settingsValidation";
@@ -21,7 +21,6 @@ export function ProfileSettingsPanel() {
 		<>
 			{user && <ProfileDetails />}
 			<AvatarSection />
-			<PasswordSettings />
 		</>
 	);
 }

@@ -28,6 +28,19 @@ export function createAuthApi(request: ApiRequest) {
 			request<{ ok: true }>("/auth/connections/" + provider, {
 				method: "DELETE",
 			}),
+		listSessions: () =>
+			request<{
+				sessions: {
+					id: string;
+					current: boolean;
+					createdAt: string;
+					expiresAt: string;
+				}[];
+			}>("/auth/sessions"),
+		revokeSession: (id: string) =>
+			request<{ ok: true }>("/auth/sessions/" + encodeURIComponent(id), {
+				method: "DELETE",
+			}),
 		updateProfile: (displayName: string) =>
 			request<{ displayName: string }>("/auth/profile", {
 				method: "PATCH",

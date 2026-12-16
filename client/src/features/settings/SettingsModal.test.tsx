@@ -167,7 +167,8 @@ describe("SettingsModal", () => {
 		expect(navItem("General").getAttribute("aria-current")).toBeNull();
 		expect(navItem("General").className).not.toContain("bg-selected");
 		expect(screen.getByTestId("avatar")).toBeTruthy();
-		expect(screen.getByTestId("password")).toBeTruthy();
+		expect(screen.queryByTestId("password")).toBeNull();
+		expect(screen.getByRole("button", { name: "Security" })).toBeTruthy();
 		for (const id of WORKSPACE_IDS) expect(screen.queryByTestId(id)).toBeNull();
 	});
 

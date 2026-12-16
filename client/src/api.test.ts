@@ -109,6 +109,8 @@ describe("api compatibility surface", () => {
 				"getConnections",
 				"connectAccount",
 				"disconnectAccount",
+				"listSessions",
+				"revokeSession",
 				"updateProfile",
 				"updateSettings",
 				"updateTrackerItem",
