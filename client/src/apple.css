@@ -73,6 +73,10 @@
 	:is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-glow) {
 		--tw-shadow: 0 0 #0000;
 	}
+	button.rounded-full.text-sm.pr-3.pl-2\.5,
+	button.rounded-pill.text-xs.flex-1 {
+		border-radius: var(--radius-md);
+	}
 	/* Text actions use compact corners. Keep chips and square icon controls intact. */
 	:is(button, a, label):is(.rounded-pill, .rounded-full):is(
 			.text-sm,
@@ -116,11 +120,6 @@
 	[role="tab"][aria-selected="true"] {
 		color: var(--ui-link);
 		border-color: var(--ui-link);
-	}
-	/* Keep category icons and labels colored on quiet column surfaces. */
-	section[class*="bg-cat-"] {
-		background-color: var(--ui-subtle);
-		border-color: var(--ui-line);
 	}
 	.cursor-grab.bg-white {
 		padding: 12px 16px;

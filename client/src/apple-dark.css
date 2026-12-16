@@ -91,10 +91,18 @@
 			.bg-error-500,
 			.bg-success-500,
 			.bg-accent-600
-		).text-white:not(:disabled) {
+		).text-white:not(:disabled),
+	.bg-primary-600:not(:disabled) > .text-white {
 		color: var(--ui-on-action);
 	}
-	:is(.fixed, .absolute):is([class*="bg-neutral-900/"], [class*="bg-body/"]),
+	:is(.fixed, .absolute):is(
+			.bg-neutral-900\/15,
+			.bg-neutral-900\/30,
+			.bg-neutral-900\/40,
+			.bg-body\/40,
+			.bg-body\/50,
+			.bg-body\/80
+		),
 	dialog:not(.backdrop\:bg-transparent)::backdrop {
 		background-color: rgb(0 0 0 / 58%);
 	}
