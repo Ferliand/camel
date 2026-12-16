@@ -163,7 +163,7 @@ afterEach(() => {
 });
 
 describe("BoardPageSurface filters", () => {
-	it("restores saved filters and density after remounting", async () => {
+	it("restores saved filters, folded columns and density after remounting", async () => {
 		const rendered = await renderBoard();
 		const click = (name: string) =>
 			fireEvent.click(screen.getByRole("button", { name }));
@@ -172,6 +172,8 @@ describe("BoardPageSurface filters", () => {
 				name: "Card density",
 			}) as HTMLSelectElement;
 		fireEvent.change(density(), { target: { value: "Compact" } });
+		click("Collapse Doing column");
+		expect(screen.queryByText("Polish header")).toBeNull();
 		chooseLabel("20");
 		expect(
 			screen.getByRole("button", { name: /^Filters/ }).textContent,
@@ -182,6 +184,7 @@ describe("BoardPageSurface filters", () => {
 		click("Save view");
 		fireEvent.keyDown(screen.getByLabelText("View name"), { key: "Escape" });
 		expect(screen.queryByLabelText("View name")).toBeNull();
+		click("Expand Doing column");
 		fireEvent.change(density(), { target: { value: "Comfortable" } });
 		rendered.unmount();
 		await renderBoard();
@@ -191,6 +194,9 @@ describe("BoardPageSurface filters", () => {
 		click("Bug triage");
 		expect(density().value).toBe("Compact");
 		expect(screen.queryByText("Write docs")).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Expand Doing column" }),
+		).toBeTruthy();
 	});
 	it("keeps views in their workspace and confirms deletion", async () => {
 		const { rerender } = await renderBoard();

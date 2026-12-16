@@ -138,7 +138,7 @@ export function BoardDisplayControls({
 							</form>
 							{duplicate && <p role="alert">Choose a different name.</p>}
 							<p className="text-[12px] text-neutral-700">
-								Saves filters and card density.
+								Saves filters, card density and folded columns.
 							</p>
 							{storageError && (
 								<p role="alert">

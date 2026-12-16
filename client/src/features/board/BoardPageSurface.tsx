@@ -57,7 +57,7 @@ export function BoardPageSurface({
 		setBoardViewMode,
 	} = useWorkspace();
 	const personal = usePersonalBoard(user?.id, activeWorkspaceId);
-	const { filters, setFilters, prefs } = personal;
+	const { filters, setFilters, prefs, toggleColumn } = personal;
 	const timezone = activeWorkspace?.timezone;
 	const today = useWorkspaceToday(timezone, filters.dueThisWeek);
 	const cardFilter = useMemo(() => {
@@ -85,6 +85,7 @@ export function BoardPageSurface({
 	const consumeCreateTarget = useCallback(() => setCreateTarget(null), []);
 	const onNewTask = (columnId: number) => {
 		if (activeWorkspaceId === null) return;
+		if (prefs.collapsed.includes(columnId)) toggleColumn(columnId);
 		setCreateTarget({ workspaceId: activeWorkspaceId, columnId });
 		if (boardViewMode !== "board") setBoardViewMode("board");
 	};
@@ -210,6 +211,8 @@ export function BoardPageSurface({
 											style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
 										>
 											<ColumnView
+												collapsed={prefs.collapsed.includes(column.id)}
+												onToggleColumn={toggleColumn}
 												column={column}
 												onOpenCard={onOpenCard}
 												onSaveCard={onSaveCard}

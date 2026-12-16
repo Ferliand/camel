@@ -3,7 +3,13 @@ import {
 	SortableContext,
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Check, Circle, Settings2 } from "lucide-react";
+import {
+	Check,
+	Circle,
+	PanelLeftClose,
+	PanelLeftOpen,
+	Settings2,
+} from "lucide-react";
 import { memo, useId, useMemo, useRef, useState } from "react";
 import type { BoardCreatePayload } from "../../shared/taskCreateContracts";
 import type { Card, Column } from "../../types";
@@ -16,6 +22,8 @@ import { resolveColumnAppearance } from "./columnStyleResolver";
 import DoneColumnStack from "./DoneColumnStack";
 
 interface Props {
+	collapsed?: boolean;
+	onToggleColumn?: (id: number) => void;
 	column: Column;
 	onOpenCard: (card: Card) => void;
 	onSaveCard?: CardSaveHandler;
@@ -59,7 +67,7 @@ function WipBadge({
 }) {
 	if (status === "unlimited") {
 		return (
-			<span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-neutral-700">
+			<span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[12px] font-medium tabular-nums text-neutral-700">
 				{column.cards.length}
 			</span>
 		);
@@ -68,7 +76,7 @@ function WipBadge({
 	return (
 		<span
 			title={label}
-			className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${className}`}
+			className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${className}`}
 		>
 			<span className="sr-only">{label}: </span>
 			{column.cards.length} / {column.wipLimit}
@@ -79,6 +87,8 @@ function WipBadge({
 export default memo(ColumnView);
 
 function ColumnView({
+	collapsed = false,
+	onToggleColumn,
 	column,
 	onOpenCard,
 	onSaveCard,
@@ -101,9 +111,10 @@ function ColumnView({
 		stackable && !doneExpanded ? shownCards.slice(0, 1) : shownCards;
 	const [addCardTriggerSlot, setAddCardTriggerSlot] =
 		useState<HTMLDivElement | null>(null);
-	const columnRef = useRef<HTMLElement>(null);
+	const columnRef = useRef<HTMLDivElement>(null);
 	const columnMenuRef = useRef<HTMLButtonElement>(null);
 	const { setNodeRef, isOver } = useDroppable({
+		disabled: collapsed,
 		id: `col-${column.id}`,
 		data: { type: "column", columnId: column.id },
 	});
@@ -127,16 +138,47 @@ function ColumnView({
 
 	return (
 		<section
-			ref={columnRef}
 			aria-labelledby={headingId}
-			className={`w-72 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-lg border transition-colors scrollbar-none ${editing ? "" : "scroll-pt-12"} ${colorClassName}`}
+			className={`flex min-h-0 flex-col ${collapsed ? "w-11" : "w-72"} overflow-clip rounded-lg border transition-colors ${colorClassName}`}
 			style={colorStyle}
 		>
 			<header
-				className={`px-3.5 pt-3.5 ${editing ? "" : `sticky top-0 z-10 ${over ? "bg-error-100" : "bg-inherit"}`}`}
+				className={
+					collapsed
+						? "flex flex-col items-center py-2"
+						: "flex shrink-0 items-center gap-1 px-2 py-2"
+				}
 			>
-				<div className="flex items-center justify-between gap-2">
-					<div className="flex min-w-0 items-center gap-2">
+				{onToggleColumn && (
+					<button
+						type="button"
+						title={column.title}
+						aria-expanded={!collapsed}
+						aria-label={`${collapsed ? "Expand" : "Collapse"} ${column.title} column`}
+						onClick={() => onToggleColumn(id)}
+						className={`flex shrink-0 items-center justify-center gap-2 rounded-sm text-neutral-700 hover:bg-white focus-visible:outline-2 focus-visible:outline-primary-600 ${collapsed ? "flex-col px-1 py-1" : "order-last size-7"}`}
+					>
+						{collapsed ? (
+							<>
+								<PanelLeftOpen size={15} aria-hidden />
+								<span className="text-sm font-semibold [writing-mode:vertical-rl]">
+									{column.title}
+								</span>
+								<WipBadge column={column} status={status} />
+							</>
+						) : (
+							<PanelLeftClose size={15} aria-hidden />
+						)}
+					</button>
+				)}
+				<div
+					className={
+						collapsed
+							? "hidden"
+							: "flex min-w-0 flex-1 items-center justify-between gap-1"
+					}
+				>
+					<div className="flex min-w-0 items-center gap-1.5">
 						<span
 							role="img"
 							aria-label={isDone ? "Done" : "Open"}
@@ -146,7 +188,7 @@ function ColumnView({
 						</span>
 						<h2
 							id={headingId}
-							className="truncate text-[15px] font-bold text-ink"
+							className="truncate text-[15px] font-semibold text-ink"
 						>
 							{column.title}
 						</h2>
@@ -175,7 +217,10 @@ function ColumnView({
 					</div>
 				</div>
 			</header>
-			<div className="px-2.5 pb-2.5">
+			<div
+				ref={columnRef}
+				className={`min-h-0 overflow-x-clip overflow-y-auto overscroll-y-contain px-2 pb-2 scrollbar-none ${collapsed ? "hidden" : ""} ${over ? "" : "bg-neutral-100"}`}
+			>
 				{column.policy && !editing && (
 					<ColumnPolicy key={column.policy} policy={column.policy} />
 				)}
@@ -196,25 +241,26 @@ function ColumnView({
 				>
 					<div
 						ref={setNodeRef}
-						className={`mt-2 flex min-h-16 flex-col gap-2 rounded-lg transition-colors ${
+						className={`mt-2 flex min-h-16 flex-col gap-1.5 rounded-lg transition-colors ${
 							isOver ? "bg-primary-100/40" : ""
 						}`}
 					>
 						{shownCards.length === 0 && (
-							<p className="rounded-lg border border-dashed border-neutral-300 bg-white/60 px-3 py-6 text-center text-xs text-neutral-700">
+							<p className="rounded-lg border border-dashed border-neutral-300 bg-white/60 px-3 py-6 text-center text-[12px] text-neutral-700">
 								{column.cards.length === 0
 									? "Nothing here yet."
 									: "No matching cards"}
 							</p>
 						)}
-						{visibleCards.map((card) => (
-							<CardView
-								key={card.id}
-								card={card}
-								onOpen={onOpenCard}
-								onSaveCard={onSaveCard}
-							/>
-						))}
+						{!collapsed &&
+							visibleCards.map((card) => (
+								<CardView
+									key={card.id}
+									card={card}
+									onOpen={onOpenCard}
+									onSaveCard={onSaveCard}
+								/>
+							))}
 						{stackable && (
 							<DoneColumnStack
 								title={column.title}
