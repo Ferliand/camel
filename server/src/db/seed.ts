@@ -1,10 +1,12 @@
 import { pathToFileURL } from "node:url";
 import bcrypt from "bcryptjs";
 import { sql } from "kysely";
+import { config } from "../config.js";
 import { allocateCardIdentity } from "../core/allocate-card-identity.js";
 import { POSITION_GAP } from "../core/position.js";
 import { seedTrackerVocabulary } from "../core/tracker-vocabulary-seed.js";
-import { db, type DBExecutor } from "./kysely.js";
+import { type DBExecutor, db } from "./kysely.js";
+import { assertSeedAllowed, demoUserValues } from "./seed-guard.js";
 
 type DemoCard = {
 	columnIndex: number;
@@ -103,6 +105,11 @@ export async function seedDemoCards(
 }
 
 async function seed() {
+	assertSeedAllowed({
+		NODE_ENV: config.NODE_ENV,
+		DATABASE_URL: config.DATABASE_URL,
+		ALLOW_REMOTE_SEED: process.env.ALLOW_REMOTE_SEED,
+	});
 	const countRow = await db
 		.selectFrom("columns")
 		.select(sql<number>`count(*)::int`.as("n"))
@@ -117,11 +124,7 @@ async function seed() {
 	const hash = await bcrypt.hash("password", 10);
 	const user = await db
 		.insertInto("users")
-		.values({
-			username: "demo",
-			display_name: "Demo User",
-			password_hash: hash,
-		})
+		.values(demoUserValues(hash))
 		.onConflict((oc) =>
 			oc.column("username").doUpdateSet((eb) => ({
 				username: eb.ref("excluded.username"),
@@ -196,7 +199,7 @@ async function seed() {
 	await seedDemoCards(workspaceId, columnIds, columns);
 
 	console.log(
-		"Seeded demo user (username: demo, password: password), 4 columns and 6 cards.",
+		"Seeded verified demo user (username: demo, password: password), 4 columns and 6 cards.",
 	);
 	await db.destroy();
 }
