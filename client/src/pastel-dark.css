@@ -1,83 +1,164 @@
 :root[data-theme="pastel"][data-color-mode="dark"] {
 	color-scheme: dark;
-	--color-neutral-50: #211f2c;
-	--color-neutral-100: #191827;
-	--color-neutral-200: #434156;
-	--color-neutral-300: #55526a;
-	--color-neutral-400: #a8a4be;
-	--color-neutral-500: #b0acc5;
-	--color-neutral-600: #bcb9ce;
-	--color-neutral-700: #d1cde1;
-	--color-neutral-800: #dcd9ec;
-	--color-neutral-900: #eae7f8;
-	--color-neutral-950: #f6f4ff;
-	--color-ink: #f6f4ff;
-	--ui-surface: #252432;
-	--ui-elevated: #302f40;
-	--ui-secondary: var(--ui-surface);
-	--ui-on-action: #211f30;
-	--ui-focus-ring: #c4afff80;
+	--color-neutral-50: #202023;
+	--color-neutral-100: #1b1b1e;
+	--color-neutral-200: #38383f;
+	--color-neutral-300: #505057;
+	--color-neutral-400: #96969f;
+	--color-neutral-500: #a1a1aa;
+	--color-neutral-600: #a9a9b3;
+	--color-neutral-700: #c4c4cc;
+	--color-neutral-800: #d5d5dc;
+	--color-neutral-900: #e2e2e7;
+	--color-neutral-950: #ededf0;
+	--color-ink: #ededf0;
+	--ui-surface: #151517;
+	--ui-elevated: #26262b;
+	--ui-secondary: var(--ui-elevated);
+	--ui-muted: #a1a1aa;
+	--ui-action: #c4b5fd;
+	--ui-action-hover: #d7ccff;
+	--ui-on-action: #19171f;
+	--ui-focus-ring: #c4b5fd80;
 	--ui-invalid-ring: #ff939980;
-	--ui-canvas: linear-gradient(135deg, #211d26, #191827);
-	--chart-throughput: #c4afff;
-	--chart-lead-time: #ffb693;
-	--chart-cycle-time: #83ccff;
-	--chart-wip: #80dca7;
+	--ui-canvas: linear-gradient(#1b1b1e, #1b1b1e);
+	--chart-throughput: #c4b5fd;
+	--chart-lead-time: #fdba9a;
+	--chart-cycle-time: #93c5fd;
+	--chart-wip: #86efac;
 	--chart-grid: var(--color-neutral-200);
 	--chart-tick: var(--color-neutral-600);
-	--color-primary-100: #342c51;
-	--color-primary-200: #45396a;
+	--color-primary-100: #302d3c;
+	--color-primary-200: #423d51;
 	--color-primary-300: #61518b;
 	--color-primary-400: #9882d7;
 	--color-primary-500: #b499ff;
-	--color-primary-600: #c4afff;
+	--color-primary-600: #c4b5fd;
 	--color-primary-700: #d7c7ff;
 	--color-primary-800: #e2d7ff;
 	--color-primary-900: #efeaff;
-	--color-accent-100: #422c2c;
-	--color-accent-200: #573931;
+	--color-accent-100: #352c29;
+	--color-accent-200: #483931;
 	--color-accent-300: #835548;
 	--color-accent-400: #d18772;
 	--color-accent-500: #ff9e81;
-	--color-accent-600: #ffb693;
+	--color-accent-600: #fdba9a;
 	--color-accent-700: #ffcbb4;
 	--color-accent-800: #ffdbcd;
 	--color-accent-900: #ffede2;
-	--color-success-100: oklch(26% 0.04 150);
-	--color-success-500: oklch(75% 0.13 150);
-	--color-success-900: oklch(87% 0.08 150);
-	--color-warning-100: oklch(26% 0.04 80);
-	--color-warning-500: oklch(75% 0.13 80);
-	--color-warning-900: oklch(87% 0.08 80);
-	--color-error-100: oklch(26% 0.04 25);
-	--color-error-500: oklch(75% 0.13 25);
-	--color-error-900: oklch(87% 0.08 25);
-	--color-info-100: oklch(26% 0.04 245);
-	--color-info-500: oklch(75% 0.13 245);
-	--color-info-900: oklch(87% 0.08 245);
-	--color-cat-lavender-100: oklch(26% 0.035 290);
-	--color-cat-lavender-200: oklch(32% 0.05 290);
-	--color-cat-lavender-700: oklch(88% 0.075 290);
-	--color-cat-sky-100: oklch(26% 0.035 240);
-	--color-cat-sky-200: oklch(32% 0.05 240);
-	--color-cat-sky-700: oklch(88% 0.075 240);
-	--color-cat-butter-100: oklch(26% 0.035 90);
-	--color-cat-butter-200: oklch(32% 0.05 90);
-	--color-cat-butter-700: oklch(88% 0.075 90);
-	--color-cat-mint-100: oklch(26% 0.035 165);
-	--color-cat-mint-200: oklch(32% 0.05 165);
-	--color-cat-mint-700: oklch(88% 0.075 165);
-	--color-cat-peach-100: oklch(26% 0.035 40);
-	--color-cat-peach-200: oklch(32% 0.05 40);
-	--color-cat-peach-700: oklch(88% 0.075 40);
-	--color-cat-rose-100: oklch(26% 0.035 355);
-	--color-cat-rose-200: oklch(32% 0.05 355);
-	--color-cat-rose-700: oklch(88% 0.075 355);
 
+	--color-cat-lavender-700: #c4b5fd;
+	--color-cat-lavender-500: var(--color-cat-lavender-700);
+	--color-cat-lavender-100: color-mix(
+		in srgb,
+		var(--color-cat-lavender-700) 6%,
+		var(--ui-surface)
+	);
+	--color-cat-lavender-200: color-mix(
+		in srgb,
+		var(--color-cat-lavender-700) 14%,
+		var(--ui-surface)
+	);
+	--color-cat-peach-700: #fdba9a;
+	--color-cat-peach-500: var(--color-cat-peach-700);
+	--color-cat-peach-100: color-mix(
+		in srgb,
+		var(--color-cat-peach-700) 6%,
+		var(--ui-surface)
+	);
+	--color-cat-peach-200: color-mix(
+		in srgb,
+		var(--color-cat-peach-700) 14%,
+		var(--ui-surface)
+	);
+	--color-cat-sky-700: #93c5fd;
+	--color-cat-sky-500: var(--color-cat-sky-700);
+	--color-cat-sky-100: color-mix(
+		in srgb,
+		var(--color-cat-sky-700) 6%,
+		var(--ui-surface)
+	);
+	--color-cat-sky-200: color-mix(
+		in srgb,
+		var(--color-cat-sky-700) 14%,
+		var(--ui-surface)
+	);
+	--color-cat-butter-700: #fde68a;
+	--color-cat-butter-500: var(--color-cat-butter-700);
+	--color-cat-butter-100: color-mix(
+		in srgb,
+		var(--color-cat-butter-700) 6%,
+		var(--ui-surface)
+	);
+	--color-cat-butter-200: color-mix(
+		in srgb,
+		var(--color-cat-butter-700) 14%,
+		var(--ui-surface)
+	);
+	--color-cat-mint-700: #86efac;
+	--color-cat-mint-500: var(--color-cat-mint-700);
+	--color-cat-mint-100: color-mix(
+		in srgb,
+		var(--color-cat-mint-700) 6%,
+		var(--ui-surface)
+	);
+	--color-cat-mint-200: color-mix(
+		in srgb,
+		var(--color-cat-mint-700) 14%,
+		var(--ui-surface)
+	);
+	--color-cat-rose-700: #fda4ba;
+	--color-cat-rose-500: var(--color-cat-rose-700);
+	--color-cat-rose-100: color-mix(
+		in srgb,
+		var(--color-cat-rose-700) 6%,
+		var(--ui-surface)
+	);
+	--color-cat-rose-200: color-mix(
+		in srgb,
+		var(--color-cat-rose-700) 14%,
+		var(--ui-surface)
+	);
+	--color-error-100: var(--color-cat-rose-200);
+	--color-error-500: var(--color-cat-rose-500);
+	--color-error-900: var(--color-cat-rose-700);
+	--color-success-100: var(--color-cat-mint-200);
+	--color-success-500: var(--color-cat-mint-500);
+	--color-success-900: var(--color-cat-mint-700);
+	--color-warning-100: var(--color-cat-butter-200);
+	--color-warning-500: var(--color-cat-butter-500);
+	--color-warning-900: var(--color-cat-butter-700);
+	--color-info-100: var(--color-cat-sky-200);
+	--color-info-500: var(--color-cat-sky-500);
+	--color-info-900: var(--color-cat-sky-700);
+
+	/* The inline column palette supplies the original user-selected hue. */
+	.custom-column {
+		background-color: color-mix(
+			in srgb,
+			var(--column-color) 6%,
+			var(--ui-surface)
+		) !important;
+		border-color: color-mix(
+			in srgb,
+			var(--column-color) 22%,
+			var(--ui-surface)
+		) !important;
+	}
+	.bg-ink:not(:disabled) {
+		background-color: var(--ui-action);
+	}
+	button.bg-ink:enabled:hover,
+	a.bg-ink:hover {
+		background-color: var(--ui-action-hover);
+	}
+	.checklist-progress .bg-ink {
+		background-color: var(--color-cat-mint-700);
+	}
 	/* Legacy utility surfaces coexist with semantic components. Keep avatar
 	   foregrounds white and scope inverted text to light action fills. */
 	:is(.bg-white, [class*="bg-white/"], .hover\:bg-white:hover) {
-		--color-white: var(--ui-surface);
+		--color-white: var(--ui-elevated);
 	}
 	:is(
 			.bg-ink,

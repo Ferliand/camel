@@ -105,9 +105,11 @@ function ColumnView({
 	);
 
 	const colorClassName =
-		appearance.kind === "inline" ? "" : appearance.className;
+		appearance.kind === "inline" ? "custom-column" : appearance.className;
 	const colorStyle =
-		appearance.kind === "inline" ? appearance.style : undefined;
+		appearance.kind === "inline"
+			? { ...appearance.style, "--column-color": appearance.style.borderColor }
+			: undefined;
 	const StatusIcon = isDone ? Check : Circle;
 	const iconClassName =
 		appearance.kind === "default" || appearance.kind === "legacy"
