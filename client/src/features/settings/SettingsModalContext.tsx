@@ -49,7 +49,10 @@ export function SettingsModalProvider({ children }: { children: ReactNode }) {
 			const active = document.activeElement;
 			openerRef.current =
 				opts?.returnFocusTo ?? (active instanceof HTMLElement ? active : null);
-			setState({ section, focusInvite: Boolean(opts?.focusInvite) });
+			setState({
+				section: opts?.focusInvite ? "members" : section,
+				focusInvite: Boolean(opts?.focusInvite),
+			});
 		},
 		[],
 	);

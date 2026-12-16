@@ -14,6 +14,7 @@ import {
 	lockWorkspaceForSettingsWrite,
 } from "./settings-repo.js";
 import { parseWorkspaceId } from "./settings-schemas.js";
+import { timezoneSettings } from "./timezone.js";
 
 export { UPLOADS_DIR } from "./settings-logo.js";
 export {
@@ -43,6 +44,8 @@ export function hasResetAppRoute(): boolean {
 
 export const settingsRouter = Router({ mergeParams: true });
 
+settingsRouter.get("/timezone", timezoneSettings);
+settingsRouter.patch("/timezone", timezoneSettings);
 settingsRouter.get("/", async (req, res) => {
 	const workspace = parseWorkspaceId(req.params);
 	if (!workspace.ok) return sendValidationError(res, workspace.body);

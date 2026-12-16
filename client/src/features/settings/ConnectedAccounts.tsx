@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
+import { buttonPrimaryClass } from "../../shared/atomClasses";
 
 const labels = { google: "Google", github: "GitHub" };
 export function ConnectedAccounts() {
@@ -82,7 +83,7 @@ export function ConnectedAccounts() {
 						</span>
 						<button
 							type="button"
-							className="rounded-md border border-line px-3 py-2 disabled:opacity-50"
+							className={buttonPrimaryClass}
 							disabled={busy}
 							aria-label={
 								(data[provider] ? "Disconnect " : "Connect ") + labels[provider]
