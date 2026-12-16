@@ -33,6 +33,6 @@ export const buttonSecondaryClass =
 export const buttonGhostClass =
 	"inline-flex items-center justify-center gap-1.5 rounded-pill px-3 py-1.5 text-sm font-semibold text-link-hover transition-colors hover:bg-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:text-disabled disabled:hover:bg-transparent";
 
-/** Sidebar section label on canvas (brief `xs` token: 10px / 700 / uppercase / +0.08em). */
+/** Sidebar section label on canvas (brief `xs` token: 12px / 700 / uppercase / +0.08em). */
 export const sidebarSectionLabelClass =
-	"text-[10px] font-bold uppercase tracking-[0.08em] text-muted";
+	"text-xs font-bold uppercase tracking-[0.08em] text-muted";

@@ -13,7 +13,7 @@ export const COLORS = {
 	tick: "var(--chart-tick)",
 };
 
-export const AXIS_TICK = { fill: COLORS.tick, fontSize: 11 };
+export const AXIS_TICK = { fill: COLORS.tick, fontSize: "0.75rem" };
 
 export interface ChartPoint {
 	week: string;

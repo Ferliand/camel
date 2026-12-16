@@ -81,7 +81,7 @@ export default function InboxDetailPane({
 						id={titleId}
 						ref={headingRef}
 						tabIndex={-1}
-						className={`font-semibold text-ink leading-[1.3] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${simple ? "text-base" : "text-[20px]"}`}
+						className={`font-semibold text-ink leading-[1.3] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${simple ? "text-base" : "text-[1.25rem]"}`}
 					>
 						{inboxTitle(n)}
 					</h2>

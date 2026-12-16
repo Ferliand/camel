@@ -172,7 +172,7 @@ export default function InboxNotificationItem({
 
 					<span
 						id={labelId}
-						className={`mt-1 inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium ${chip}`}
+						className={`mt-1 inline-flex rounded px-1.5 py-0.5 text-xs font-medium ${chip}`}
 					>
 						{label}
 					</span>

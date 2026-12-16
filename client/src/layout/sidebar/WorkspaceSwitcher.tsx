@@ -36,7 +36,7 @@ export function WorkspaceAvatar({
 	}
 	return (
 		<span
-			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-selected text-[10px] font-semibold text-selected-text"
+			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-selected text-xs font-semibold text-selected-text"
 			aria-hidden
 		>
 			{workspaceInitials(workspace.name)}

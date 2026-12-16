@@ -80,7 +80,7 @@ function ChartCard({
 }) {
 	return (
 		<section className="rounded-lg border border-line bg-surface p-5 shadow-md">
-			<h3 className="font-semibold text-[13px] text-label">{title}</h3>
+			<h3 className="font-semibold text-sm text-label">{title}</h3>
 			{emptyMessage ? (
 				<p className="mt-2 text-sm text-muted">{emptyMessage}</p>
 			) : (

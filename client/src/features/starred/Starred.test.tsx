@@ -159,7 +159,7 @@ describe("Starred", () => {
 		expect(screen.queryByText("Star this board")).toBeNull();
 		const heading = screen.getByRole("heading", { name: "Starred" });
 		for (const token of [
-			"text-[10px]",
+			"text-xs",
 			"font-bold",
 			"uppercase",
 			"tracking-[0.08em]",
