@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readTheme, saveTheme } from "./themePreference";
+import { type Appearance, readTheme, saveTheme } from "./themePreference";
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -7,7 +7,7 @@ afterEach(() => {
 	localStorage.removeItem("camel:theme:2");
 });
 
-const fallback = { theme: "pastel", mode: "light" };
+const fallback: Appearance = { theme: "pastel", mode: "light" };
 it("defaults to Pastel Light", () => expect(readTheme(1)).toEqual(fallback));
 it.each(["pastel", "apple", "dark"])("reads legacy %s", (value) => {
 	localStorage.setItem("camel:theme:1", value);
