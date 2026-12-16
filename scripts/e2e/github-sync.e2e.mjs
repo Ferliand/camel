@@ -95,7 +95,7 @@ describe("GitHub issue sync", { skip }, () => {
 		await page.goto(`${BASE_URL}/settings`);
 		await page
 			.getByRole("dialog", { name: "Settings" })
-			.getByRole("button", { name: "General", exact: true })
+			.getByRole("button", { name: "Integrations", exact: true })
 			.click();
 		await page.getByText(`Connected to ${REPO_NAME} by`).waitFor();
 	});

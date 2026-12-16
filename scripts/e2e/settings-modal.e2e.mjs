@@ -88,7 +88,7 @@ test("/settings deep link opens Settings on Profile over the board", async () =>
 	assert.equal(new URL(page.url()).pathname, "/board");
 });
 
-test("header Invite opens General with Username focused, staying on the page", async () => {
+test("header Invite opens Members with Username focused, staying on the page", async () => {
 	await page.goto(`${BASE_URL}/dashboard`);
 	// Wait out the "Loading dashboard..." placeholder: it is replaced by the
 	// loaded view, so marking it would look like a remount.
@@ -104,7 +104,7 @@ test("header Invite opens General with Username focused, staying on the page", a
 	await dialog.waitFor();
 	assert.equal(
 		await dialog
-			.getByRole("button", { name: "General", exact: true })
+			.getByRole("button", { name: "Members", exact: true })
 			.getAttribute("aria-current"),
 		"page",
 	);
