@@ -1,0 +1,123 @@
+/* Apple uses the same application tree, including portals under body. */
+:root[data-theme="apple"] {
+	color-scheme: light;
+	--font-sans:
+		-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+	--font-weight-normal: 400;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+	--font-weight-bold: 600;
+	--font-weight-extrabold: 600;
+	--text-xs: 12px;
+	--text-sm: 14px;
+	--text-base: 17px;
+	--text-md: 21px;
+	--text-lg: 24px;
+	--text-xl: 28px;
+	--text-2xl: 34px;
+	--text-3xl: 40px;
+	--radius-sm: 8px;
+	--radius-md: 8px;
+	--radius-lg: 8px;
+	--radius-xl: 8px;
+	--radius-pill: 980px;
+	--color-ink: #1d1d1f;
+	--color-neutral-50: #fafafa;
+	--color-neutral-100: #f5f5f7;
+	--color-neutral-200: #d2d2d7;
+	--color-neutral-300: #b6b6bc;
+	--color-neutral-400: #858585;
+	--color-neutral-500: #67676c;
+	--color-neutral-600: #626265;
+	--color-neutral-700: #474747;
+	--color-neutral-800: #333;
+	--color-neutral-900: #1d1d1f;
+	--color-neutral-950: var(--color-ink);
+	--color-primary-100: #e5f1ff;
+	--color-primary-200: #cde5ff;
+	--color-primary-300: #99ceff;
+	--color-primary-400: #2997ff;
+	--color-primary-500: #0071e3;
+	--color-primary-600: #0066cc;
+	--color-primary-700: #0055aa;
+	--color-primary-800: #004b99;
+	--color-primary-900: #003e80;
+	--ui-surface: #fff;
+	--ui-elevated: #fff;
+	--ui-secondary: var(--ui-surface);
+	--ui-canvas: linear-gradient(#f5f5f7, #f5f5f7);
+	--ui-hero: linear-gradient(135deg, #004b99, #0066cc);
+	--ui-focus-ring: var(--ui-focus);
+	--ui-action: #0071e3;
+	--ui-action-hover: #0066cc;
+	--ui-on-action: #fff;
+	--chart-throughput: #0066cc;
+	--chart-lead-time: #ab4900;
+	--chart-cycle-time: #7243ad;
+	--chart-wip: #13744b;
+	--chart-grid: var(--ui-line);
+	--chart-tick: var(--ui-muted);
+
+	body {
+		letter-spacing: -0.016em;
+	}
+	:is(h1, h2, h3) {
+		font-family:
+			-apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+		font-weight: 600;
+		letter-spacing: -0.012em;
+	}
+	.lucide {
+		stroke-width: 1.65;
+	}
+	:is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-glow) {
+		--tw-shadow: 0 0 #0000;
+	}
+	:is(button, a).bg-ink:not(:disabled) {
+		background-color: var(--ui-action);
+		color: var(--ui-on-action);
+		&:hover {
+			background-color: var(--ui-action-hover);
+		}
+	}
+	header button.bg-action,
+	:is(button, a).bg-secondary {
+		background-color: var(--ui-secondary);
+		border: 1px solid var(--ui-link);
+		&:hover {
+			background-color: var(--ui-selected);
+		}
+		color: var(--ui-link);
+	}
+	:focus-visible {
+		outline: 2px solid var(--ui-focus);
+		outline-offset: 2px;
+	}
+	:is(input, textarea, select):focus {
+		box-shadow: none;
+	}
+	[data-app-ui].bg-canvas > .bg-surface {
+		margin: 0;
+		border-radius: 0;
+		border-inline-start: 1px solid var(--ui-line);
+	}
+	header > div > .grid[class*="bg-cat-"] {
+		background-color: var(--ui-subtle);
+		color: var(--ui-content);
+	}
+	[role="tab"][aria-selected="true"] {
+		color: var(--ui-link);
+		border-color: var(--ui-link);
+	}
+	/* Keep category icons and labels colored on quiet column surfaces. */
+	section[class*="bg-cat-"] {
+		background-color: var(--ui-subtle);
+		border-color: var(--ui-line);
+	}
+	.cursor-grab.bg-white {
+		padding: 12px 16px;
+	}
+	[role="dialog"].shadow-xl {
+		border: 1px solid var(--ui-line);
+	}
+}
