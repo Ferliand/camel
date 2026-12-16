@@ -114,6 +114,7 @@ export function useTrackerRowKebabMenuChrome({
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (
 				e.key === "Escape" &&
+				!e.defaultPrevented &&
 				(activeField === null || activeField === "date")
 			)
 				closePanel();

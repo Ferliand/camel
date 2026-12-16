@@ -352,6 +352,17 @@ describe("TrackerRowKebabMenu", () => {
 			expect(node).toBe(panel);
 		});
 
+		it("leaves the panel open when a control inside already handled Escape", () => {
+			const { onOpenChange } = renderKebab();
+
+			const panel = getPanel();
+			const trigger = within(panel).getByRole("button", { name: "Labels" });
+			trigger.addEventListener("keydown", (e) => e.preventDefault());
+			fireEvent.keyDown(trigger, { key: "Escape" });
+
+			expect(onOpenChange).not.toHaveBeenCalledWith(false);
+		});
+
 		it("makes the properties panel modal and traps focus", () => {
 			renderKebab();
 

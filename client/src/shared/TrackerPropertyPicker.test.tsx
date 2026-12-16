@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TrackerPropertyPicker } from "./TrackerPropertyPicker";
 
@@ -122,5 +122,31 @@ describe("TrackerPropertyPicker inFlow (#253)", () => {
 
 		expect(panelOf().className).toContain("absolute");
 		expect(scrollIntoView).not.toHaveBeenCalled();
+	});
+});
+
+describe("TrackerPropertyPicker Escape (#253)", () => {
+	it("marks Escape as handled so the surrounding panel stays open", () => {
+		const onOpenChange = vi.fn();
+		render(
+			<TrackerPropertyPicker
+				placeholder="Labels"
+				triggerLabel="Labels"
+				icon={null}
+				searchPlaceholder="Change or add labels…"
+				options={options}
+				open
+				onOpenChange={onOpenChange}
+				onSelect={vi.fn()}
+			/>,
+		);
+
+		const notCancelled = fireEvent.keyDown(
+			screen.getByRole("combobox", { name: "Change or add labels…" }),
+			{ key: "Escape" },
+		);
+
+		expect(notCancelled).toBe(false);
+		expect(onOpenChange).toHaveBeenCalledWith(false);
 	});
 });

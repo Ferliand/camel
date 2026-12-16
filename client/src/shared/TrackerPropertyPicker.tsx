@@ -157,9 +157,10 @@ export function TrackerPropertyPicker({
 
 	const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === "Escape") {
-			// The picker only closes itself and restores focus. Owners with their
-			// own Escape handling (a dialog, say) must check whether a picker is
-			// open before acting — this does not stop the event reaching them.
+			// The picker closes itself and restores focus, and marks the key as
+			// handled. Owners with their own Escape handling (a dialog, say)
+			// should skip a defaultPrevented Escape so only the picker closes.
+			e.preventDefault();
 			close();
 			return;
 		}
