@@ -282,12 +282,15 @@ export default function BoardCardTaxonomyFields({
 			<div className="flex flex-wrap items-start gap-x-3 gap-y-2 empty:hidden">
 				{children && <div className="min-w-0 flex-[1_1_12rem]">{children}</div>}
 				{showPriorityPicker && (
-					<div className="max-w-full min-w-0">
+					<div className="w-28 max-w-full min-w-0">
 						<span className="mb-1 block text-sm font-medium text-neutral-700">
 							Priority
 						</span>
 						<TrackerPropertyPicker
 							placeholder="Priority"
+							align="right"
+							portal
+							size="row"
 							value={selectedPriority?.name}
 							icon={
 								<PriorityGlyph

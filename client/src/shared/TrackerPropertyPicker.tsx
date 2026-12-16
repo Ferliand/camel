@@ -43,6 +43,8 @@ interface Props {
 	 */
 	triggerLabel?: string;
 	align?: "left" | "right";
+	/** Render the menu outside a scrollable host while keeping the chip trigger. */
+	portal?: boolean;
 	/**
 	 * "compact" matches label chips in the detail rail. "row" is the quiet,
 	 * borderless trigger for a tracker list row — placeholder text with no
@@ -73,6 +75,7 @@ export function TrackerPropertyPicker({
 	variant = "chip",
 	triggerLabel,
 	align = "left",
+	portal = false,
 	size = "default",
 	iconOnly = false,
 }: Props) {
@@ -86,7 +89,9 @@ export function TrackerPropertyPicker({
 	const rootRef = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const popoverRef = useRef<HTMLDivElement>(null);
+	const searchRef = useRef<HTMLInputElement>(null);
 	const listboxId = useId();
+	const portaled = portal || variant === "inline";
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
@@ -116,7 +121,7 @@ export function TrackerPropertyPicker({
 	}, [open, onOpenChange]);
 
 	useLayoutEffect(() => {
-		if (!open || variant !== "inline") {
+		if (!open || !portaled) {
 			setPopoverCoords(null);
 			setPopoverPositioned(false);
 			return;
@@ -157,11 +162,17 @@ export function TrackerPropertyPicker({
 			document.removeEventListener("scroll", updatePosition, true);
 			resizeObserver?.disconnect();
 		};
-	}, [open, variant, align]);
+	}, [open, portaled, align]);
+
+	useLayoutEffect(() => {
+		if (open && portaled && popoverPositioned) {
+			searchRef.current?.focus({ preventScroll: true });
+		}
+	}, [open, portaled, popoverPositioned]);
 
 	const close = () => {
 		onOpenChange(false);
-		triggerRef.current?.focus();
+		triggerRef.current?.focus({ preventScroll: true });
 	};
 
 	const choose = (id: string) => {
@@ -174,6 +185,7 @@ export function TrackerPropertyPicker({
 			// The picker only closes itself and restores focus. Owners with their
 			// own Escape handling (a dialog, say) must check whether a picker is
 			// open before acting — this does not stop the event reaching them.
+			if (portal) e.stopPropagation();
 			close();
 			return;
 		}
@@ -224,6 +236,7 @@ export function TrackerPropertyPicker({
 			active={active}
 			onActiveChange={setActive}
 			onChoose={choose}
+			inputRef={portaled ? searchRef : undefined}
 		/>
 	);
 
@@ -269,7 +282,7 @@ export function TrackerPropertyPicker({
 			</button>
 
 			{open &&
-				(inline ? (
+				(portaled ? (
 					createPortal(
 						<div
 							ref={popoverRef}

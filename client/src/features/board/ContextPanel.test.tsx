@@ -432,6 +432,23 @@ describe("ContextPanel — ticket history section", () => {
 });
 
 describe("ContextPanel — taxonomy fields", () => {
+	it("opens priority outside the scrollable panel and restores focus without scrolling", async () => {
+		setBoard(makeCard({ priority: mockPriorities[1] }));
+		render(<ContextPanel />);
+		const trigger = await screen.findByRole("button", { name: "Low" });
+		const restoreFocus = vi.spyOn(trigger, "focus");
+		fireEvent.click(trigger);
+		const menu = screen.getByRole("listbox", { name: "Priority" });
+		expect(screen.getByRole("dialog").contains(menu)).toBe(false);
+		expect(document.activeElement).toBe(
+			screen.getByRole("combobox", { name: "Set priority to…" }),
+		);
+		fireEvent.click(within(menu).getByRole("option", { name: "High" }));
+		expect(trigger.textContent).toContain("High");
+		expect(restoreFocus).toHaveBeenCalledWith({ preventScroll: true });
+		restoreFocus.mockRestore();
+	});
+
 	it("includes version and taxonomy ids in save, then adopts baseline after success", async () => {
 		const saveCard = vi.fn().mockResolvedValue("saved");
 		setBoard(
