@@ -336,3 +336,26 @@ it("hides mode controls for Pastel", () => {
 	fireEvent.click(navItem("Appearance"));
 	expect(screen.queryByText("Color mode")).toBeNull();
 });
+
+it("keeps the selected Apple mode through a light-only Pastel visit", () => {
+	const { dialog } = open({ section: "appearance" });
+	const radio = (name: string) =>
+		screen.getByRole<HTMLInputElement>("radio", { name });
+	expect(radio("Pastel").checked).toBe(true);
+	radio("Pastel").focus();
+	pressKey("Tab");
+	expect(document.activeElement).toBe(
+		screen.getByRole("button", { name: "Close settings" }),
+	);
+	pressKey("Tab", true);
+	expect(document.activeElement).toBe(radio("Pastel"));
+	fireEvent.click(radio("Apple"));
+	fireEvent.click(radio("Dark"));
+	fireEvent.click(radio("Pastel"));
+	expect(document.documentElement.dataset.colorMode).toBe("light");
+	expect(screen.queryByRole("radio", { name: "Dark" })).toBeNull();
+	fireEvent.click(radio("Apple"));
+	expect(radio("Dark").checked).toBe(true);
+	expect(document.documentElement.dataset.colorMode).toBe("dark");
+	expect(dialog.isConnected).toBe(true);
+});

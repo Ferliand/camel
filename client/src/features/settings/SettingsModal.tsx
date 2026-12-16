@@ -73,7 +73,10 @@ export function SettingsModal({
 			}
 			// Only the selected option is a Tab stop in a native radio group.
 			const items = focusableIn(panel).filter(
-				(item) => !item.matches('input[name="color-mode"]:not(:checked)'),
+				(item) =>
+					!item.matches(
+						'input:is([name="color-mode"],[name="appearance-theme"]):not(:checked)',
+					),
 			);
 			const first = items[0];
 			const last = items[items.length - 1];
