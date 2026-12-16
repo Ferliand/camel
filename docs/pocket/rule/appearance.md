@@ -4,18 +4,18 @@ Keep [Pastel Light](creative-brief.md) as the CSS default. Apply the [Apple Ligh
 
 | CSS role | Pastel Light | Pastel Dark | Apple Light | Apple Dark |
 |---|---|---|---|---|
-| --ui-canvas | peach to lavender | #1b1b1e (sidebar) | #f5f5f7 | #000000 |
-| --ui-surface | white | #151517 | white | #1c1c1e |
-| --ui-elevated | white | #26262b | white | #2c2c2e |
+| --ui-canvas | peach to lavender | #483141 to #352d45 to #303052 | #f5f5f7 | #000000 |
+| --ui-surface | white | #1c1b27 | white | #1c1c1e |
+| --ui-elevated | white | #2d2b3b | white | #2c2c2e |
 | --ui-content | ink | #ededf0 | #1d1d1f | #f5f5f7 |
-| --ui-muted | neutral-600 | #a1a1aa | #626265 | #bcbcc2 |
-| --ui-line | neutral-200 | #38383f | #d2d2d7 | #38383a |
-| --ui-action / --ui-on-action | ink / white | #c4b5fd / #19171f | #0071e3 / white | #0a84ff / #000000 |
-| --ui-link / --ui-focus | primary-600 | #c4b5fd | #0066cc | #70baff |
+| --ui-muted | neutral-600 | #bab5ca | #626265 | #bcbcc2 |
+| --ui-line | neutral-200 | #474356 | #d2d2d7 | #38383a |
+| --ui-action / --ui-on-action | ink / white | #d2c2ff / #19171f | #0071e3 / white | #0a84ff / #000000 |
+| --ui-link / --ui-focus | primary-600 | #d2c2ff | #0066cc | #70baff |
 | Status tint / text | semantic 100 / 900 | 14% tint / pastel | semantic 100 / 900 | 26% / 87% lightness |
-| Category tint / text | cat 200 / 700 | 14% tint / pastel | cat 200 / 700 | 32% / 88% lightness |
+| Category tint / text | cat 200 / 700 | pastel / #19171f | cat 200 / 700 | 32% / 88% lightness |
 
-Pastel Dark uses a neutral board, elevated cards and 6% column tints. Use lavender #c4b5fd for actions, peach #fdba9a, sky #93c5fd, butter #fde68a, mint #86efac and rose #fda4ba for accents.
+Pastel Dark uses a plum to lavender sidebar gradient, charcoal canvas and elevated cards with soft shadows. Column backgrounds are lavender #51446f, peach #69454a, sky #33516b, butter #5e5036, mint #31584f and rose #67415b. Mix custom hues at 24% over the board. Keep badges bright with dark text. Use lavender #d2c2ff for actions, peach #fdba9a, sky #93c5fd, butter #fde68a, mint #86efac and rose #fda4ba for accents.
 
 Preserve category hues for success, warning, error, info and board categories. Keep labels alongside color. Check normal text at 4.5:1 and controls and focus at 3:1 against adjacent surfaces. Check charts, menus and portal overlays on desktop and mobile.
 
