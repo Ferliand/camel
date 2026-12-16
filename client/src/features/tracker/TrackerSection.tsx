@@ -157,7 +157,7 @@ export default function TrackerSection({
 				)}
 			</div>
 			{!collapsed && group.items.length > 0 && (
-				<div className="grid gap-1 px-1.5 pb-1.5">
+				<div className="grid grid-cols-1 gap-1 px-1.5 pb-1.5">
 					{group.items.map((item) => (
 						<TrackerRow
 							key={item.key}

@@ -243,7 +243,7 @@ describe("TrackerRow", () => {
 		renderRow();
 
 		expect(screen.getByTestId("row-inline-priority-CA-1").className).toContain(
-			"xl:block",
+			"xl:flex",
 		);
 		expect(screen.getByTestId("row-inline-project-CA-1").className).toContain(
 			"xl:block",
