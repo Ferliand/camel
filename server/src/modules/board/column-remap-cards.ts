@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import type { AuthUser } from "../../auth.js";
-import { firstNonDoneColumnId } from "../../core/column-status-map.js";
+import { columnStartsWork } from "../../core/column-status-map.js";
 import { buildRemapPlan } from "../../core/remap-card-statuses.js";
 import type { DBExecutor } from "../../db/kysely.js";
 import { getHumanColumns, recordActivity } from "../../lib/helpers.js";
@@ -54,18 +54,17 @@ export async function applyCardRemaps(
 	input: { workspaceId: number; actor: AuthUser },
 	remapData: RemapData,
 ) {
-	const backlogColumnId = firstNonDoneColumnId(remapData.afterColumns);
 	const cardEvents: RemapCardEvent[] = [];
 	for (const remap of remapData.plan) {
-		const targetIsDone =
-			remapData.afterColumns.find((column) => column.id === remap.columnId)
-				?.is_done ?? false;
+		const target = remapData.afterColumns.find(
+			(column) => column.id === remap.columnId,
+		);
 		const updatedCard = await updateRemappedCard(
 			trx,
 			input.workspaceId,
 			remap,
-			targetIsDone,
-			backlogColumnId,
+			target?.is_done ?? false,
+			target ? columnStartsWork(target) : false,
 		);
 		await recordCardRemapActivity(
 			trx,
@@ -83,14 +82,14 @@ async function updateRemappedCard(
 	workspaceId: number,
 	remap: Remap,
 	targetIsDone: boolean,
-	backlogColumnId: number | undefined,
+	startsWork: boolean,
 ) {
 	return trx
 		.updateTable("cards")
 		.set({
 			status_id: remap.statusId,
 			version: sql`version + 1`,
-			started_at: sql`CASE WHEN started_at IS NULL AND (${targetIsDone} OR ${remap.columnId !== backlogColumnId}) THEN now() ELSE started_at END`,
+			started_at: sql`CASE WHEN started_at IS NULL AND ${startsWork} THEN now() ELSE started_at END`,
 			done_at: sql`CASE WHEN ${targetIsDone} THEN COALESCE(done_at, now()) ELSE NULL END`,
 		})
 		.where("id", "=", remap.cardId)

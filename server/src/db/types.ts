@@ -174,6 +174,7 @@ export interface Columns {
 	reasoning: Generated<boolean>;
 	signable_assignee_id: number | null;
 	slug: string | null;
+	status_role: Generated<"backlog" | "todo" | "in_progress">;
 	system_prompt: string | null;
 	title: string;
 	tool_budget: number | null;

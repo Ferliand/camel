@@ -1,4 +1,18 @@
+import { z } from "zod";
 import { validateColumnName } from "./input-length.js";
+
+export const COLUMN_STATUS_ROLE_MESSAGE =
+	"statusRole must be backlog, todo, or in_progress";
+
+/** A Board column's configured status role (#284); Done uses `isDone`. */
+export const columnStatusRoleSchema = z.enum(
+	["backlog", "todo", "in_progress"],
+	{
+		error: COLUMN_STATUS_ROLE_MESSAGE,
+	},
+);
+
+export type ColumnStatusRoleInput = z.output<typeof columnStatusRoleSchema>;
 
 export const COLUMN_COLORS = [
 	"powder-blue",
@@ -22,9 +36,7 @@ export function parseOklchColor(
 	if (!match) return null;
 
 	const [, lRaw, cRaw, hRaw] = match;
-	const l = lRaw.endsWith("%")
-		? Number(lRaw.slice(0, -1)) / 100
-		: Number(lRaw);
+	const l = lRaw.endsWith("%") ? Number(lRaw.slice(0, -1)) / 100 : Number(lRaw);
 	const c = Number(cRaw);
 	const h = Number(hRaw);
 
@@ -55,6 +67,7 @@ export interface NormalizedColumn {
 	wipLimit: number | null;
 	policy: string;
 	isDone: boolean;
+	statusRole?: ColumnStatusRoleInput;
 }
 
 export interface ColumnBatchValidationResult {
@@ -79,10 +92,8 @@ export function validateColumnBatch(
 			return { valid: false, error: `columns[${i}] must be an object` };
 		}
 
-		const { title, color, wipLimit, policy, isDone } = col as Record<
-			string,
-			unknown
-		>;
+		const { title, color, wipLimit, policy, isDone, statusRole } =
+			col as Record<string, unknown>;
 
 		const titleValidation = validateColumnName(
 			typeof title === "string" ? title : "",
@@ -111,6 +122,17 @@ export function validateColumnBatch(
 			return { valid: false, error: "isDone must be a boolean" };
 		}
 
+		const parsedRole =
+			statusRole === undefined
+				? undefined
+				: columnStatusRoleSchema.safeParse(statusRole);
+		if (parsedRole && !parsedRole.success) {
+			return {
+				valid: false,
+				error: `columns[${i}].${COLUMN_STATUS_ROLE_MESSAGE}`,
+			};
+		}
+
 		const done = isDone === true;
 		if (done) doneCount++;
 
@@ -120,6 +142,7 @@ export function validateColumnBatch(
 			wipLimit: typeof wipLimit === "number" ? wipLimit : null,
 			policy: typeof policy === "string" ? policy : "",
 			isDone: done,
+			...(parsedRole?.success && { statusRole: parsedRole.data }),
 		});
 	}
 

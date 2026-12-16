@@ -54,6 +54,7 @@ columnsBatchRouter.post(
 					is_signable: boolean;
 					signable_assignee_id: number | null;
 					color: string | null;
+					status_role: "backlog" | "todo" | "in_progress";
 				}> = [];
 				for (let i = 0; i < normalized.length; i++) {
 					const col = normalized[i];
@@ -69,6 +70,8 @@ columnsBatchRouter.post(
 							is_signable: false,
 							signable_assignee_id: null,
 							color: col.color,
+							// Omitted roles fall back to the insert trigger's default (#284).
+							status_role: col.statusRole,
 						})
 						.returning(RETURNING_COLUMNS)
 						.executeTakeFirstOrThrow();

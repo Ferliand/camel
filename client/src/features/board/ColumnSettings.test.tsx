@@ -33,6 +33,7 @@ const column: Column = {
 	title: "In progress",
 	policy: "",
 	isDone: false,
+	statusRole: "todo",
 	isSignable: false,
 	signableAssigneeId: null,
 	wipLimit: null,
@@ -44,10 +45,10 @@ const onUpdateColumn = vi.fn().mockResolvedValue(undefined);
 const onDeleteColumn = vi.fn().mockResolvedValue(undefined);
 const onClose = vi.fn().mockResolvedValue(undefined);
 
-function renderSettings() {
+function renderSettings(overrides: Partial<Column> = {}) {
 	render(
 		<ColumnSettings
-			column={column}
+			column={{ ...column, ...overrides }}
 			onUpdateColumn={onUpdateColumn}
 			onDeleteColumn={onDeleteColumn}
 			onClose={onClose}
@@ -97,5 +98,73 @@ describe("ColumnSettings delete flow", () => {
 			expect(onUpdateColumn).toHaveBeenCalled();
 		});
 		expect(onDeleteColumn).not.toHaveBeenCalled();
+	});
+});
+
+describe("ColumnSettings status role (#284)", () => {
+	const statusSelect = () =>
+		screen.getByRole("combobox", { name: "Status" }) as HTMLSelectElement;
+	const save = () =>
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+	it("shows the column's role, or Done for the Done column", () => {
+		renderSettings();
+		expect(statusSelect().value).toBe("todo");
+		expect(
+			screen.getByText(
+				"Cards here show as Todo in Tracker and count as Not started in My Work.",
+			),
+		).toBeTruthy();
+		cleanup();
+
+		renderSettings({ isDone: true, statusRole: "in_progress" });
+		expect(statusSelect().value).toBe("done");
+		expect(
+			screen.getByText("Cards moved here will be marked as completed"),
+		).toBeTruthy();
+		expect(screen.queryByText(/Clearing the last Done column/)).toBeNull();
+	});
+
+	it("saves a new role with isDone false", async () => {
+		renderSettings();
+		fireEvent.change(statusSelect(), { target: { value: "in_progress" } });
+		expect(
+			screen.getByText(
+				"Cards here show as In Progress in Tracker and My Work.",
+			),
+		).toBeTruthy();
+		save();
+
+		await waitFor(() => {
+			expect(onUpdateColumn).toHaveBeenCalledWith(
+				12,
+				expect.objectContaining({ isDone: false, statusRole: "in_progress" }),
+			);
+		});
+	});
+
+	it("saves Done without sending a role", async () => {
+		renderSettings();
+		fireEvent.change(statusSelect(), { target: { value: "done" } });
+		save();
+
+		await waitFor(() => expect(onUpdateColumn).toHaveBeenCalled());
+		const patch = onUpdateColumn.mock.calls[0][1];
+		expect(patch.isDone).toBe(true);
+		expect(patch).not.toHaveProperty("statusRole");
+	});
+
+	it("moves a Done column back to Backlog and notes the cleared Done", async () => {
+		renderSettings({ isDone: true, statusRole: "in_progress" });
+		fireEvent.change(statusSelect(), { target: { value: "backlog" } });
+		expect(screen.getByText(/Clearing the last Done column/)).toBeTruthy();
+		save();
+
+		await waitFor(() => {
+			expect(onUpdateColumn).toHaveBeenCalledWith(
+				12,
+				expect.objectContaining({ isDone: false, statusRole: "backlog" }),
+			);
+		});
 	});
 });

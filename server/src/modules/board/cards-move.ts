@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { sql } from "kysely";
 import {
+	columnStartsWork,
 	mapColumnSlots,
 	statusIdForSlot,
 } from "../../core/column-status-map.js";
@@ -87,9 +88,7 @@ cardsMoveRouter.post(
 					"is_done",
 					"is_signable",
 					"signable_assignee_id",
-					sql<boolean>`(position = (SELECT MIN(position) FROM columns WHERE workspace_id = ${workspaceId}))`.as(
-						"is_first",
-					),
+					"status_role",
 				])
 				.where("id", "=", toColumnId)
 				.where("workspace_id", "=", workspaceId)
@@ -103,7 +102,7 @@ cardsMoveRouter.post(
 			if (!isSameColumn) {
 				const siblingColumns = await trx
 					.selectFrom("columns")
-					.select(["id", "position", "is_done"])
+					.select(["id", "position", "is_done", "status_role"])
 					.where("workspace_id", "=", workspaceId)
 					.where(sql<boolean>`board_id IS NOT DISTINCT FROM ${target.board_id}`)
 					.orderBy("position")
@@ -182,7 +181,7 @@ cardsMoveRouter.post(
 					...(destinationStatusId !== undefined
 						? { status_id: destinationStatusId }
 						: {}),
-					started_at: sql`CASE WHEN started_at IS NULL AND (${target.is_done} OR NOT ${target.is_first}) THEN now() ELSE started_at END`,
+					started_at: sql`CASE WHEN started_at IS NULL AND ${columnStartsWork(target)} THEN now() ELSE started_at END`,
 					done_at: sql`CASE WHEN ${target.is_done} THEN COALESCE(done_at, now()) ELSE NULL END`,
 				})
 				.where("id", "=", cardId)

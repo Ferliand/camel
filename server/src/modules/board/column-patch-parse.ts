@@ -3,11 +3,16 @@ import {
 	COLUMN_COLOR_VALIDATION_ERROR,
 	isValidColumnColor,
 } from "../../validators/column.js";
+import { parseWith } from "../../validators/http.js";
 import { validateColumnName } from "../../validators/input-length.js";
-import type { updateColumnWithIsDoneRemap } from "./column-is-done-remap.js";
+import {
+	COLUMN_STATUS_ROLE_MESSAGE,
+	columnStatusRoleSchema,
+} from "./board-schemas.js";
+import type { updateColumnWithStatusRemap } from "./column-is-done-remap.js";
 
 type ColumnPatchFields = Parameters<
-	typeof updateColumnWithIsDoneRemap
+	typeof updateColumnWithStatusRemap
 >[0]["patchFields"];
 
 type ColumnPatchInput = {
@@ -19,6 +24,7 @@ type ColumnPatchInput = {
 	signableAssigneeId?: number | null;
 	hasSignableAssigneeId: boolean;
 	color?: string | null;
+	statusRole?: ColumnStatusRole;
 };
 
 function buildColumnPatchFields(input: ColumnPatchInput) {
@@ -34,12 +40,19 @@ function buildColumnPatchFields(input: ColumnPatchInput) {
 		fields.signable_assignee_id = input.signableAssigneeId ?? null;
 	}
 	if (input.color !== undefined) fields.color = input.color;
+	if (input.statusRole !== undefined) fields.status_role = input.statusRole;
 	return fields;
 }
 
 export type ColumnPatchParse =
 	| { error: string }
-	| { patchFields: ColumnPatchFields; isDone: boolean | undefined };
+	| {
+			patchFields: ColumnPatchFields;
+			isDone: boolean | undefined;
+			statusRole: ColumnStatusRole | undefined;
+	  };
+
+type ColumnStatusRole = NonNullable<ColumnPatchFields["status_role"]>;
 
 /** Validates a PATCH /columns/:id body; checks run in the legacy order. */
 export async function parseColumnPatch(
@@ -57,6 +70,7 @@ export async function parseColumnPatch(
 		signableAssigneeId,
 		color,
 	} = raw;
+	const hasStatusRole = "statusRole" in (body ?? {});
 	const hasSignableAssigneeId = "signableAssigneeId" in (body ?? {});
 
 	let trimmedTitle: string | undefined;
@@ -75,6 +89,14 @@ export async function parseColumnPatch(
 	}
 	if (isDone !== undefined && typeof isDone !== "boolean") {
 		return { error: "isDone must be a boolean" };
+	}
+	let statusRole: ColumnStatusRole | undefined;
+	if (hasStatusRole) {
+		const parsedRole = parseWith(columnStatusRoleSchema, raw.statusRole, {
+			message: COLUMN_STATUS_ROLE_MESSAGE,
+		});
+		if (!parsedRole.ok) return { error: parsedRole.body.error };
+		statusRole = parsedRole.data;
 	}
 	if (isSignable !== undefined && typeof isSignable !== "boolean") {
 		return { error: "isSignable must be a boolean" };
@@ -107,9 +129,10 @@ export async function parseColumnPatch(
 		signableAssigneeId,
 		hasSignableAssigneeId,
 		color,
+		statusRole,
 	});
 	if (Object.keys(patchFields).length === 0) {
 		return { error: "no updatable fields provided" };
 	}
-	return { patchFields, isDone };
+	return { patchFields, isDone, statusRole };
 }

@@ -1,7 +1,7 @@
 import type { Transaction } from "kysely";
 import { sql } from "kysely";
 import { allocateCardIdentity } from "../../core/allocate-card-identity.js";
-import { firstNonDoneColumnId } from "../../core/column-status-map.js";
+import { firstColumnForSlot } from "../../core/column-status-map.js";
 import { POSITION_GAP } from "../../core/position.js";
 import { derivePrefix, formatKey } from "../../core/tracker-key.js";
 import type { DB } from "../../db/types.js";
@@ -42,9 +42,12 @@ export async function createIssueCard(
 		.where("issue_number", "=", issue.number)
 		.executeTakeFirst();
 	if (linked) return;
-	const columnId = firstNonDoneColumnId(
-		await getHumanColumns(trx, workspaceId),
-	);
+	// New issues enter the first backlog-role column, else the earliest open role.
+	const columns = await getHumanColumns(trx, workspaceId);
+	const columnId =
+		firstColumnForSlot(columns, "backlog") ??
+		firstColumnForSlot(columns, "todo") ??
+		firstColumnForSlot(columns, "in_progress");
 	if (columnId === undefined) {
 		logger.warn(
 			{ workspaceId, issue: issue.number },

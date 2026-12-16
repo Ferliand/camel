@@ -97,6 +97,7 @@ function makeColumn(overrides: Partial<Column> = {}): Column {
 		wipLimit: null,
 		policy: "",
 		isDone: false,
+		statusRole: "backlog" as const,
 		isSignable: false,
 		signableAssigneeId: null,
 		color: null,

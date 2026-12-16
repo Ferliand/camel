@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { buildRemapPlan } from "./remap-card-statuses.js";
 
-type Column = { id: number; position: number; is_done: boolean };
+type Column = {
+	id: number;
+	position: number;
+	is_done: boolean;
+	status_role: "backlog" | "todo" | "in_progress";
+};
 type Card = {
 	id: number;
 	column_id: number;
@@ -19,9 +24,10 @@ const statuses: Status[] = [
 ];
 
 const beforeColumns: Column[] = [
-	{ id: 1, position: 1, is_done: false },
-	{ id: 2, position: 2, is_done: false },
-	{ id: 3, position: 3, is_done: true },
+	{ id: 1, position: 1, is_done: false, status_role: "backlog" },
+	{ id: 2, position: 2, is_done: false, status_role: "todo" },
+	// Leaving Done lands on the stored role (#284).
+	{ id: 3, position: 3, is_done: true, status_role: "todo" },
 ];
 
 const cards: Card[] = [
@@ -52,16 +58,17 @@ describe("buildRemapPlan", () => {
 		]);
 	});
 
-	it("uses is_done-wins geometry before counting non-done columns", () => {
+	it("remaps only the column whose Done flag changed", () => {
 		const columns: Column[] = [
-			{ id: 21, position: 1, is_done: true },
-			{ id: 22, position: 2, is_done: false },
-			{ id: 23, position: 3, is_done: false },
+			{ id: 21, position: 1, is_done: true, status_role: "backlog" },
+			{ id: 22, position: 2, is_done: false, status_role: "todo" },
+			{ id: 23, position: 3, is_done: false, status_role: "in_progress" },
 		];
 		const result = buildRemapPlan({
 			beforeColumns: columns.map((column) => ({ ...column, is_done: false })),
 			afterColumns: columns,
 			cards: [
+				{ id: 30, column_id: 21, status_id: 101, deleted_at: null },
 				{ id: 31, column_id: 22, status_id: 102, deleted_at: null },
 				{ id: 32, column_id: 23, status_id: 103, deleted_at: null },
 			],
@@ -69,17 +76,16 @@ describe("buildRemapPlan", () => {
 		});
 
 		expect(result).toEqual([
-			{ cardId: 31, columnId: 22, fromStatusId: 102, statusId: 101 },
-			{ cardId: 32, columnId: 23, fromStatusId: 103, statusId: 102 },
+			{ cardId: 30, columnId: 21, fromStatusId: 101, statusId: 104 },
 		]);
 	});
 
-	it("remaps surviving cards when a middle column is deleted", () => {
+	it("does not remap surviving cards when a middle column is deleted", () => {
 		const beforeColumns: Column[] = [
-			{ id: 1, position: 1, is_done: false },
-			{ id: 2, position: 2, is_done: false },
-			{ id: 3, position: 3, is_done: false },
-			{ id: 4, position: 4, is_done: true },
+			{ id: 1, position: 1, is_done: false, status_role: "backlog" },
+			{ id: 2, position: 2, is_done: false, status_role: "todo" },
+			{ id: 3, position: 3, is_done: false, status_role: "in_progress" },
+			{ id: 4, position: 4, is_done: true, status_role: "in_progress" },
 		];
 		const afterColumns = beforeColumns.filter((column) => column.id !== 2);
 
@@ -95,8 +101,6 @@ describe("buildRemapPlan", () => {
 				],
 				statuses,
 			}),
-		).toEqual([
-			{ cardId: 13, columnId: 3, fromStatusId: 103, statusId: 102 },
-		]);
+		).toEqual([]);
 	});
 });

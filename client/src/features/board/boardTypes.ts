@@ -109,6 +109,21 @@ export interface BoardEvent {
 	payload?: AttachmentActivityPayload;
 }
 
+/** A Board column's configured status role (#284); Done uses `isDone`. */
+export type ColumnStatusRole = "backlog" | "todo" | "in_progress";
+
+/** Fields a column settings save may change (PATCH /columns/:id). */
+export interface ColumnPatch {
+	title?: string;
+	wipLimit?: number | null;
+	policy?: string;
+	isDone?: boolean;
+	isSignable?: boolean;
+	signableAssigneeId?: number | null;
+	color?: string | null;
+	statusRole?: ColumnStatusRole;
+}
+
 export interface Column {
 	id: number;
 	title: string;
@@ -119,6 +134,7 @@ export interface Column {
 	isSignable: boolean;
 	signableAssigneeId: number | null;
 	color: string | null;
+	statusRole: ColumnStatusRole;
 	cards: Card[];
 }
 

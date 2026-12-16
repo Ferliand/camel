@@ -4,6 +4,7 @@ import type { DBExecutor } from "../db/kysely.js";
 import { addCardAssignee } from "../lib/card-assignees.js";
 import { recordActivity } from "../lib/helpers.js";
 import {
+	columnStartsWork,
 	mapColumnSlots,
 	type StatusSlot,
 	statusIdForSlot,
@@ -73,7 +74,7 @@ export async function applyBoardCardStatusChange(
 
 	const siblingColumns = await trx
 		.selectFrom("columns")
-		.select(["id", "position", "is_done"])
+		.select(["id", "position", "is_done", "status_role"])
 		.where("workspace_id", "=", params.workspaceId)
 		.where(
 			sql<boolean>`board_id IS NOT DISTINCT FROM ${destinationColumn.board_id}`,
@@ -145,9 +146,7 @@ export async function applyBoardCardStatusChange(
 			"is_done",
 			"is_signable",
 			"signable_assignee_id",
-			sql<boolean>`(position = (SELECT MIN(position) FROM columns WHERE workspace_id = ${params.workspaceId}))`.as(
-				"is_first",
-			),
+			"status_role",
 		])
 		.where("id", "=", toColumnId)
 		.where("workspace_id", "=", params.workspaceId)
@@ -187,7 +186,7 @@ export async function applyBoardCardStatusChange(
 			position,
 			status_id: effectiveStatusId,
 			version: sql`version + 1`,
-			started_at: sql`CASE WHEN started_at IS NULL AND (${target.is_done} OR NOT ${target.is_first}) THEN now() ELSE started_at END`,
+			started_at: sql`CASE WHEN started_at IS NULL AND ${columnStartsWork(target)} THEN now() ELSE started_at END`,
 			done_at: sql`CASE WHEN ${target.is_done} THEN COALESCE(done_at, now()) ELSE NULL END`,
 		})
 		.where("id", "=", params.cardId)

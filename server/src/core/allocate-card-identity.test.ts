@@ -20,6 +20,7 @@ function fakeTransaction(data: {
 		id: number;
 		position: number;
 		is_done: boolean;
+		status_role: string;
 		board_id: number | null;
 	}>;
 	statuses: Array<{ id: number; kind: string; slot: string | null }>;
@@ -84,8 +85,20 @@ describe("allocateCardIdentity", () => {
 			counter: 41,
 			target: { board_id: null },
 			columns: [
-				{ id: 1, position: 1, is_done: false, board_id: null },
-				{ id: 2, position: 2, is_done: false, board_id: null },
+				{
+					id: 1,
+					position: 1,
+					is_done: false,
+					status_role: "backlog",
+					board_id: null,
+				},
+				{
+					id: 2,
+					position: 2,
+					is_done: false,
+					status_role: "todo",
+					board_id: null,
+				},
 			],
 			statuses: [
 				{ id: 10, kind: "status", slot: "backlog" },
@@ -102,9 +115,27 @@ describe("allocateCardIdentity", () => {
 
 	it("maps In Review geometry to in_progress", async () => {
 		const columns = [
-			{ id: 1, position: 1, is_done: false, board_id: null },
-			{ id: 2, position: 2, is_done: false, board_id: null },
-			{ id: 3, position: 3, is_done: false, board_id: null },
+			{
+				id: 1,
+				position: 1,
+				is_done: false,
+				status_role: "backlog",
+				board_id: null,
+			},
+			{
+				id: 2,
+				position: 2,
+				is_done: false,
+				status_role: "todo",
+				board_id: null,
+			},
+			{
+				id: 3,
+				position: 3,
+				is_done: false,
+				status_role: "in_progress",
+				board_id: null,
+			},
 		];
 		expect(mapColumnSlots(columns).get(3)).toBe("in_progress");
 		const tx = fakeTransaction({
@@ -126,8 +157,20 @@ describe("allocateCardIdentity", () => {
 			counter: 0,
 			target: { board_id: null },
 			columns: [
-				{ id: 1, position: 1, is_done: true, board_id: null },
-				{ id: 2, position: 2, is_done: false, board_id: null },
+				{
+					id: 1,
+					position: 1,
+					is_done: true,
+					status_role: "in_progress",
+					board_id: null,
+				},
+				{
+					id: 2,
+					position: 2,
+					is_done: false,
+					status_role: "backlog",
+					board_id: null,
+				},
 			],
 			statuses: [{ id: 40, kind: "status", slot: "done" }],
 		});
@@ -144,8 +187,20 @@ describe("allocateCardIdentity", () => {
 			counter: 0,
 			target: { board_id: 9 },
 			columns: [
-				{ id: 1, position: 1, is_done: false, board_id: 9 },
-				{ id: 2, position: 2, is_done: true, board_id: 123 },
+				{
+					id: 1,
+					position: 1,
+					is_done: false,
+					status_role: "backlog",
+					board_id: 9,
+				},
+				{
+					id: 2,
+					position: 2,
+					is_done: true,
+					status_role: "in_progress",
+					board_id: 123,
+				},
 			],
 			statuses: [{ id: 50, kind: "status", slot: "backlog" }],
 		});

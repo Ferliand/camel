@@ -8,4 +8,5 @@ export const RETURNING_COLUMNS = [
 	"is_signable",
 	"signable_assignee_id",
 	"color",
+	"status_role",
 ] as const;
