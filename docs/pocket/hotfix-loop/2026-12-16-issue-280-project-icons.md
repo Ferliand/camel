@@ -26,6 +26,7 @@ Assumed defaults (frozen with ACs): store the kebab-case Lucide name in `tracker
 | C2 | Client `icon` type, `shared/ProjectIcon` with fallback, used on card + sidebar | AC4 | AC3 | DONE | db88bb9b |
 | C3 | `ProjectIconPicker` (search, preview, clear) + create modal integration | AC2 | AC1 | DONE | 375dda3f |
 | C4 | Change/clear icon from project header menu (own hook, 409 handling) | AC1, AC3 | — | DONE | 5b34a366 |
+| C5 | Contain picker chunk-load failures locally with retry (PR #340 review r4940185504) | — | AC1, AC2 | DONE | b52e5ca1 |
 
 ## Log
 
@@ -78,6 +79,15 @@ Assumed defaults (frozen with ACs): store the kebab-case Lucide name in `tracker
 - 2026-12-16 `make test-gate` @ 5b34a366 → exit 0 (final guard block: 192 tests pass, 0 fail). E2E specs touching projects (`collaboration`, `timeline`) create projects via API with `{ name }` only — compatible; no spec selects the project menu or create modal.
 - 2026-12-16 User ran the browser checklist on `make wt-dev` (account `icontester`, own DB; fixed `users_id_seq` drift left by integration tests) and confirmed: "oke clear dan sudah di test. buat pr". AC1, AC3 → PASS. User authorized push + PR.
 - 2026-12-16 Pushed feat/280-project-icons (pre-push lint + build passed) and opened PR #340 with `Closes #280`: https://github.com/rfxlamia/camel/pull/340
+- 2026-12-16 New chunk C5 from PR #340 review comment r4940185504 (capy-ai bot): a rejected `React.lazy` picker import is cached and only wrapped in Suspense, so it reaches the root error boundary, replacing the layout and dropping the create-modal draft. Valid; handled as C5 (ACs unchanged). Closing gate to be re-run after C5.
+- 2026-12-16 C5 plan reviewed (APPROVED round 1, 0 CRITICAL). Plan verbatim:
+  - Loader with retry: replace `lazyProjectIconPicker.ts` with `LazyProjectIconPicker.tsx` holding a factory `createLazyProjectIconPicker(load)`; loads the module in `useEffect`, caches success at module level, clears the cache on failure without throwing; default export uses `() => import("./ProjectIconPicker")` so the chunk stays separate.
+  - States: loading → "Loading icons…"; failed → `role="alert"` "Couldn't load icons. Check your connection and try again." with Try again (reload) and Close (picker `onClose`); success → picker.
+  - Callers: `ProjectIconField` and `TrackerProjectIconDialog` drop `<Suspense>` and use the new component; create-modal draft stays, create without icon still possible.
+  - Tests first: `LazyProjectIconPicker.test.tsx` with injected loader (failure → alert, no throw; Try again → picker; Close → onClose); then field/modal/page tests, full client suite, typecheck, check, build, preload check.
+  Warnings applied: each factory owns its cache (success + in-flight promise) in a closure; success read synchronously on first render; `cancelled` cleanup flag; retry via attempt counter; error/loading wrapper handles Escape (preventDefault, stopPropagation, onClose) and focus moves to Try again when the alert appears; distinct label "Close icon picker"; loading text `role="status"`; tests for Escape in error state, no alert on success, cached second mount. Glyph `.catch` in `ProjectIcon` (sticky fallback after a transient failure) noted as follow-up, out of scope.
+- 2026-12-16 C5 DONE b52e5ca1. Verify: red first (`LazyProjectIconPicker.test.tsx` → 5 failed), green → 5 passed (loading status then picker, failed load → local alert + focus on Try again, retry succeeds, Escape/dismiss call onClose without reaching a document listener, cached second mount); `TrackerProjectCreateModal.test.tsx` 4, `TrackerProjectPage.test.tsx` 57, `ProjectIconPicker.test.tsx` 10 passed; full client 259 files / 2558 tests; `make lint`/`typecheck`/`check`/`build` 0; no picker/glyph preload. Commit first written as `fix(tracker): …` with "Close" in the body; amended before push to avoid any closing-keyword match. Closing gate re-run: `make test-gate` @ b52e5ca1 exit 0 (server 1794 passed | 91 skipped; client 2558 passed). Re-audit dispatched.
+- 2026-12-16 Re-audit @ b52e5ca1 (fresh subagent): AC1–AC4 MET, no closing keywords → AUDIT: PASS. Minor, non-blocking: during the transient loading state Escape still reaches the parent modal (non-focusable status; same as the previous Suspense behaviour).
 
 ## Amendments
 
