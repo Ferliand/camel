@@ -1,5 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Tool, ToolEvent } from "./tool-types.js";
 
 const mockStream = vi.fn();
@@ -55,6 +55,12 @@ describe("runChatTurn", () => {
 	beforeEach(() => {
 		mockStream.mockReset();
 		vi.resetModules();
+		// Pin the default so a local .env with thinking off cannot flip these tests (#260).
+		vi.stubEnv("ANTHROPIC_THINKING_ENABLED", "true");
+	});
+
+	afterEach(() => {
+		vi.unstubAllEnvs();
 	});
 
 	it("streams tokens for multi-turn messages array", async () => {
