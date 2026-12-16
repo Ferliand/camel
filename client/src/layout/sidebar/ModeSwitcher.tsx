@@ -51,7 +51,7 @@ export function ModeSwitcher({
 	variant = "segmented",
 }: ModeSwitcherProps) {
 	if (variant === "rail") return <RailModes mode={mode} onSwitch={onSwitch} />;
-	const size = variant === "touch" ? "min-h-11 text-sm" : "py-1.5 text-xs";
+	const size = variant === "touch" ? "min-h-11 text-sm" : "py-1.5 text-sm";
 	return (
 		<div
 			role="group"

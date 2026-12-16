@@ -233,7 +233,7 @@ function ProjectList({
 			{rows.length > SIDEBAR_PROJECT_LIMIT && (
 				<Link
 					to="/projects"
-					className="mt-0.5 block rounded-md px-2.5 py-1.5 font-medium text-muted text-xs hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+					className="mt-0.5 block rounded-md px-2.5 py-1.5 font-medium text-muted text-sm hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 				>
 					View all {rows.length} projects
 				</Link>

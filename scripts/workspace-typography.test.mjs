@@ -120,3 +120,72 @@ test("workspace surfaces use no px or sub-12px font sizes", () => {
 		);
 	assert.deepEqual(problems, []);
 });
+
+// Buttons and links that act or navigate read at 14px (text-sm).
+const ACTIONS = [
+	// Mark done on My Work rows
+	{
+		file: "features/my-work/MyWorkDoneActionView.tsx",
+		anchor: "min-h-8 min-w-11 items-center",
+	},
+	// Kanban / Agent mode switch (desktop and touch sizes)
+	{ file: "layout/sidebar/ModeSwitcher.tsx", anchor: "const size =" },
+	// Tracker group filter buttons
+	{
+		file: "features/tracker/TrackerItemsList.tsx",
+		anchor: "flex min-h-11 min-w-0 cursor-pointer",
+	},
+	// Workspace invite Accept / Decline
+	{
+		file: "layout/sidebar/WorkspaceSwitcher.tsx",
+		anchor: "flex-1 bg-action px-2 py-1",
+	},
+	{
+		file: "layout/sidebar/WorkspaceSwitcher.tsx",
+		anchor: "flex-1 rounded-pill border border-separator",
+	},
+	// Switch workspace Cancel / Switch
+	{
+		file: "layout/sidebar/WorkspaceSwitchConfirmation.tsx",
+		anchor: "flex-1 rounded-pill px-2.5 py-1.5",
+	},
+	{
+		file: "layout/sidebar/WorkspaceSwitchConfirmation.tsx",
+		anchor: "flex-1 bg-action px-2.5 py-1.5",
+	},
+	// Sign out Cancel / Sign out
+	{
+		file: "layout/sidebar/SignOutPopover.tsx",
+		anchor: "flex-1 rounded-pill px-2.5 py-1.5",
+	},
+	{
+		file: "layout/sidebar/SignOutPopover.tsx",
+		anchor: "flex-1 bg-error-500 px-2.5 py-1.5",
+	},
+	// View all projects
+	{
+		file: "layout/sidebar/SidebarProjects.tsx",
+		anchor: "mt-0.5 block rounded-md px-2.5 py-1.5",
+	},
+	// Nudge "Not now"
+	{
+		file: "features/my-work/MyWorkNudgeCard.tsx",
+		anchor: "mt-2 font-medium text-muted hover:text-body",
+	},
+];
+
+test("workspace actions and nav are at least 14px", () => {
+	const problems = [];
+	for (const { file, anchor } of ACTIONS) {
+		const lines = readFileSync(join(src, file), "utf8").split("\n");
+		const hits = lines.filter((line) => line.includes(anchor));
+		assert.equal(
+			hits.length,
+			1,
+			`${file}: anchor "${anchor}" found ${hits.length}x`,
+		);
+		if (!/\btext-sm\b/.test(hits[0]) || /\btext-xs\b/.test(hits[0]))
+			problems.push(`${file}: ${anchor}`);
+	}
+	assert.deepEqual(problems, []);
+});

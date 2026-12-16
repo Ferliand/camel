@@ -252,7 +252,7 @@ export function WorkspaceSwitcher({
 											type="button"
 											disabled={busy}
 											onClick={() => void handleAcceptInvite(invite)}
-											className="flex-1 bg-action px-2 py-1 text-xs text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
+											className="flex-1 bg-action px-2 py-1 text-sm text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
 										>
 											{busy ? "…" : "Accept"}
 										</button>
@@ -260,7 +260,7 @@ export function WorkspaceSwitcher({
 											type="button"
 											disabled={busy}
 											onClick={() => void handleDeclineInvite(invite)}
-											className="flex-1 rounded-pill border border-separator bg-subtle px-2 py-1 text-xs font-medium text-link-hover hover:bg-contrast disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+											className="flex-1 rounded-pill border border-separator bg-subtle px-2 py-1 text-sm font-medium text-link-hover hover:bg-contrast disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 										>
 											Decline
 										</button>

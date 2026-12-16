@@ -55,7 +55,7 @@ export default function TrackerItemsList({
 	const displayedGroups = selectedGroup ? [selectedGroup] : visibleGroups;
 
 	return (
-		<div className="grid min-w-0 items-start gap-4 px-4 py-4 md:px-6 lg:grid-cols-[9.75rem_minmax(0,1fr)]">
+		<div className="grid min-w-0 items-start gap-4 px-4 py-4 md:px-6 lg:grid-cols-[11rem_minmax(0,1fr)]">
 			<div
 				role="group"
 				aria-label={`Filter items by ${TRACKER_GROUP_BY_LABELS[groupBy].toLowerCase()}`}
@@ -145,7 +145,7 @@ function GroupFilter({
 			aria-pressed={active}
 			aria-controls={listId}
 			onClick={onClick}
-			className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2 text-left font-semibold text-xs hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600 aria-pressed:border-primary-600 aria-pressed:bg-primary-100 aria-pressed:text-primary-800 lg:min-h-9"
+			className="flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2 text-left font-semibold text-sm hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600 aria-pressed:border-primary-600 aria-pressed:bg-primary-100 aria-pressed:text-primary-800 lg:min-h-9"
 		>
 			<span className="grid size-5 shrink-0 place-items-center rounded-full bg-white">
 				{icon}
@@ -153,7 +153,7 @@ function GroupFilter({
 			<span className="min-w-0 flex-1 wrap-anywhere">{label}</span>
 			<span
 				aria-hidden="true"
-				className="min-w-5 shrink-0 rounded-full bg-white px-1 text-center text-neutral-700 tabular-nums"
+				className="min-w-5 shrink-0 rounded-full bg-white px-1 text-center text-neutral-700 text-xs tabular-nums"
 			>
 				{count}
 			</span>
