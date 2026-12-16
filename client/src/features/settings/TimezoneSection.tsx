@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
+import {
+	buttonPrimaryClass,
+	inputBaseClass,
+	inputOkClass,
+} from "../../shared/atomClasses";
 
 const zones = Intl.supportedValuesOf("timeZone");
 export function TimezoneSection({
@@ -58,7 +63,7 @@ export function TimezoneSection({
 				<div className="flex flex-wrap gap-2">
 					<select
 						aria-label="Workspace timezone"
-						className="min-w-0 max-w-full rounded-md border border-line bg-surface p-2"
+						className={`${inputBaseClass} ${inputOkClass} min-w-0 max-w-full px-3 py-2`}
 						value={choice}
 						disabled={status === "saving"}
 						onChange={(e) => {
@@ -72,7 +77,7 @@ export function TimezoneSection({
 					</select>
 					<button
 						type="button"
-						className="rounded-md bg-action px-3 py-2 text-white disabled:opacity-50"
+						className={buttonPrimaryClass}
 						disabled={status === "saving" || choice === saved}
 						onClick={() => void save()}
 					>

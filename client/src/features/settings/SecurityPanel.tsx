@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
+import { buttonPrimaryClass } from "../../shared/atomClasses";
 import { PasswordSettings } from "./PasswordSettings";
 
 type Sessions = Awaited<ReturnType<typeof api.listSessions>>["sessions"];
@@ -57,7 +58,7 @@ export function SecurityPanel() {
 							<button
 								type="button"
 								disabled={busy}
-								className="rounded-md border border-line px-3 py-2"
+								className={buttonPrimaryClass}
 								onClick={() => void revoke(row.id)}
 							>
 								Sign out
