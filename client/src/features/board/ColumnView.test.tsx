@@ -360,6 +360,26 @@ describe("Add card @ command popover", () => {
 });
 
 describe("Kanban column header actions", () => {
+	it("shows a short policy until the full wording is requested", () => {
+		const policy = "Anything the team might do. No commitment yet.";
+		renderColumn(makeColumn({ policy }));
+		expect(screen.getByText("Ideas under consideration")).toBeTruthy();
+		const toggle = screen.getByRole("button", {
+			name: "Show full column policy",
+		});
+		fireEvent.click(toggle);
+		expect(screen.getByText(policy)).toBeTruthy();
+		expect(toggle.getAttribute("aria-expanded")).toBe("true");
+		fireEvent.click(toggle);
+		expect(screen.getByText("Ideas under consideration")).toBeTruthy();
+	});
+
+	it("keeps custom policy text even for a Backlog column", () => {
+		renderColumn(makeColumn({ title: "Backlog", policy: "Review on Fridays" }));
+		expect(screen.getByText("Review on Fridays")).toBeTruthy();
+		expect(screen.queryByText("Ideas under consideration")).toBeNull();
+	});
+
 	it("Use the header controls to open the editor or column settings", async () => {
 		renderColumn(makeColumn({ policy: "Pull from the top." }));
 		const header = screen

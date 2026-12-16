@@ -10,6 +10,7 @@ import type { Card, Column } from "../../types";
 import { wipStatus } from "../../types";
 import AddCard from "./AddCard";
 import CardView, { type CardSaveHandler } from "./CardView";
+import { ColumnPolicy } from "./ColumnPolicy";
 import ColumnSettings from "./ColumnSettings";
 import { resolveColumnAppearance } from "./columnStyleResolver";
 import DoneColumnStack from "./DoneColumnStack";
@@ -176,9 +177,7 @@ function ColumnView({
 			</header>
 			<div className="px-2.5 pb-2.5">
 				{column.policy && !editing && (
-					<p className="mt-1 px-1 text-xs leading-snug text-neutral-700">
-						{column.policy}
-					</p>
+					<ColumnPolicy key={column.policy} policy={column.policy} />
 				)}
 				{editing && (
 					<div className="px-1">
