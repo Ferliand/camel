@@ -138,7 +138,7 @@ function InteractiveChecklistChip({
 		<CardInlineEditFrame
 			className={
 				shown.total === 0
-					? "order-last inline-flex"
+					? "board-optional order-last inline-flex"
 					: "order-first flex w-full min-w-0 basis-full"
 			}
 		>

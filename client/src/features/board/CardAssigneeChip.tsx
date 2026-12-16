@@ -20,7 +20,7 @@ interface Props {
 
 const VISIBLE_AVATARS = 3;
 const unassignedClass =
-	"inline-flex items-center gap-1 rounded-full border border-dashed border-neutral-400 px-1.5 py-0.5 text-sm font-medium text-neutral-600";
+	"board-optional inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-sm px-1 text-[12px] font-normal text-neutral-600 hover:bg-neutral-100 hover:text-ink";
 
 function AvatarStack({ assignees }: { assignees: CardAssignee[] }) {
 	return (

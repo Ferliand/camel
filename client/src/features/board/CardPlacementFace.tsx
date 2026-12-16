@@ -2,11 +2,11 @@ import type { LucideIcon } from "lucide-react";
 import { tagClass } from "../../shared/atomClasses";
 
 const emptyClass =
-	"inline-flex items-center gap-1 rounded-full border border-dashed border-neutral-400 px-1.5 py-0.5 text-sm font-medium text-neutral-600";
+	"board-optional inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-sm px-1 text-[12px] font-normal text-neutral-600 hover:bg-neutral-100 hover:text-ink";
 
 /**
  * Closed face of a card's project or phase chip: the name in a neutral pill,
- * or a dashed "No …" chip when unset.
+ * or a muted "No …" chip when unset.
  */
 export function CardPlacementFace({
 	icon: Icon,
@@ -21,9 +21,9 @@ export function CardPlacementFace({
 }) {
 	if (!name) {
 		return (
-			<span className={emptyClass}>
-				<Icon size={11} aria-hidden />
-				{emptyText}
+			<span className={emptyClass} title={emptyText}>
+				<Icon size={15} aria-hidden />
+				<span className="sr-only">{emptyText}</span>
 			</span>
 		);
 	}

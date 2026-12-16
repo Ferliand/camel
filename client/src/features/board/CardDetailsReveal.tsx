@@ -148,12 +148,12 @@ export function CardDetailsReveal({
 			data-testid="card-details-reveal"
 			data-card-details-reveal=""
 			data-revealed={revealed || undefined}
-			className={`-mr-3 -ml-3.5 grid has-[:focus-visible]:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] ${
-				revealed ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+			className={`-mx-2.5 grid has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100 has-[:focus-visible]:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr] ${
+				revealed ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0"
 			} ${
 				instant
 					? "transition-none"
-					: "transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
+					: "transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none has-[:focus-visible]:transition-none"
 			}`}
 		>
 			<div className="min-h-0 overflow-hidden">

@@ -1,4 +1,4 @@
-import { Plus, Tag } from "lucide-react";
+import { Tag } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { tagClass } from "../../shared/atomClasses";
 import { labelColorClasses } from "../../shared/labelColors";
@@ -20,7 +20,7 @@ interface Props {
 }
 
 const emptyClass =
-	"inline-flex items-center gap-1 rounded-full border border-dashed border-neutral-400 px-1.5 py-0.5 text-sm font-medium text-neutral-600";
+	"board-optional inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-sm px-1 text-[12px] font-normal text-neutral-600 hover:bg-neutral-100 hover:text-ink";
 
 function LabelPills({ labels }: { labels: TrackerVocabulary[] }) {
 	return labels.map((label) => (
@@ -93,6 +93,7 @@ function InteractiveLabelsChip({ labels, onChange }: Required<Props>) {
 				ref={chipRef}
 				type="button"
 				aria-label={accessibleName}
+				title={labels.length ? undefined : "Add label"}
 				aria-busy={queue.busy || undefined}
 				aria-haspopup="dialog"
 				aria-expanded={open}
@@ -105,8 +106,8 @@ function InteractiveLabelsChip({ labels, onChange }: Required<Props>) {
 					</span>
 				) : (
 					<span className={emptyClass}>
-						<Plus size={11} aria-hidden />
-						Add label
+						<Tag size={14} aria-hidden />
+						<span className="sr-only">Add label</span>
 					</span>
 				)}
 			</button>

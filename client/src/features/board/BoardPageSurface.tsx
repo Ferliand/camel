@@ -169,16 +169,16 @@ export function BoardPageSurface({
 				)}
 
 				<div
-					className={`relative flex-1 overflow-x-auto p-6 ${hasBoardColumns ? "min-h-0 overflow-y-hidden scrollbar-none" : ""}`}
+					className={`relative flex-1 overflow-x-auto p-3 md:p-4 ${hasBoardColumns ? "min-h-0 overflow-y-hidden scrollbar-none" : ""}`}
 				>
 					{loadError && (
 						<div className="mx-auto max-w-md rounded-md border border-error-500 bg-error-100 px-4 py-3 text-sm text-error-900">
-							Couldn't load the board. Check that the server is running, then
+							Couldn’t load the board. Check that the server is running, then
 							refresh.
 						</div>
 					)}
 					{!loadError && columns === null && (
-						<p className="text-sm text-neutral-500">Loading board...</p>
+						<p className="text-sm text-neutral-500">Loading board…</p>
 					)}
 					{!loadError && columns && boardViewMode === "board" && (
 						<DndContext
@@ -211,11 +211,11 @@ export function BoardPageSurface({
 									)}
 								</div>
 							) : (
-								<div className="flex h-full items-start gap-5 pb-2">
+								<div className="flex h-full items-start gap-3 pb-2">
 									{columns.map((column, i) => (
 										<div
 											key={column.id}
-											className="flex max-h-full animate-rise-in shrink-0 flex-col"
+											className="flex max-h-full motion-safe:animate-rise-in shrink-0 flex-col"
 											style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
 										>
 											<ColumnView
@@ -240,7 +240,7 @@ export function BoardPageSurface({
 							)}
 							<DragOverlay>
 								{activeCard && (
-									<div className="rotate-2 cursor-grabbing rounded-lg border border-neutral-200 bg-white py-2.5 pr-3 pl-3.5 shadow-md ring-1 ring-primary-600/10">
+									<div className="board-task relative rotate-2 cursor-grabbing rounded-lg border border-neutral-200 bg-white px-2.5 py-2 shadow-md ring-1 ring-primary-600/10">
 										<CardBody card={activeCard} />
 									</div>
 								)}

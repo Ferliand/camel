@@ -20,14 +20,14 @@ interface Props {
 }
 
 const emptyClass =
-	"inline-flex items-center gap-1 rounded-full border border-dashed border-neutral-400 px-1.5 py-0.5 text-sm font-medium text-neutral-600";
+	"board-optional inline-flex min-h-6 min-w-6 items-center justify-center gap-1 rounded-sm px-1 text-[12px] font-normal text-neutral-600 hover:bg-neutral-100 hover:text-ink";
 
 function ChipFace({ priority }: { priority: TrackerVocabulary | null }) {
 	if (priority === null) {
 		return (
-			<span className={emptyClass}>
-				<Flag size={11} aria-hidden />
-				No priority
+			<span className={emptyClass} title="Set priority">
+				<Flag size={15} aria-hidden />
+				<span className="sr-only">No priority</span>
 			</span>
 		);
 	}

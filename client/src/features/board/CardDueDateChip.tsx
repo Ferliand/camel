@@ -17,11 +17,11 @@ interface Props {
 }
 
 const chipBase =
-	"inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-sm font-medium";
+	"inline-flex min-h-6 items-center gap-1 rounded-sm px-1 py-0.5 text-sm font-normal";
 
 function chipTone(dueDate: string | null, overdue: boolean): string {
 	if (dueDate === null) {
-		return "border border-dashed border-neutral-400 text-neutral-600";
+		return "board-optional text-neutral-600 hover:bg-neutral-100";
 	}
 	return overdue
 		? "bg-error-100 text-error-900"
@@ -52,8 +52,10 @@ export function CardDueDateChip({ dueDate, overdue, onChange }: Props) {
 	if (!onChange) {
 		return (
 			<span className={`${chipBase} ${tone}`} title={title}>
-				<Calendar size={11} aria-hidden />
-				{label}
+				<Calendar size={dueDate === null ? 15 : 12} aria-hidden />
+				<span className={dueDate === null ? "sr-only" : undefined}>
+					{label}
+				</span>
 			</span>
 		);
 	}
@@ -170,8 +172,10 @@ function InteractiveDueDateChip({
 				onClick={togglePicker}
 				className={`${chipBase} ${tone} cursor-pointer transition-colors hover:border-neutral-500 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 aria-disabled:cursor-wait aria-disabled:opacity-60`}
 			>
-				<Calendar size={11} aria-hidden />
-				{label}
+				<Calendar size={dueDate === null ? 15 : 12} aria-hidden />
+				<span className={dueDate === null ? "sr-only" : undefined}>
+					{label}
+				</span>
 			</button>
 			<AddCardDetailPopoverShell
 				open={open}

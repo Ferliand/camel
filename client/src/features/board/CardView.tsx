@@ -1,6 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Check, MessageSquare } from "lucide-react";
+import "./boardCards.css";
 import { memo } from "react";
 import { isCardDone, isDueOverdue } from "../../shared/boardViewUtils";
 import { CardEditingIndicator } from "../../shared/CardEditingIndicator";
@@ -61,24 +62,31 @@ export function CardBody({
 	const attachments = orderCardAttachments(card.attachments ?? []);
 	const cover = attachments[0];
 	const extraCount = attachments.length - 1;
+	const labelShortcut = !card.key && !labels.length;
 	return (
 		<>
 			<CardEditingIndicator cardId={card.id} />
-			<div className="mb-2 flex items-start gap-2">
+			<div
+				className={
+					labelShortcut
+						? "absolute top-2 right-2 flex"
+						: "mb-1 flex items-center gap-2"
+				}
+			>
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
 					<CardLabelsChip labels={labels} onChange={onLabelsChange} />
 				</div>
 				{card.key && (
-					<span className="shrink-0 pt-0.5 font-mono text-[11px] leading-tight text-neutral-600 tabular-nums">
+					<span className="shrink-0 text-[11px] leading-tight text-neutral-600 tabular-nums">
 						{card.key}
 					</span>
 				)}
 			</div>
-			<div className="flex items-start gap-2">
+			<div
+				className={`flex items-start gap-1 ${labelShortcut ? "pr-7 pointer-coarse:pr-11" : ""}`}
+			>
 				<p
-					className={`min-w-0 flex-1 break-words text-md font-semibold ${
-						done ? "text-neutral-600" : "text-ink"
-					}`}
+					className={`min-w-0 flex-1 break-words text-[14px] font-semibold leading-5 ${done ? "text-neutral-600" : "text-ink"}`}
 				>
 					{card.title}
 				</p>
@@ -93,11 +101,36 @@ export function CardBody({
 				)}
 			</div>
 			{card.description.trim() && (
-				<p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm text-neutral-600">
+				<p className="board-description mt-0.5 line-clamp-2 whitespace-pre-line break-words text-sm leading-[18px] text-neutral-600">
 					{card.description}
 				</p>
 			)}
-			<div className="mt-2 flex flex-wrap items-center gap-1.5">
+			{cover && (
+				<div className="relative mt-2 overflow-hidden rounded-sm border border-neutral-200 bg-neutral-100">
+					<img
+						key={cover.id}
+						src={cover.thumbnailUrl}
+						alt={`Attachment preview for ${card.title}`}
+						title="Card attachment"
+						className="board-cover h-16 w-full object-cover"
+						onError={(event) => {
+							const image = event.currentTarget;
+							if (image.dataset.fallbackAttempted === "true") return;
+							image.dataset.fallbackAttempted = "true";
+							image.src = cover.originalUrl;
+						}}
+					/>
+					{extraCount > 0 && (
+						<span
+							className="absolute top-1.5 right-1.5 rounded-full bg-neutral-900 px-1.5 py-0.5 text-[11px] font-medium text-white tabular-nums"
+							aria-label={`${extraCount} more attachments`}
+						>
+							+{extraCount}
+						</span>
+					)}
+				</div>
+			)}
+			<div className="board-meta mt-1.5 flex flex-wrap items-center gap-1">
 				{/* One slot for both looks, so the chip (and an open popover)
 				    survives the first item landing: a full-width bar on its own
 				    line first, or just the icon after the other chips. */}
@@ -126,33 +159,6 @@ export function CardBody({
 						onChange={card.projectId != null ? onPhaseChange : undefined}
 					/>
 				)}
-			</div>
-			{cover && (
-				<div className="relative mt-2 overflow-hidden rounded-sm border border-neutral-200 bg-neutral-100">
-					<img
-						key={cover.id}
-						src={cover.thumbnailUrl}
-						alt={`Attachment preview for ${card.title}`}
-						title="Card attachment"
-						className="h-24 w-full object-cover"
-						onError={(event) => {
-							const image = event.currentTarget;
-							if (image.dataset.fallbackAttempted === "true") return;
-							image.dataset.fallbackAttempted = "true";
-							image.src = cover.originalUrl;
-						}}
-					/>
-					{extraCount > 0 && (
-						<span
-							className="absolute top-1.5 right-1.5 rounded-full bg-neutral-900 px-1.5 py-0.5 text-[10px] font-semibold text-white tabular-nums"
-							aria-label={`${extraCount} more attachments`}
-						>
-							+{extraCount}
-						</span>
-					)}
-				</div>
-			)}
-			<div className="mt-2 flex flex-wrap items-center gap-2">
 				<CardDueDateChip
 					dueDate={card.dueDate}
 					overdue={overdue}
@@ -213,7 +219,7 @@ function CardView({ card, onOpen, onSaveCard }: Props) {
 			onClick={details.revealOnClick}
 			onPointerEnter={details.onPointerEnter}
 			onPointerLeave={details.onPointerLeave}
-			className={`group relative cursor-grab touch-none rounded-lg border border-neutral-200 bg-white py-2.5 pr-3 pl-3.5 shadow-md transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-neutral-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 active:cursor-grabbing ${
+			className={`board-task group relative pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 cursor-grab touch-none rounded-md border border-neutral-200 bg-white px-2.5 py-2 shadow-sm hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 active:cursor-grabbing ${
 				isDragging ? "opacity-40" : ""
 			}`}
 		>

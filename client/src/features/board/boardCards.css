@@ -1,0 +1,36 @@
+/* Hallmark · shape: app screen · Camel board · Personal density */
+/* Keep the metadata slots in the layout so revealing a control never moves neighboring cards. */
+@media (hover: hover) and (pointer: fine) {
+	.board-task
+		:is(
+			.board-optional:not(.board-meta *),
+			.board-meta > :has(.board-optional)
+		) {
+		transition: opacity 180ms ease-out;
+	}
+	.board-task:not(:hover, :focus-within, :has([aria-expanded="true"]))
+		:is(
+			.board-optional:not(.board-meta *),
+			.board-meta > :has(.board-optional)
+		) {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.board-task:focus-within
+		:is(
+			.board-optional:not(.board-meta *),
+			.board-meta > :has(.board-optional)
+		) {
+		transition: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.board-task
+		:is(
+			.board-optional:not(.board-meta *),
+			.board-meta > :has(.board-optional)
+		) {
+		transition: none;
+	}
+}
