@@ -14,7 +14,7 @@ export type CommentPopoverKind = "read" | "reply";
 
 /**
  * One comment on a card you can act on: the comment itself opens it in full,
- * Reply (always visible, since hover belongs to the Open details row) opens
+ * Reply (always visible, so it never depends on hover) opens
  * a composer. Which popover is open lives in the list, so it survives this
  * row leaving when a reply pushes it out.
  */

@@ -213,6 +213,7 @@ function CardView({ card, onOpen, onSaveCard }: Props) {
 			onClick={details.revealOnClick}
 			onPointerEnter={details.onPointerEnter}
 			onPointerLeave={details.onPointerLeave}
+			onPointerMove={details.onPointerMove}
 			className={`group relative cursor-grab touch-none rounded-lg border border-neutral-200 bg-white py-2.5 pr-3 pl-3.5 shadow-md transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-neutral-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 active:cursor-grabbing ${
 				isDragging ? "opacity-40" : ""
 			}`}
