@@ -6,11 +6,12 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	computePopoverPosition,
-	POPOVER_WIDTH,
-} from "../../shared/popoverPlacement";
+import { computePopoverPosition } from "../../shared/popoverPlacement";
 import type { TrackerRowDatePopoverHandle } from "./TrackerRowDatePopover";
+
+/** Matches the panel's `w-72` so placement uses its real width. */
+export const KEBAB_PANEL_WIDTH = 288;
+const KEBAB_PANEL_FALLBACK_HEIGHT = 400;
 
 export type KebabActiveField =
 	| "date"
@@ -41,6 +42,7 @@ export function useTrackerRowKebabMenuChrome({
 	const [panelCoords, setPanelCoords] = useState<{
 		top: number;
 		left: number;
+		maxHeight: number;
 	} | null>(null);
 
 	useEffect(() => {
@@ -138,23 +140,39 @@ export function useTrackerRowKebabMenuChrome({
 			const anchor = anchorRef.current;
 			if (!anchor) return;
 			const triggerRect = anchor.getBoundingClientRect();
+			const panel = panelRef.current;
+			// Natural height (content + borders), independent of the current maxHeight.
+			const naturalHeight = panel
+				? panel.scrollHeight + (panel.offsetHeight - panel.clientHeight)
+				: 0;
 			const position = computePopoverPosition({
 				trigger: triggerRect,
-				popoverWidth: POPOVER_WIDTH,
-				popoverHeight: 400,
+				popoverWidth: KEBAB_PANEL_WIDTH,
+				popoverHeight: naturalHeight || KEBAB_PANEL_FALLBACK_HEIGHT,
 				align: "right",
 				viewportWidth: window.innerWidth,
 				viewportHeight: window.innerHeight,
 			});
-			setPanelCoords({ top: position.top, left: position.left });
+			setPanelCoords({
+				top: position.top,
+				left: position.left,
+				maxHeight: position.maxHeight,
+			});
 		};
 
 		updatePosition();
 		window.addEventListener("resize", updatePosition);
 		document.addEventListener("scroll", updatePosition, true);
+		const resizeObserver =
+			typeof ResizeObserver !== "undefined"
+				? new ResizeObserver(updatePosition)
+				: null;
+		if (panelRef.current && resizeObserver)
+			resizeObserver.observe(panelRef.current);
 		return () => {
 			window.removeEventListener("resize", updatePosition);
 			document.removeEventListener("scroll", updatePosition, true);
+			resizeObserver?.disconnect();
 		};
 	}, [open, anchorRef]);
 

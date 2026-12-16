@@ -51,14 +51,14 @@ export function TrackerPropertyPickerPanel({
 				placeholder={searchLabel}
 				onChange={(event) => onQueryChange(event.target.value)}
 				onKeyDown={onKeyDown}
-				className="w-full border-neutral-200 border-b px-3 py-2.5 text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none"
+				className="w-full shrink-0 border-neutral-200 border-b px-3 py-2.5 text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none"
 			/>
 			<ul
 				id={listboxId}
 				role="listbox"
 				aria-label={listLabel}
 				aria-multiselectable={multiple || undefined}
-				className="max-h-64 overflow-y-auto overscroll-contain p-1"
+				className="max-h-64 min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
 			>
 				{options.length === 0 ? (
 					<li className="px-2 py-2 text-neutral-600 text-sm">No matches</li>

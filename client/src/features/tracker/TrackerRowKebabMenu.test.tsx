@@ -150,6 +150,63 @@ function getPanel() {
 }
 
 describe("TrackerRowKebabMenu", () => {
+	describe("short viewports (#253)", () => {
+		const heightDescriptor = Object.getOwnPropertyDescriptor(
+			window,
+			"innerHeight",
+		);
+		const widthDescriptor = Object.getOwnPropertyDescriptor(
+			window,
+			"innerWidth",
+		);
+		afterEach(() => {
+			if (widthDescriptor)
+				Object.defineProperty(window, "innerWidth", widthDescriptor);
+			if (heightDescriptor)
+				Object.defineProperty(window, "innerHeight", heightDescriptor);
+			vi.restoreAllMocks();
+		});
+
+		it("stays inside a 320×350 viewport and scrolls its contents", () => {
+			Object.defineProperty(window, "innerWidth", {
+				configurable: true,
+				value: 320,
+			});
+			Object.defineProperty(window, "innerHeight", {
+				configurable: true,
+				value: 350,
+			});
+			vi.spyOn(
+				HTMLElement.prototype,
+				"getBoundingClientRect",
+			).mockImplementation(function (this: HTMLElement) {
+				if (this.textContent === "Kebab anchor")
+					return DOMRect.fromRect({ x: 280, y: 300, width: 24, height: 24 });
+				return DOMRect.fromRect({ x: 0, y: 0, width: 0, height: 0 });
+			});
+			renderKebab();
+
+			const panel = getPanel();
+			const top = Number.parseFloat(panel.style.top);
+			const maxHeight = Number.parseFloat(panel.style.maxHeight);
+			expect(top).toBeGreaterThanOrEqual(8);
+			expect(maxHeight).toBeGreaterThan(0);
+			expect(top + maxHeight).toBeLessThanOrEqual(342);
+			expect(panel.className).toContain("overflow-y-auto");
+			expect(panel.hasAttribute("data-app-ui")).toBe(true);
+		});
+
+		it("gives the Close button a 44px touch target and a focus cue", () => {
+			renderKebab();
+			const close = within(getPanel()).getByRole("button", {
+				name: "Close properties panel",
+			});
+			expect(close.className).toContain("any-pointer-coarse:min-h-11");
+			expect(close.className).toContain("any-pointer-coarse:min-w-11");
+			expect(close.className).toContain("focus-visible:outline-2");
+		});
+	});
+
 	it("lists all 6 property triggers when open with every handler defined", () => {
 		renderKebab();
 

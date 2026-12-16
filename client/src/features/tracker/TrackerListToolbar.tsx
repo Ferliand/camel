@@ -83,6 +83,7 @@ export default function TrackerListToolbar({
 						open={groupByOpen}
 						onOpenChange={setGroupByOpen}
 						onSelect={(id) => groupBy.onChange(id as TrackerGroupBy)}
+						fitViewport
 					/>
 				)}
 				<button
