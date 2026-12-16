@@ -1,39 +1,40 @@
 :root[data-theme="pastel"][data-color-mode="dark"] {
 	color-scheme: dark;
-	--color-neutral-50: #202023;
-	--color-neutral-100: #242232;
-	--color-neutral-200: #474356;
+	--color-neutral-50: #2d2c36;
+	--color-neutral-100: #302f39;
+	--color-neutral-200: #474652;
 	--color-neutral-300: #505057;
 	--color-neutral-400: #96969f;
-	--color-neutral-500: #bab5ca;
-	--color-neutral-600: #cec9de;
-	--color-neutral-700: #e1ddec;
+	--color-neutral-500: #aeaab9;
+	--color-neutral-600: #aeaab9;
+	--color-neutral-700: #c9c6d3;
 	--color-neutral-800: #d5d5dc;
 	--color-neutral-900: #e2e2e7;
-	--color-neutral-950: #ededf0;
-	--color-ink: #ededf0;
-	--ui-surface: #1c1b27;
-	--ui-elevated: #2d2b3b;
+	--color-neutral-950: #e8e6ed;
+	--color-ink: #e8e6ed;
+	--ui-surface: #292832;
+	--board-progress: #ccc9d5;
+	--ui-elevated: #393844;
 	--ui-secondary: var(--ui-elevated);
-	--ui-muted: #bab5ca;
-	--ui-action: #d2c2ff;
+	--ui-muted: #aeaab9;
+	--ui-action: #c4b5fd;
 	--ui-action-hover: #d7ccff;
 	--ui-on-action: #19171f;
-	--ui-focus-ring: #d2c2ff80;
+	--ui-focus-ring: #c4b5fd80;
 	--ui-invalid-ring: #ff939980;
-	--ui-canvas: linear-gradient(155deg, #483141, #352d45 46%, #303052);
-	--chart-throughput: #d2c2ff;
+	--ui-canvas: linear-gradient(155deg, #393039, #312e3b);
+	--chart-throughput: #c4b5fd;
 	--chart-lead-time: #fdba9a;
 	--chart-cycle-time: #93c5fd;
-	--chart-wip: #86efac;
+	--chart-wip: #a7f3d0;
 	--chart-grid: var(--color-neutral-200);
 	--chart-tick: var(--color-neutral-600);
-	--color-primary-100: #514668;
+	--color-primary-100: #47425b;
 	--color-primary-200: #423d51;
 	--color-primary-300: #61518b;
 	--color-primary-400: #9882d7;
 	--color-primary-500: #b499ff;
-	--color-primary-600: #d2c2ff;
+	--color-primary-600: #c4b5fd;
 	--color-primary-700: #d7c7ff;
 	--color-primary-800: #e2d7ff;
 	--color-primary-900: #efeaff;
@@ -47,9 +48,13 @@
 	--color-accent-800: #ffdbcd;
 	--color-accent-900: #ffede2;
 
-	--color-cat-lavender-700: #d2c2ff;
+	--color-cat-lavender-700: #c4b5fd;
 	--color-cat-lavender-500: var(--color-cat-lavender-700);
-	--color-cat-lavender-100: #51446f;
+	--color-cat-lavender-100: color-mix(
+		in oklab,
+		var(--ui-surface),
+		var(--color-cat-lavender-700) 10%
+	);
 	--color-cat-lavender-200: color-mix(
 		in srgb,
 		var(--color-cat-lavender-700) 14%,
@@ -57,7 +62,11 @@
 	);
 	--color-cat-peach-700: #fdba9a;
 	--color-cat-peach-500: var(--color-cat-peach-700);
-	--color-cat-peach-100: #69454a;
+	--color-cat-peach-100: color-mix(
+		in oklab,
+		var(--ui-surface),
+		var(--color-cat-peach-700) 10%
+	);
 	--color-cat-peach-200: color-mix(
 		in srgb,
 		var(--color-cat-peach-700) 14%,
@@ -65,7 +74,11 @@
 	);
 	--color-cat-sky-700: #93c5fd;
 	--color-cat-sky-500: var(--color-cat-sky-700);
-	--color-cat-sky-100: #33516b;
+	--color-cat-sky-100: color-mix(
+		in oklab,
+		var(--ui-surface),
+		var(--color-cat-sky-700) 10%
+	);
 	--color-cat-sky-200: color-mix(
 		in srgb,
 		var(--color-cat-sky-700) 14%,
@@ -73,15 +86,23 @@
 	);
 	--color-cat-butter-700: #fde68a;
 	--color-cat-butter-500: var(--color-cat-butter-700);
-	--color-cat-butter-100: #5e5036;
+	--color-cat-butter-100: color-mix(
+		in oklab,
+		var(--ui-surface),
+		var(--color-cat-butter-700) 8%
+	);
 	--color-cat-butter-200: color-mix(
 		in srgb,
 		var(--color-cat-butter-700) 14%,
 		var(--ui-surface)
 	);
-	--color-cat-mint-700: #86efac;
+	--color-cat-mint-700: #a7f3d0;
 	--color-cat-mint-500: var(--color-cat-mint-700);
-	--color-cat-mint-100: #31584f;
+	--color-cat-mint-100: color-mix(
+		in oklab,
+		var(--ui-surface),
+		var(--color-cat-mint-700) 8%
+	);
 	--color-cat-mint-200: color-mix(
 		in srgb,
 		var(--color-cat-mint-700) 14%,
@@ -89,7 +110,11 @@
 	);
 	--color-cat-rose-700: #fda4ba;
 	--color-cat-rose-500: var(--color-cat-rose-700);
-	--color-cat-rose-100: #67415b;
+	--color-cat-rose-100: color-mix(
+		in oklab,
+		var(--ui-surface),
+		var(--color-cat-rose-700) 10%
+	);
 	--color-cat-rose-200: color-mix(
 		in srgb,
 		var(--color-cat-rose-700) 14%,
@@ -108,47 +133,21 @@
 	--color-info-500: var(--color-cat-sky-500);
 	--color-info-900: var(--color-cat-sky-700);
 
-	/* Keep light ink on status surfaces and standalone icons. */
-	.bg-cat-lavender-200.text-cat-lavender-700 {
-		background-color: var(--color-cat-lavender-700);
-		color: var(--ui-on-action);
-	}
-	.bg-cat-peach-200.text-cat-peach-700 {
-		background-color: var(--color-cat-peach-700);
-		color: var(--ui-on-action);
-	}
-	.bg-cat-sky-200.text-cat-sky-700 {
-		background-color: var(--color-cat-sky-700);
-		color: var(--ui-on-action);
-	}
-	.bg-cat-butter-200.text-cat-butter-700 {
-		background-color: var(--color-cat-butter-700);
-		color: var(--ui-on-action);
-	}
-	.bg-cat-mint-200.text-cat-mint-700 {
-		background-color: var(--color-cat-mint-700);
-		color: var(--ui-on-action);
-	}
-	.bg-cat-rose-200.text-cat-rose-700 {
-		background-color: var(--color-cat-rose-700);
-		color: var(--ui-on-action);
-	}
-
 	.cursor-grab.bg-white:not(:hover) {
 		box-shadow:
-			0 4px 12px rgb(13 9 29 / 22%),
-			0 1px 3px rgb(13 9 29 / 18%);
+			0 2px 6px rgb(13 9 29 / 12%),
+			0 1px 2px rgb(13 9 29 / 10%);
 	}
 	/* The inline column palette supplies the original user-selected hue. */
 	.custom-column {
 		background-color: color-mix(
-			in srgb,
-			var(--column-color) 24%,
+			in oklab,
+			var(--column-color) 8%,
 			var(--ui-surface)
 		) !important;
 		border-color: color-mix(
-			in srgb,
-			var(--column-color) 36%,
+			in oklab,
+			var(--column-color) 14%,
 			var(--ui-surface)
 		) !important;
 	}
@@ -160,7 +159,7 @@
 		background-color: var(--ui-action-hover);
 	}
 	.checklist-progress .bg-ink {
-		background-color: var(--color-cat-mint-700);
+		background-color: var(--board-progress);
 	}
 	/* Legacy utility surfaces coexist with semantic components. Keep avatar
 	   foregrounds white and scope inverted text to light action fills. */
