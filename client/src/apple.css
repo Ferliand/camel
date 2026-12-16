@@ -120,4 +120,19 @@
 	[role="dialog"].shadow-xl {
 		border: 1px solid var(--ui-line);
 	}
+
+	.tracker-roadmap-bar {
+		background: color-mix(
+			in oklab,
+			var(--roadmap-accent) 12%,
+			var(--ui-surface)
+		);
+		box-shadow: inset 0 0 0 1px var(--roadmap-accent);
+	}
+	.tracker-roadmap-fill {
+		background: color-mix(in oklab, var(--roadmap-accent) 12%, transparent);
+	}
+	.tracker-roadmap-done {
+		background: var(--ui-link);
+	}
 }

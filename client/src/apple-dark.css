@@ -94,8 +94,8 @@
 		).text-white:not(:disabled) {
 		color: var(--ui-on-action);
 	}
-	:is(.fixed, .absolute)[class*="bg-neutral-900/"],
-	dialog::backdrop {
+	:is(.fixed, .absolute):is([class*="bg-neutral-900/"], [class*="bg-body/"]),
+	dialog:not(.backdrop\:bg-transparent)::backdrop {
 		background-color: rgb(0 0 0 / 58%);
 	}
 	/* Override the inline light fill without changing the stored column hue. */
@@ -110,5 +110,15 @@
 			var(--column-color) 28%,
 			var(--ui-subtle)
 		) !important;
+	}
+
+	.bg-hero {
+		--ui-on-action: #fff;
+	}
+	.tracker-roadmap-bar {
+		--timeline-ink: var(--ui-content);
+	}
+	.tracker-roadmap-done {
+		background: #0066cc;
 	}
 }

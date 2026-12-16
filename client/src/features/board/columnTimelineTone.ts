@@ -30,12 +30,15 @@ export function columnTimelineTone(
 	if (palette.kind === "inline") {
 		return {
 			dotClassName: "",
-			bandClassName: "",
+			bandClassName: "custom-column",
 			barClassName: "",
 			dotStyle: { backgroundColor: deriveAccentColor(palette.color) },
-			bandStyle: { backgroundColor: deriveBackgroundColor(palette.color) },
+			bandStyle: {
+				backgroundColor: deriveBackgroundColor(palette.color),
+				"--column-color": palette.color,
+			} as CSSProperties,
 			barStyle: {
-				color: deriveInkColor(palette.color),
+				color: `var(--timeline-ink, ${deriveInkColor(palette.color)})`,
 				"--roadmap-accent": deriveAccentColor(palette.color),
 			} as CSSProperties,
 		};
