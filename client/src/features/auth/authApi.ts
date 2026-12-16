@@ -18,6 +18,11 @@ export function createAuthApi(request: ApiRequest) {
 
 		logout: () => request<void>("/auth/logout", { method: "POST" }),
 
+		updateProfile: (displayName: string) =>
+			request<{ displayName: string }>("/auth/profile", {
+				method: "PATCH",
+				body: JSON.stringify({ displayName }),
+			}),
 		me: () => request<{ user: User }>("/auth/me"),
 
 		setUsername: (username: string, displayName?: string) =>

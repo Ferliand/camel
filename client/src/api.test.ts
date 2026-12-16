@@ -106,6 +106,7 @@ describe("api compatibility surface", () => {
 				"updateCard",
 				"updateChecklistItem",
 				"updateColumn",
+				"updateProfile",
 				"updateSettings",
 				"updateTrackerItem",
 				"updateTrackerPhase",

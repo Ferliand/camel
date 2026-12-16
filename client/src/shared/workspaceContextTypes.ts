@@ -9,6 +9,7 @@ import type { BoardViewMode } from "./boardViewPrefs";
 
 export interface WorkspaceContextValue {
 	user: User;
+	onDisplayNameChange?: (name: string) => void;
 	activeWorkspaceId: number | null;
 	activeWorkspace: Workspace | null;
 	workspaces: Workspace[];

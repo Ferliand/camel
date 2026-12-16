@@ -1,5 +1,5 @@
 // End-to-end check of the Settings modal (issue #325): Settings opens over the
-// current view without leaving it, switches between Profile and Workspace,
+// current view without leaving it, switches between Profile and General,
 // closes back to the same view, and /settings still deep links into it.
 //
 // Needs a running Camel (client + server) with the seeded demo account able to
@@ -52,10 +52,10 @@ test("Settings opens over the board and closes back to the same view", async () 
 	assert.equal(new URL(page.url()).pathname, "/board");
 	assert.equal(await page.locator('[data-e2e-mark="board"]').count(), 1);
 
-	await dialog.getByRole("button", { name: "Workspace", exact: true }).click();
+	await dialog.getByRole("button", { name: "General", exact: true }).click();
 	assert.equal(
 		await dialog
-			.getByRole("button", { name: "Workspace", exact: true })
+			.getByRole("button", { name: "General", exact: true })
 			.getAttribute("aria-current"),
 		"page",
 	);
@@ -88,7 +88,7 @@ test("/settings deep link opens Settings on Profile over the board", async () =>
 	assert.equal(new URL(page.url()).pathname, "/board");
 });
 
-test("header Invite opens Workspace with Username focused, staying on the page", async () => {
+test("header Invite opens General with Username focused, staying on the page", async () => {
 	await page.goto(`${BASE_URL}/dashboard`);
 	// Wait out the "Loading dashboard..." placeholder: it is replaced by the
 	// loaded view, so marking it would look like a remount.
@@ -104,7 +104,7 @@ test("header Invite opens Workspace with Username focused, staying on the page",
 	await dialog.waitFor();
 	assert.equal(
 		await dialog
-			.getByRole("button", { name: "Workspace", exact: true })
+			.getByRole("button", { name: "General", exact: true })
 			.getAttribute("aria-current"),
 		"page",
 	);

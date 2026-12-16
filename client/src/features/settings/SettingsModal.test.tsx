@@ -19,6 +19,9 @@ vi.mock("../../shared/ToastContext", () => ({ useShowToast: () => vi.fn() }));
 function stub(testId: string) {
 	return () => <div data-testid={testId} />;
 }
+vi.mock("./ProfileDetails", () => ({
+	ProfileDetails: stub("profile-details"),
+}));
 vi.mock("./AvatarSection", () => ({ AvatarSection: stub("avatar") }));
 vi.mock("./PasswordSettings", () => ({ PasswordSettings: stub("password") }));
 vi.mock("./InviteMemberSection", () => ({
@@ -126,7 +129,7 @@ function open(props: Parameters<typeof Opener>[0] = {}) {
 	return { opener, dialog: screen.getByRole("dialog", { name: "Settings" }) };
 }
 
-function navItem(name: "Profile" | "Workspace" | "Appearance") {
+function navItem(name: "Profile" | "General" | "Appearance") {
 	const nav = screen.getByRole("navigation", { name: "Settings sections" });
 	return within(nav).getByRole("button", { name });
 }
@@ -149,10 +152,20 @@ describe("SettingsModal", () => {
 		const { dialog } = open();
 		expect(dialog.classList.contains("bg-elevated")).toBe(true);
 		expect(dialog.contains(document.activeElement)).toBe(true);
+		expect(
+			screen
+				.getByRole("group", { name: "Personal" })
+				.contains(navItem("Appearance")),
+		).toBe(true);
+		expect(
+			screen
+				.getByRole("group", { name: "Workspace" })
+				.contains(navItem("General")),
+		).toBe(true);
 		expect(navItem("Profile").getAttribute("aria-current")).toBe("page");
 		expect(navItem("Profile").className).toContain("bg-selected");
-		expect(navItem("Workspace").getAttribute("aria-current")).toBeNull();
-		expect(navItem("Workspace").className).not.toContain("bg-selected");
+		expect(navItem("General").getAttribute("aria-current")).toBeNull();
+		expect(navItem("General").className).not.toContain("bg-selected");
 		expect(screen.getByTestId("avatar")).toBeTruthy();
 		expect(screen.getByTestId("password")).toBeTruthy();
 		for (const id of WORKSPACE_IDS) expect(screen.queryByTestId(id)).toBeNull();
@@ -160,9 +173,9 @@ describe("SettingsModal", () => {
 
 	it("switches to Workspace, highlights it and names the workspace", () => {
 		open();
-		fireEvent.click(navItem("Workspace"));
-		expect(navItem("Workspace").getAttribute("aria-current")).toBe("page");
-		expect(navItem("Workspace").className).toContain("bg-selected");
+		fireEvent.click(navItem("General"));
+		expect(navItem("General").getAttribute("aria-current")).toBe("page");
+		expect(navItem("General").className).toContain("bg-selected");
 		expect(navItem("Profile").getAttribute("aria-current")).toBeNull();
 		for (const id of WORKSPACE_IDS) expect(screen.getByTestId(id)).toBeTruthy();
 		expect(screen.queryByTestId("avatar")).toBeNull();
@@ -185,7 +198,7 @@ describe("SettingsModal", () => {
 		mockUseWorkspace.mockReturnValue(workspaceState("owner", false));
 		open();
 		expect(screen.getByTestId("avatar")).toBeTruthy();
-		fireEvent.click(navItem("Workspace"));
+		fireEvent.click(navItem("General"));
 		expect(
 			screen.getByText("Select a workspace to view settings."),
 		).toBeTruthy();
@@ -244,12 +257,12 @@ describe("SettingsModal", () => {
 	it("wraps Tab from the last control back to the first", () => {
 		open();
 		const close = screen.getByLabelText("Close settings");
-		navItem("Workspace").focus();
+		navItem("General").focus();
 		// Profile panel stubs have no controls, so Workspace is the last one.
 		pressKey("Tab");
 		expect(document.activeElement).toBe(close);
 		pressKey("Tab", true);
-		expect(document.activeElement).toBe(navItem("Workspace"));
+		expect(document.activeElement).toBe(navItem("General"));
 	});
 
 	it("does not close when a drag starts in the panel and ends on the backdrop", () => {
@@ -280,7 +293,7 @@ describe("SettingsModal", () => {
 		);
 		(document.activeElement as HTMLElement).blur();
 		fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true });
-		expect(document.activeElement).toBe(navItem("Workspace"));
+		expect(document.activeElement).toBe(navItem("General"));
 	});
 
 	it("leaves Escape alone when it comes from another overlay outside", () => {
@@ -298,10 +311,10 @@ describe("SettingsModal", () => {
 
 	it("opens Workspace with invite focus when asked", () => {
 		open({ section: "workspace", focusInvite: true });
-		expect(navItem("Workspace").getAttribute("aria-current")).toBe("page");
+		expect(navItem("General").getAttribute("aria-current")).toBe("page");
 		expect(screen.getByTestId("invite").dataset.focus).toBe("true");
 		fireEvent.click(navItem("Profile"));
-		fireEvent.click(navItem("Workspace"));
+		fireEvent.click(navItem("General"));
 		expect(screen.getByTestId("invite").dataset.focus).toBe("false");
 	});
 });
@@ -324,7 +337,7 @@ it("switches personal color mode in place and wraps focus at the selected radio"
 	pressKey("Tab", true);
 	expect(document.activeElement).toBe(radio("Dark"));
 	fireEvent.click(radio("System"));
-	fireEvent.click(navItem("Workspace"));
+	fireEvent.click(navItem("General"));
 	expect(screen.queryByRole("radio", { name: "System" })).toBeNull();
 	fireEvent.click(navItem("Appearance"));
 	expect(radio("System").checked).toBe(true);
