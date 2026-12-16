@@ -201,6 +201,26 @@ describe("boardCollisionDetection (#287)", () => {
 		expect(boardCollisionDetection(a, 1)[0]?.id).toBe("trash");
 	});
 
+	it("targets the trash anywhere in the header strip", () => {
+		const layout = twoColumns();
+		const a = args(
+			layout,
+			{ x: 900, y: 40 },
+			{ extra: [["trash", rect(0, 0, 1200, 108)]] },
+		);
+		expect(boardCollisionDetection(a, 1)[0]?.id).toBe("trash");
+	});
+
+	it("never offers the trash to keyboard drags (no pointer)", () => {
+		const layout = twoColumns();
+		const a = args(layout, null, {
+			extra: [["trash", rect(0, 0, 1200, 108)]],
+		});
+		const ids = boardCollisionDetection(a, 1).map((c) => c.id);
+		expect(ids.length).toBeGreaterThan(0);
+		expect(ids).not.toContain("trash");
+	});
+
 	it("leaves keyboard drags (no pointer) to closestCorners", () => {
 		const layout = twoColumns();
 		const a = args(layout, null);
