@@ -125,6 +125,7 @@ export function TrackerRowKebabMenuFields({
 						}
 						onSelect={(id) => onProjectChange(Number(id))}
 						size="compact"
+						inFlow
 					/>
 				</div>
 			) : null}
@@ -148,6 +149,7 @@ export function TrackerRowKebabMenuFields({
 						onOpenChange={(nextOpen) => requestField(nextOpen ? "phase" : null)}
 						onSelect={(id) => onPhaseChange(Number(id))}
 						size="compact"
+						inFlow
 					/>
 				</div>
 			) : null}
@@ -169,6 +171,7 @@ export function TrackerRowKebabMenuFields({
 							onPriorityChange(id === NO_PRIORITY ? null : Number(id))
 						}
 						size="compact"
+						inFlow
 					/>
 				</div>
 			) : null}
@@ -202,6 +205,7 @@ export function TrackerRowKebabMenuFields({
 							onSelect={(id) => onAssigneeToggle(Number(id))}
 							multiple
 							size="compact"
+							inFlow
 						/>
 					) : (
 						<p role="status" className="px-1 text-muted text-xs">
@@ -240,6 +244,7 @@ export function TrackerRowKebabMenuFields({
 							onSelect={(id) => onLabelToggle(Number(id))}
 							multiple
 							size="compact"
+							inFlow
 						/>
 					) : (
 						<p role="status" className="px-1 text-muted text-xs">

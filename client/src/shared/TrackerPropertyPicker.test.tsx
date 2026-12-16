@@ -17,7 +17,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-function renderPicker(fitViewport?: boolean) {
+function renderPicker(fitViewport?: boolean, inFlow?: boolean) {
 	return render(
 		<TrackerPropertyPicker
 			placeholder="Group by"
@@ -30,6 +30,7 @@ function renderPicker(fitViewport?: boolean) {
 			onOpenChange={vi.fn()}
 			onSelect={vi.fn()}
 			{...(fitViewport ? { fitViewport } : {})}
+			{...(inFlow ? { inFlow } : {})}
 		/>,
 	);
 }
@@ -85,5 +86,41 @@ describe("TrackerPropertyPicker search field (#253)", () => {
 		expect(input.className).not.toMatch(
 			/(^|\s)(focus:)?outline-(none|hidden)(\s|$)/,
 		);
+	});
+});
+
+describe("TrackerPropertyPicker inFlow (#253)", () => {
+	let scrollIntoView: ReturnType<typeof vi.fn>;
+
+	afterEach(() => {
+		Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+	});
+
+	function stubScroll() {
+		scrollIntoView = vi.fn();
+		Element.prototype.scrollIntoView =
+			scrollIntoView as unknown as Element["scrollIntoView"];
+	}
+
+	it("opens the chip panel in the page flow and scrolls it into view", () => {
+		stubScroll();
+
+		renderPicker(false, true);
+
+		const panel = panelOf();
+		expect(panel.className).not.toContain("absolute");
+		expect(panel.className).toContain("relative");
+		expect(panel.className).toContain("w-full");
+		expect(panel.className).not.toContain("w-60");
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+	});
+
+	it("keeps other chip panels floating without scrolling them", () => {
+		stubScroll();
+
+		renderPicker();
+
+		expect(panelOf().className).toContain("absolute");
+		expect(scrollIntoView).not.toHaveBeenCalled();
 	});
 });

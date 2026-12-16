@@ -3,6 +3,7 @@ import {
 	type ReactNode,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -63,6 +64,12 @@ interface Props {
 	 * scrolls on short screens instead of leaving the viewport.
 	 */
 	fitViewport?: boolean;
+	/**
+	 * Chip only: opens the panel in the page flow below the trigger instead of
+	 * floating over what follows, for pickers inside a scrolling container
+	 * (the tracker row's properties panel) that would otherwise clip it.
+	 */
+	inFlow?: boolean;
 }
 
 export function TrackerPropertyPicker({
@@ -83,6 +90,7 @@ export function TrackerPropertyPicker({
 	size = "default",
 	iconOnly = false,
 	fitViewport = false,
+	inFlow = false,
 }: Props) {
 	const [query, setQuery] = useState("");
 	const [active, setActive] = useState(0);
@@ -127,9 +135,15 @@ export function TrackerPropertyPicker({
 	});
 	const chipMaxHeight = useChipPanelMaxHeight({
 		open,
-		enabled: variant !== "inline" && fitViewport,
+		enabled: variant !== "inline" && fitViewport && !inFlow,
 		triggerRef,
 	});
+	const flowPanelRef = useRef<HTMLDivElement>(null);
+	const flowOpen = open && inFlow && variant !== "inline";
+	useLayoutEffect(() => {
+		if (!flowOpen) return;
+		flowPanelRef.current?.scrollIntoView?.({ block: "nearest" });
+	}, [flowOpen]);
 
 	const close = () => {
 		onOpenChange(false);
@@ -177,8 +191,9 @@ export function TrackerPropertyPicker({
 	const inline = variant === "inline";
 	const compact = size === "compact";
 	const isRow = size === "row";
-	const popoverPanelClassName =
-		"w-60 overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-[0_8px_24px_rgba(23,42,62,0.12)]";
+	const panelSurfaceClassName =
+		"overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-[0_8px_24px_rgba(23,42,62,0.12)]";
+	const popoverPanelClassName = `w-60 ${panelSurfaceClassName}`;
 
 	const popoverPanel = (
 		<TrackerPropertyPickerPanel
@@ -258,6 +273,13 @@ export function TrackerPropertyPicker({
 						</div>,
 						document.body,
 					)
+				) : inFlow ? (
+					<div
+						ref={flowPanelRef}
+						className={`relative mt-1.5 w-full ${panelSurfaceClassName}`}
+					>
+						{popoverPanel}
+					</div>
 				) : (
 					<div
 						style={

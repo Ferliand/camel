@@ -337,6 +337,21 @@ describe("TrackerRowKebabMenu", () => {
 			).toBeNull();
 		});
 
+		it("opens nested pickers inside the scrolling panel, not over it", () => {
+			renderKebab();
+
+			const panel = getPanel();
+			fireEvent.click(within(panel).getByRole("button", { name: "Labels" }));
+
+			const listbox = within(panel).getByRole("listbox", { name: "Labels" });
+			let node: HTMLElement | null = listbox;
+			while (node && node !== panel) {
+				expect(node.className).not.toMatch(/\babsolute\b/);
+				node = node.parentElement;
+			}
+			expect(node).toBe(panel);
+		});
+
 		it("makes the properties panel modal and traps focus", () => {
 			renderKebab();
 

@@ -237,7 +237,7 @@ test("at 900px the compact rail keeps the Kanban/Agent control usable", async ()
 	}
 });
 
-test("at 320×350 the Tracker Group by list and row properties stay on screen", async () => {
+test("at 320×350 the Tracker Group by list, row properties and their pickers stay on screen", async () => {
 	await page.setViewportSize({ width: 320, height: 350 });
 	try {
 		await navigate("/tracker");
@@ -261,6 +261,48 @@ test("at 320×350 the Tracker Group by list and row properties stay on screen", 
 		});
 		await panel.waitFor();
 		await expectInViewport(panel, "More properties panel");
+
+		// Labels is the last field, so its list is the one most likely to be
+		// cut off by the panel's own scroll area.
+		const labels = panel.getByRole("button", { name: "Labels", exact: true });
+		await labels.waitFor();
+		await labels.click();
+		const labelSearch = panel.getByRole("combobox", {
+			name: "Change or add labels…",
+		});
+		await labelSearch.waitFor();
+		const searchHandle = await labelSearch.elementHandle();
+		const panelHandle = await panel.elementHandle();
+		const reachable = await page
+			.waitForFunction(
+				([input, dialog]) => {
+					const r = input.getBoundingClientRect();
+					const d = dialog.getBoundingClientRect();
+					const x = r.left + r.width / 2;
+					const y = r.top + r.height / 2;
+					return (
+						r.top >= Math.max(0, d.top) &&
+						r.bottom <= Math.min(window.innerHeight, d.bottom) &&
+						r.left >= 0 &&
+						r.right <= window.innerWidth &&
+						document.elementFromPoint(x, y) === input
+					);
+				},
+				[searchHandle, panelHandle],
+				{ timeout: 5_000 },
+			)
+			.then(() => true)
+			.catch(() => false);
+		assert.ok(
+			reachable,
+			"the Labels search should show inside the properties panel, not cut off",
+		);
+		await page.keyboard.press("Escape");
+		await labelSearch.waitFor({ state: "detached" });
+		assert.ok(
+			await panel.isVisible(),
+			"Escape in the Labels list should close only the list",
+		);
 		await page.keyboard.press("Escape");
 		await panel.waitFor({ state: "detached" });
 	} finally {
