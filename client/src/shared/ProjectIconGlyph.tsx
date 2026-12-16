@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 // Loaded only through a dynamic import: the Lucide name map is ~60 KB gzip.
 const PROJECT_ICON_NAMES: ReadonlySet<string> = new Set(iconNames);
 
+/** Every Lucide icon name, for the picker (import only behind a lazy boundary). */
+export const projectIconNames: readonly IconName[] = iconNames;
+
 /** True when `name` is a Lucide icon this build can render. */
 export function isProjectIconName(
 	name: string | null | undefined,
