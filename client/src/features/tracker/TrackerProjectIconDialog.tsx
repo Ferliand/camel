@@ -1,7 +1,7 @@
 import { Folder, X } from "lucide-react";
-import { Suspense, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ProjectIcon } from "../../shared/ProjectIcon";
-import { LazyProjectIconPicker } from "./lazyProjectIconPicker";
+import { LazyProjectIconPicker } from "./LazyProjectIconPicker";
 import { iconLabel } from "./projectIconSearch";
 
 interface Props {
@@ -102,19 +102,13 @@ export default function TrackerProjectIconDialog({
 							{value ? iconLabel(value) : "No icon"}
 						</span>
 					</p>
-					<Suspense
-						fallback={
-							<p className="mt-2 text-neutral-600 text-sm">Loading icons…</p>
-						}
-					>
-						<LazyProjectIconPicker
-							id="tracker-project-icon-picker"
-							value={value}
-							onSelect={(name) => void onSave(name)}
-							onRemove={() => void onSave(null)}
-							onClose={onClose}
-						/>
-					</Suspense>
+					<LazyProjectIconPicker
+						id="tracker-project-icon-picker"
+						value={value}
+						onSelect={(name) => void onSave(name)}
+						onRemove={() => void onSave(null)}
+						onClose={onClose}
+					/>
 				</div>
 			</div>
 		</div>

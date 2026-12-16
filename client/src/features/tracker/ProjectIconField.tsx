@@ -1,8 +1,8 @@
 import { Folder } from "lucide-react";
-import { Suspense, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
 import { ProjectIcon } from "../../shared/ProjectIcon";
-import { LazyProjectIconPicker } from "./lazyProjectIconPicker";
+import { LazyProjectIconPicker } from "./LazyProjectIconPicker";
 import { iconLabel } from "./projectIconSearch";
 
 export interface ProjectIconFieldProps {
@@ -57,25 +57,19 @@ export default function ProjectIconField({
 				</span>
 			</button>
 			{open && (
-				<Suspense
-					fallback={
-						<p className="mt-2 text-neutral-600 text-sm">Loading icons…</p>
-					}
-				>
-					<LazyProjectIconPicker
-						id={panelId}
-						value={value}
-						onSelect={(name) => {
-							onChange(name);
-							close();
-						}}
-						onRemove={() => {
-							onChange(null);
-							close();
-						}}
-						onClose={close}
-					/>
-				</Suspense>
+				<LazyProjectIconPicker
+					id={panelId}
+					value={value}
+					onSelect={(name) => {
+						onChange(name);
+						close();
+					}}
+					onRemove={() => {
+						onChange(null);
+						close();
+					}}
+					onClose={close}
+				/>
 			)}
 		</div>
 	);
