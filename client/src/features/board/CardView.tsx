@@ -202,7 +202,8 @@ function CardView({ card, onOpen, onSaveCard }: Props) {
 		id: `card-${card.id}`,
 		data: { type: "card", card },
 	});
-	const details = useCardDetailsHover();
+	const openDetails = () => onOpen(card);
+	const details = useCardDetailsHover(openDetails);
 
 	return (
 		<div
@@ -215,7 +216,7 @@ function CardView({ card, onOpen, onSaveCard }: Props) {
 			{...listeners}
 			onPointerDownCapture={details.collapseOnAction}
 			onKeyDownCapture={details.collapseOnAction}
-			onClick={details.revealOnClick}
+			onClick={details.openOnClick}
 			onPointerEnter={details.onPointerEnter}
 			onPointerLeave={details.onPointerLeave}
 			className={`board-task group relative pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11 cursor-grab touch-none rounded-md border border-neutral-200 bg-white px-2.5 py-2 shadow-sm hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 active:cursor-grabbing ${
@@ -272,7 +273,7 @@ function CardView({ card, onOpen, onSaveCard }: Props) {
 				title={card.title}
 				revealed={details.revealed}
 				instant={details.instant}
-				onOpen={() => onOpen(card)}
+				onOpen={openDetails}
 			/>
 		</div>
 	);

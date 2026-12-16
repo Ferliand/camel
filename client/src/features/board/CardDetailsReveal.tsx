@@ -19,10 +19,9 @@ export const CARD_DETAILS_LEAVE_MS = 150;
  * Hover intent for a board card's "Open details" row. Only a resting mouse
  * or pen reveals it, never while any card is being dragged, so swiping the
  * board stays light. A press collapses it at once (no animation) so the
- * drag measures the card at its normal height; a click on the card's own
- * content then slides it out straight away (#279).
+ * drag measures the card at its normal height.
  */
-export function useCardDetailsHover() {
+export function useCardDetailsHover(onOpen: () => void) {
 	const { active } = useDndContext();
 	const dragging = active !== null;
 	const [revealed, setRevealed] = useState(false);
@@ -82,19 +81,17 @@ export function useCardDetailsHover() {
 	};
 
 	/**
-	 * A click on the card's own content (title, padding, comment text) slides
-	 * the row out at once. Controls keep their own click. A click after a
-	 * drop never gets here: dnd-kit swallows it.
+	 * Open details from the card body. Inline controls and portaled popovers
+	 * handle their own clicks. Dnd-kit suppresses the click after a drop.
 	 */
-	const revealOnClick = (event: MouseEvent) => {
+	const openOnClick = (event: MouseEvent) => {
 		const card = event.currentTarget;
 		const target = event.target as Element;
 		if (dragging || !card.contains(target)) return;
 		const hit = target.closest(CARD_CONTROLS);
 		if (hit && hit !== card && card.contains(hit)) return;
 		clearTimer();
-		setInstant(false);
-		setRevealed(true);
+		onOpen();
 	};
 
 	return {
@@ -104,7 +101,7 @@ export function useCardDetailsHover() {
 		onPointerLeave,
 		collapseNow,
 		collapseOnAction,
-		revealOnClick,
+		openOnClick,
 	};
 }
 
@@ -153,7 +150,7 @@ export function CardDetailsReveal({
 			} ${
 				instant
 					? "transition-none"
-					: "transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none has-[:focus-visible]:transition-none"
+					: "transition-[grid-template-rows,opacity] duration-220 ease-in-out motion-reduce:transition-none has-[:focus-visible]:transition-none"
 			}`}
 		>
 			<div className="min-h-0 overflow-hidden">

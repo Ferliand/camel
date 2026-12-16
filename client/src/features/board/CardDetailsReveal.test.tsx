@@ -28,14 +28,14 @@ function Harness({
 	onOpen?: () => void;
 	busy?: boolean;
 }) {
-	const details = useCardDetailsHover();
+	const details = useCardDetailsHover(onOpen);
 	return (
 		// role="button" + tabIndex like the real sortable card (dnd-kit attributes).
 		<div
 			data-testid="card"
 			role="button"
 			tabIndex={0}
-			onClick={details.revealOnClick}
+			onClick={details.openOnClick}
 			onPointerEnter={details.onPointerEnter}
 			onPointerLeave={details.onPointerLeave}
 			onPointerDownCapture={details.collapseOnAction}
@@ -204,43 +204,25 @@ describe("CardDetailsReveal", () => {
 		);
 	});
 
-	it("reveals at once, with the slide, when the card body is clicked (#279)", () => {
-		render(<Harness />);
-		enter();
-		const body = screen.getByText("Body text");
-		fireEvent.pointerDown(body);
-		fireEvent.click(body);
-		expect(isRevealed()).toBe(true);
-		expect(reveal().className).toContain("duration-200");
-		expect(reveal().className).not.toMatch(/(^| )transition-none/);
-	});
-
-	it("keeps an open row open when the card body is clicked again", () => {
-		render(<Harness />);
-		enter();
-		advance(CARD_DETAILS_HOVER_MS);
-		const body = screen.getByText("Body text");
-		fireEvent.pointerDown(body);
-		fireEvent.click(body);
-		expect(isRevealed()).toBe(true);
-	});
-
-	it("does not reveal when a control on the card is clicked", () => {
-		render(<Harness />);
+	it("does not open details when a control on the card is clicked", () => {
+		const onOpen = vi.fn();
+		render(<Harness onOpen={onOpen} />);
 		fireEvent.click(screen.getByRole("button", { name: "Plain" }));
-		expect(isRevealed()).toBe(false);
+		expect(onOpen).not.toHaveBeenCalled();
 	});
 
-	it("does not reveal on a click while a card is being dragged", () => {
+	it("does not open details while a card is being dragged", () => {
 		dnd.active = { id: "card-9" };
-		render(<Harness />);
+		const onOpen = vi.fn();
+		render(<Harness onOpen={onOpen} />);
 		fireEvent.click(screen.getByText("Body text"));
-		expect(isRevealed()).toBe(false);
+		expect(onOpen).not.toHaveBeenCalled();
 	});
 
-	it("does not reveal for a click inside a portaled popover", () => {
-		render(<Harness />);
+	it("does not open details for a click inside a portaled popover", () => {
+		const onOpen = vi.fn();
+		render(<Harness onOpen={onOpen} />);
 		fireEvent.click(screen.getByText("Popover text"));
-		expect(isRevealed()).toBe(false);
+		expect(onOpen).not.toHaveBeenCalled();
 	});
 });

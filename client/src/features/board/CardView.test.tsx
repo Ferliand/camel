@@ -560,21 +560,17 @@ describe("CardView inline due date", () => {
 		expect(icon.parentElement?.className).toContain("order-last");
 	});
 
-	it("reveals the details row but does not open the details when the body is clicked or Enter is pressed (#279)", () => {
+	it("opens details directly when the card body is clicked", () => {
 		const { onOpen } = renderCard();
-		fireEvent.click(screen.getByText("Keep the title visible"));
-		expect(screen.getByTestId("card-details-reveal").dataset.revealed).toBe(
-			"true",
+		const title = screen.getByText("Keep the title visible");
+		fireEvent.pointerDown(title);
+		fireEvent.click(title);
+		expect(onOpen).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ title: "Keep the title visible" }),
 		);
-		const wrapper = screen
-			.getByText("Keep the title visible")
-			.closest("[aria-roledescription]") as HTMLElement;
-		wrapper.focus();
-		fireEvent.keyDown(wrapper, { key: "Enter" });
-		expect(onOpen).not.toHaveBeenCalled();
 	});
 
-	it("opens the details from the explicit button only", () => {
+	it("also opens details from the explicit button", () => {
 		const parent = { onPointerDown: vi.fn() };
 		const onOpen = vi.fn();
 		const subject = card({ version: 3 });
