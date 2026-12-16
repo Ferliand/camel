@@ -219,7 +219,7 @@ function ColumnView({
 			</header>
 			<div
 				ref={columnRef}
-				className={`min-h-0 overflow-x-clip overflow-y-auto overscroll-y-contain px-2 pb-2 scrollbar-none ${collapsed ? "hidden" : ""} ${over ? "" : "bg-neutral-100"}`}
+				className={`min-h-0 overflow-x-clip overflow-y-auto overscroll-y-contain px-2 pb-2 board-scroll ${collapsed ? "hidden" : ""} ${over ? "" : "bg-neutral-100"}`}
 			>
 				{column.policy && !editing && (
 					<ColumnPolicy key={column.policy} policy={column.policy} />

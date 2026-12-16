@@ -161,7 +161,7 @@ export function BoardPageSurface({
 				)}
 
 				<div
-					className={`relative flex-1 overflow-x-auto p-3 md:p-4 ${hasBoardColumns ? "min-h-0 overflow-y-hidden scrollbar-none" : ""}`}
+					className={`relative flex-1 overflow-x-auto p-3 md:p-4 ${hasBoardColumns ? "min-h-0 overflow-y-hidden board-scroll" : ""}`}
 				>
 					{loadError && (
 						<div className="mx-auto max-w-md rounded-md border border-error-500 bg-error-100 px-4 py-3 text-sm text-error-900">
