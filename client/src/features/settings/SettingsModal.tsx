@@ -2,15 +2,24 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { AppearancePanel } from "./AppearancePanel";
 import { focusableIn } from "./ConfirmActionDialog";
+import { ConnectedAccounts } from "./ConnectedAccounts";
+import { SecurityPanel } from "./SecurityPanel";
 import { ProfileSettingsPanel, WorkspaceSettingsPanel } from "./SettingsPanels";
 
-export type SettingsSectionId = "profile" | "appearance" | "workspace";
+export type SettingsSectionId =
+	| "security"
+	| "connections"
+	| "profile"
+	| "appearance"
+	| "workspace";
 
 const GROUPS = [
 	{
 		name: "Personal",
 		items: [
 			{ id: "profile", label: "Profile" },
+			{ id: "connections", label: "Connected accounts" },
+			{ id: "security", label: "Security" },
 			{ id: "appearance", label: "Appearance" },
 		],
 	},
@@ -160,7 +169,11 @@ export function SettingsModal({
 						))}{" "}
 					</nav>
 					<div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
-						{section === "profile" ? (
+						{section === "security" ? (
+							<SecurityPanel />
+						) : section === "connections" ? (
+							<ConnectedAccounts />
+						) : section === "profile" ? (
 							<ProfileSettingsPanel />
 						) : section === "appearance" ? (
 							<AppearancePanel />

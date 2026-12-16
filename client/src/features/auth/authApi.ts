@@ -18,6 +18,29 @@ export function createAuthApi(request: ApiRequest) {
 
 		logout: () => request<void>("/auth/logout", { method: "POST" }),
 
+		getConnections: () =>
+			request<{ google: boolean; github: boolean }>("/auth/connections"),
+		connectAccount: (provider: "google" | "github") =>
+			request<{ url: string }>("/auth/connections/" + provider, {
+				method: "POST",
+			}),
+		disconnectAccount: (provider: "google" | "github") =>
+			request<{ ok: true }>("/auth/connections/" + provider, {
+				method: "DELETE",
+			}),
+		listSessions: () =>
+			request<{
+				sessions: {
+					id: string;
+					current: boolean;
+					createdAt: string;
+					expiresAt: string;
+				}[];
+			}>("/auth/sessions"),
+		revokeSession: (id: string) =>
+			request<{ ok: true }>("/auth/sessions/" + encodeURIComponent(id), {
+				method: "DELETE",
+			}),
 		updateProfile: (displayName: string) =>
 			request<{ displayName: string }>("/auth/profile", {
 				method: "PATCH",
