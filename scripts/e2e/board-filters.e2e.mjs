@@ -167,7 +167,16 @@ test("Due this week, then no matches, then Clear all restores the board", async 
 		"columns with cards should say no cards match",
 	);
 
-	await activeFilters().getByRole("button", { name: "Clear all" }).click();
+	// The open Filters panel is a popover and covers Clear all; dismiss it first.
+	await page.keyboard.press("Escape");
+	await page
+		.getByRole("group", { name: "Filter cards" })
+		.waitFor({ state: "detached" });
+	// Escape focused the trigger; move focus away so the assertion below
+	// proves that Clear all itself returns focus to it.
+	const clearAll = activeFilters().getByRole("button", { name: "Clear all" });
+	await clearAll.focus();
+	await clearAll.click();
 	await shown(LABELED_TITLE);
 	await shown(DUE_TITLE);
 	assert.equal(
