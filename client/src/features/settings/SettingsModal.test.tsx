@@ -1,4 +1,4 @@
-// Settings modal shell (#325): Profile and Workspace navigation, what each
+// Settings modal shell (#325): personal and workspace navigation, what each
 // panel holds, and how the dialog opens and closes. Section internals are
 // stubbed here; their behavior has its own tests.
 import {
@@ -70,6 +70,8 @@ import {
 	useSettingsModal,
 } from "./SettingsModalContext";
 
+import { ThemeProvider } from "./ThemeProvider";
+
 const WORKSPACE_IDS = [
 	"invite",
 	"members",
@@ -112,9 +114,11 @@ function Opener({
 
 function open(props: Parameters<typeof Opener>[0] = {}) {
 	render(
-		<SettingsModalProvider>
-			<Opener {...props} />
-		</SettingsModalProvider>,
+		<ThemeProvider userId={811}>
+			<SettingsModalProvider>
+				<Opener {...props} />
+			</SettingsModalProvider>
+		</ThemeProvider>,
 	);
 	const opener = screen.getByRole("button", { name: "Open settings" });
 	opener.focus();
@@ -122,7 +126,7 @@ function open(props: Parameters<typeof Opener>[0] = {}) {
 	return { opener, dialog: screen.getByRole("dialog", { name: "Settings" }) };
 }
 
-function navItem(name: "Profile" | "Workspace") {
+function navItem(name: "Profile" | "Workspace" | "Appearance") {
 	const nav = screen.getByRole("navigation", { name: "Settings sections" });
 	return within(nav).getByRole("button", { name });
 }
@@ -135,7 +139,10 @@ function pressKey(key: string, shiftKey = false) {
 }
 
 beforeEach(() => mockUseWorkspace.mockReturnValue(workspaceState()));
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	localStorage.removeItem("camel:theme:811");
+});
 
 describe("SettingsModal", () => {
 	it("opens on Profile with only personal controls, focus inside", () => {
@@ -297,4 +304,29 @@ describe("SettingsModal", () => {
 		fireEvent.click(navItem("Workspace"));
 		expect(screen.getByTestId("invite").dataset.focus).toBe("false");
 	});
+});
+
+it("switches personal color mode in place and wraps focus at the selected radio", () => {
+	const { dialog } = open();
+	fireEvent.click(navItem("Appearance"));
+	const radio = (name: string) =>
+		screen.getByRole<HTMLInputElement>("radio", { name });
+	expect(radio("Light").checked).toBe(true);
+	fireEvent.click(radio("Dark"));
+	expect(document.documentElement.dataset.colorMode).toBe("dark");
+	expect(dialog.isConnected).toBe(true);
+	radio("Dark").focus();
+	pressKey("Tab");
+	expect(document.activeElement).toBe(
+		screen.getByRole("button", { name: "Close settings" }),
+	);
+	pressKey("Tab", true);
+	expect(document.activeElement).toBe(radio("Dark"));
+	fireEvent.click(radio("System"));
+	fireEvent.click(navItem("Workspace"));
+	expect(screen.queryByRole("radio", { name: "System" })).toBeNull();
+	fireEvent.click(navItem("Appearance"));
+	expect(radio("System").checked).toBe(true);
+	fireEvent.click(radio("Light"));
+	expect(document.documentElement.dataset.colorMode).toBe("light");
 });

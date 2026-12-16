@@ -36,7 +36,7 @@ const user = {
 const signOut = vi.fn();
 
 function Editor() {
-	const { theme, setTheme } = useTheme();
+	const { theme, setTheme, setMode } = useTheme();
 	const { activeWorkspaceId, setBoardViewMode, boardViewMode } = useWorkspace();
 	const { session } = useFocusSession();
 	const navigate = useNavigate();
@@ -53,6 +53,9 @@ function Editor() {
 				Open
 			</button>
 			<input aria-label="Draft" />
+			<button type="button" onClick={() => setMode("dark")}>
+				Dark
+			</button>
 			<button type="button" onClick={() => setTheme("apple")}>
 				Switch
 			</button>
@@ -118,6 +121,11 @@ it("retains the route, workspace, running session and focused draft on a theme c
 	const draft = screen.getByLabelText<HTMLInputElement>("Draft");
 	draft.focus();
 	fireEvent.input(draft, { target: { value: "Keep this edit" } });
+	fireEvent.click(screen.getByText("Dark"));
+	expect(document.documentElement.dataset.colorMode).toBe("dark");
+	expect(
+		screen.getByText("pastel|/board/card/481|7|list|1|running"),
+	).toBeTruthy();
 	fireEvent.click(screen.getByText("Switch"));
 	expect(document.documentElement.dataset.theme).toBe("apple");
 	expect(screen.getByLabelText("Draft")).toBe(draft);
