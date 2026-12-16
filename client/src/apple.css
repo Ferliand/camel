@@ -73,6 +73,14 @@
 	:is(.shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-glow) {
 		--tw-shadow: 0 0 #0000;
 	}
+	/* Text actions use compact corners. Keep chips and square icon controls intact. */
+	:is(button, a, label):is(.rounded-pill, .rounded-full):is(
+			.text-sm,
+			.text-base
+		):is(.px-2\.5, .px-3, .px-3\.5, .px-4, .px-5, .px-6) {
+		border-radius: var(--radius-md);
+		padding-inline: 12px;
+	}
 	:is(button, a).bg-ink:not(:disabled) {
 		background-color: var(--ui-action);
 		color: var(--ui-on-action);
