@@ -213,19 +213,36 @@ describe("AppLayout My Work detail overlay", () => {
 		expect(main?.classList.contains("overscroll-contain")).toBe(false);
 	});
 
-	it("puts pages on a white panel framed by the canvas", () => {
+	it("renders the workspace when browser storage is blocked", () => {
+		vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+			throw new DOMException("Denied", "SecurityError");
+		});
+		renderLayout("/board");
+		expect(screen.getByTestId("sidebar")).toBeTruthy();
+		expect(screen.getByTestId("outlet")).toBeTruthy();
+	});
+
+	it("renders the workspace when saving sidebar preferences fails", () => {
+		vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+			throw new DOMException("Full", "QuotaExceededError");
+		});
+		renderLayout("/board");
+		expect(screen.getByTestId("outlet")).toBeTruthy();
+	});
+
+	it("puts pages on a surface panel framed by the canvas", () => {
 		const { container } = renderLayout("/tracker");
 		const shell = container.querySelector(".flex.h-dvh");
 		const panel = container.querySelector("main")?.parentElement;
 
 		expect(shell?.className).toContain("bg-canvas");
-		expect(panel?.className).toContain("bg-white");
+		expect(panel?.className).toContain("bg-surface");
 		expect(panel?.className).toContain("md:rounded-xl");
 		expect(panel?.className).toContain("md:shadow-md");
 		expect(panel?.className).toContain("md:my-3");
 		expect(panel?.className).toContain("md:mr-3");
 		expect(panel?.querySelector("header")?.className).not.toMatch(
-			/\bbg-white\b/,
+			/\bbg-surface\b/,
 		);
 	});
 
@@ -551,7 +568,7 @@ describe("AppLayout shared page header", () => {
 		const tile = within(screen.getByRole("banner")).getByTestId(
 			"page-icon-tile",
 		);
-		expect(tile.className).toContain("bg-neutral-100");
+		expect(tile.className).toContain("bg-subtle");
 		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 	});
 

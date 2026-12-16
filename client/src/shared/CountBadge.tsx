@@ -12,7 +12,7 @@ export function CountBadge({ count, label, max }: CountBadgeProps) {
 	return (
 		<span
 			aria-label={label}
-			className="ml-auto rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-neutral-700"
+			className="ml-auto rounded-pill bg-surface px-2 py-0.5 text-xs font-semibold tabular-nums text-label"
 		>
 			{max !== undefined && count > max ? `${max}+` : count}
 		</span>

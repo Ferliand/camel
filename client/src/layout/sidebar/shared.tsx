@@ -6,10 +6,10 @@ export type Mode = "kanban" | "agent";
 
 export function navLinkClass({ isActive }: { isActive: boolean }): string {
 	const base =
-		"flex items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-[color,background-color,scale] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600";
+		"flex items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-[color,background-color,scale] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 	return isActive
-		? `${base} bg-primary-100 font-medium text-primary-800`
-		: `${base} text-neutral-700 hover:bg-neutral-900/5 hover:text-neutral-900`;
+		? `${base} bg-selected font-medium text-selected-text`
+		: `${base} text-label hover:bg-body/5 hover:text-body`;
 }
 
 /**
@@ -127,8 +127,8 @@ export function PopoverShell({
 
 	const arrowClasses =
 		placement === "right"
-			? "absolute left-0 bottom-4 -translate-y-1/2 -translate-x-1 w-2 h-2 rotate-45 bg-white border-l border-b border-neutral-200"
-			: "absolute left-4 bottom-0 translate-y-1/2 w-2 h-2 rotate-45 bg-white border-r border-b border-neutral-200";
+			? "absolute left-0 bottom-4 -translate-y-1/2 -translate-x-1 w-2 h-2 rotate-45 bg-elevated border-l border-b border-line"
+			: "absolute left-4 bottom-0 translate-y-1/2 w-2 h-2 rotate-45 bg-elevated border-r border-b border-line";
 
 	return (
 		<div
@@ -141,7 +141,7 @@ export function PopoverShell({
 			role="dialog"
 			aria-label={ariaLabel}
 		>
-			<div className="relative rounded-lg border border-neutral-200 bg-white p-3 shadow-lg w-56">
+			<div className="relative rounded-lg border border-line bg-elevated p-3 shadow-lg w-56">
 				<div className={arrowClasses} />
 				{children}
 			</div>

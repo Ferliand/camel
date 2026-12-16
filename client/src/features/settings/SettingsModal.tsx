@@ -11,9 +11,9 @@ const SECTIONS: { id: SettingsSectionId; label: string }[] = [
 ];
 
 const navBase =
-	"flex w-full items-center rounded-md px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600";
-const navActive = `${navBase} bg-primary-100 font-medium text-primary-800`;
-const navIdle = `${navBase} text-neutral-700 hover:bg-neutral-900/5 hover:text-neutral-900`;
+	"flex w-full items-center rounded-md px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const navActive = `${navBase} bg-selected font-medium text-selected-text`;
+const navIdle = `${navBase} text-label hover:bg-body/5 hover:text-body`;
 
 export interface SettingsModalProps {
 	section: SettingsSectionId;
@@ -91,7 +91,7 @@ export function SettingsModal({
 		<div
 			data-testid="settings-backdrop"
 			data-app-ui
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-0 md:p-6"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-0 md:p-6"
 			onMouseDown={(e) => {
 				downOnBackdrop.current = e.target === e.currentTarget;
 			}}
@@ -107,17 +107,17 @@ export function SettingsModal({
 				aria-modal="true"
 				aria-labelledby={titleId}
 				tabIndex={-1}
-				className="flex h-full w-full flex-col overflow-hidden bg-white shadow-xl outline-none md:h-[min(85dvh,760px)] md:max-w-4xl md:rounded-xl"
+				className="flex h-full w-full flex-col overflow-hidden bg-elevated shadow-xl outline-none md:h-[min(85dvh,760px)] md:max-w-4xl md:rounded-xl"
 			>
-				<div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-3">
-					<h2 id={titleId} className="text-lg font-semibold text-ink">
+				<div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
+					<h2 id={titleId} className="text-lg font-semibold text-content">
 						Settings
 					</h2>
 					<button
 						type="button"
 						onClick={onClose}
 						aria-label="Close settings"
-						className="inline-flex size-9 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="inline-flex size-9 items-center justify-center rounded-pill text-muted hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<X size={18} aria-hidden />
 					</button>
@@ -125,7 +125,7 @@ export function SettingsModal({
 				<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 					<nav
 						aria-label="Settings sections"
-						className="flex shrink-0 gap-1 border-b border-neutral-200 p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
+						className="flex shrink-0 gap-1 border-b border-line p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
 					>
 						{SECTIONS.map(({ id, label }) => (
 							<button

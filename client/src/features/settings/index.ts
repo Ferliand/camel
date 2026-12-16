@@ -36,6 +36,7 @@ export {
 	validateUnsavedChanges,
 	validateWorkspaceName,
 } from "./settingsValidation";
+export { ThemeProvider, useTheme } from "./ThemeProvider";
 export { WorkloadLimitSection } from "./WorkloadLimitSection";
 export { WorkspaceIdentitySection } from "./WorkspaceIdentitySection";
 export { createSettingsApi };

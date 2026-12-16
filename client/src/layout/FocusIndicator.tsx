@@ -17,7 +17,7 @@ export default function FocusIndicator() {
 			onClick={() => navigate("/focus")}
 			aria-label="Focus active"
 			title="Focus active"
-			className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+			className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-label hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 		>
 			<Timer size={18} aria-hidden />
 		</button>

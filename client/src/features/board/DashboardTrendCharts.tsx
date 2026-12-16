@@ -16,12 +16,12 @@ import { AXIS_TICK, type ChartPoint, COLORS } from "./dashboardMetrics";
 
 /** Brief surface for chart tooltips: white, md radius, neutral border, shadow-md. */
 const TOOLTIP_STYLE = {
-	borderRadius: 12,
+	backgroundColor: "var(--ui-elevated)",
+	borderRadius: "var(--radius-md)",
 	border: `1px solid ${COLORS.grid}`,
-	boxShadow:
-		"0 2px 4px oklch(22% 0.025 285 / 0.05), 0 8px 20px oklch(22% 0.025 285 / 0.08)",
+	boxShadow: "var(--shadow-md)",
 	fontFamily: "inherit",
-	fontSize: 13,
+	fontSize: "var(--text-sm)",
 };
 
 function ChartCard({
@@ -34,10 +34,10 @@ function ChartCard({
 	children: ReactNode;
 }) {
 	return (
-		<section className="rounded-lg border border-neutral-200 bg-white p-5 shadow-md">
-			<h3 className="font-semibold text-[13px] text-neutral-700">{title}</h3>
+		<section className="rounded-lg border border-line bg-surface p-5 shadow-md">
+			<h3 className="font-semibold text-[13px] text-label">{title}</h3>
 			{emptyMessage ? (
-				<p className="mt-2 text-sm text-neutral-600">{emptyMessage}</p>
+				<p className="mt-2 text-sm text-muted">{emptyMessage}</p>
 			) : (
 				<div className="mt-3 h-52 min-h-[200px]">{children}</div>
 			)}

@@ -38,9 +38,13 @@ function AppLayoutInner() {
 	const { isOpen: settingsOpen, closeSettings } = useSettingsModal();
 	const overlayRequired = workspaceOverlayRequired(workspace);
 	const [mode, setMode] = useSidebarMode();
-	const [collapsed, setCollapsed] = useState(
-		() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1",
-	);
+	const [collapsed, setCollapsed] = useState(() => {
+		try {
+			return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+		} catch {
+			return false;
+		}
+	});
 	const [mobileNavOpen, setMobileNavOpen] = useState(false);
 	const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 	const location = useLocation();
@@ -52,7 +56,11 @@ function AppLayoutInner() {
 		parseMyWorkDetailState(location.search) !== null;
 
 	useEffect(() => {
-		localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+		try {
+			localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+		} catch {
+			// Keep the sidebar toggle usable for this session.
+		}
 	}, [collapsed]);
 
 	// Workspace overlays (invite, picker, create) render under the modal, so
@@ -115,7 +123,7 @@ function AppLayoutInner() {
 					onModeChange={setMode}
 				/>
 
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:my-3 md:mr-3 md:rounded-xl md:shadow-md">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface md:my-3 md:mr-3 md:rounded-xl md:shadow-md">
 					<PageHeaderSlotProvider>
 						<AppHeader onOpenMenu={() => setMobileNavOpen(true)} />
 

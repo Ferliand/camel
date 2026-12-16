@@ -152,7 +152,7 @@ function BellDialog({
 				...position,
 				maxHeight: `calc(100dvh - ${position.top + VIEWPORT_GUTTER}px)`,
 			}}
-			className={`fixed z-50 flex w-fit max-w-[min(360px,calc(100vw-16px))] flex-col overflow-y-auto overscroll-contain rounded-xl border border-neutral-200 bg-white p-3 text-ink shadow-lg ${
+			className={`fixed z-50 flex w-fit max-w-[min(360px,calc(100vw-16px))] flex-col overflow-y-auto overscroll-contain rounded-xl border border-line bg-elevated p-3 text-content shadow-lg ${
 				selected && !loading && !loadError ? "min-w-[320px]" : ""
 			}`}
 		>
@@ -205,7 +205,7 @@ function BellDialog({
 						role="tabpanel"
 						tabIndex={-1}
 						aria-labelledby={inboxTabId(filter, TAB_PREFIX)}
-						className="mt-3 w-0 min-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="mt-3 w-0 min-w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<NotificationBellList
 							filter={filter}
@@ -272,13 +272,13 @@ export default function NotificationBellPopover() {
 				aria-expanded={open}
 				aria-haspopup="dialog"
 				title="Notifikasi"
-				className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-md text-label hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				<Bell size={18} aria-hidden />
 				{hasUnread && (
 					<span
 						aria-hidden
-						className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-600 px-0.5 text-[10px] font-semibold text-white"
+						className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-pill bg-accent-600 px-0.5 text-[10px] font-semibold text-on-action"
 					>
 						{unreadCount > 9 ? "9+" : unreadCount}
 					</span>

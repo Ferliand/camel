@@ -87,7 +87,11 @@ export function readRemindedInviteIds(): number[] {
 }
 
 export function persistRemindedInviteIds(ids: number[]): void {
-	localStorage.setItem(REMINDED_INVITES_KEY, JSON.stringify(ids));
+	try {
+		localStorage.setItem(REMINDED_INVITES_KEY, JSON.stringify(ids));
+	} catch {
+		// Storage failures must not interrupt workspace changes.
+	}
 }
 
 export const WORKSPACE_CREATED_TOAST = "Workspace created.";

@@ -102,9 +102,17 @@ export function readSavedWorkspaceId(): number | null {
 }
 
 export function persistWorkspaceId(workspaceId: number): void {
-	localStorage.setItem(WORKSPACE_STORAGE_KEY, String(workspaceId));
+	try {
+		localStorage.setItem(WORKSPACE_STORAGE_KEY, String(workspaceId));
+	} catch {
+		// Storage failures must not interrupt workspace changes.
+	}
 }
 
 export function clearSavedWorkspaceId(): void {
-	localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+	try {
+		localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+	} catch {
+		// Storage failures must not interrupt workspace changes.
+	}
 }

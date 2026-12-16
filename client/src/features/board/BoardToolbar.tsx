@@ -27,33 +27,33 @@ export function BoardHeaderStats({ columns }: { columns: Column[] | null }) {
 		<div
 			role="group"
 			aria-label="Board statistics"
-			className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-white px-3 py-1.5 shadow-sm"
+			className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-surface px-3 py-1.5 shadow-sm"
 		>
 			<div className="flex items-center gap-2.5">
 				<div
 					role="img"
 					aria-label={`${percentage}% complete`}
-					className="grid size-11 shrink-0 place-items-center rounded-full"
+					className="grid size-11 shrink-0 place-items-center rounded-pill"
 					style={{
-						background: `conic-gradient(var(--color-accent-400) ${percentage}%, var(--color-neutral-200) 0)`,
+						background: `conic-gradient(var(--color-accent-400) ${percentage}%, var(--ui-line) 0)`,
 					}}
 				>
 					<span
 						aria-hidden
-						className="grid size-9 place-items-center rounded-full bg-white text-xs font-bold tabular-nums text-ink"
+						className="grid size-9 place-items-center rounded-pill bg-surface text-xs font-bold tabular-nums text-content"
 					>
 						{percentage}%
 					</span>
 				</div>
 				<div className="flex flex-col leading-tight">
-					<span className="text-sm text-neutral-600">Board progress</span>
-					<span className="text-sm font-bold tabular-nums text-ink">
+					<span className="text-sm text-muted">Board progress</span>
+					<span className="text-sm font-bold tabular-nums text-content">
 						{done} / {total}{" "}
-						<span className="font-normal text-neutral-600">cards</span>
+						<span className="font-normal text-muted">cards</span>
 					</span>
 				</div>
 			</div>
-			<span className="whitespace-nowrap border-l border-neutral-200 pl-3 text-sm tabular-nums text-neutral-600">
+			<span className="whitespace-nowrap border-l border-line pl-3 text-sm tabular-nums text-muted">
 				{active} in progress
 			</span>
 		</div>

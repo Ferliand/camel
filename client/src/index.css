@@ -325,21 +325,92 @@
 	}
 }
 
-/* Brand surfaces — see creative-brief.md "Surfaces" */
-@utility bg-canvas {
-	background-image: linear-gradient(
+/* Override roles on the document root. Unset themes inherit Pastel. */
+:root {
+	--ui-focus-ring: oklch(55% 0.171 290 / 0.18);
+	--ui-invalid-ring: oklch(55% 0.14 25 / 0.15);
+	--ui-surface: var(--color-white);
+	--ui-elevated: var(--color-white);
+	--ui-subtle: var(--color-neutral-100);
+	--ui-contrast: var(--color-neutral-200);
+	--ui-content: var(--color-ink);
+	--ui-body: var(--color-neutral-900);
+	--ui-strong: var(--color-neutral-800);
+	--ui-label: var(--color-neutral-700);
+	--ui-muted: var(--color-neutral-600);
+	--ui-disabled-soft: var(--color-neutral-400);
+	--ui-disabled: var(--color-neutral-500);
+	--ui-line: var(--color-neutral-200);
+	--ui-separator: var(--color-neutral-300);
+	--ui-field: var(--color-neutral-500);
+	--ui-field-hover: var(--color-neutral-600);
+	--ui-action: var(--color-ink);
+	--ui-action-hover: var(--color-neutral-900);
+	--ui-on-action: var(--color-white);
+	--ui-secondary: var(--color-white);
+	--ui-link: var(--color-primary-600);
+	--ui-link-hover: var(--color-primary-700);
+	--ui-focus: var(--color-primary-600);
+	--ui-selected: var(--color-primary-100);
+	--ui-selected-text: var(--color-primary-800);
+	--ui-selected-strong: var(--color-primary-900);
+	--ui-scrim: var(--color-black);
+	--ui-canvas: linear-gradient(
 		135deg,
 		oklch(95% 0.03 50) 0%,
 		oklch(94% 0.03 300) 100%
 	);
-}
-
-@utility bg-hero {
-	background-image: linear-gradient(
+	--ui-hero: linear-gradient(
 		135deg,
 		oklch(55.0% 0.171 290) 0%,
 		oklch(46.0% 0.153 290) 100%
 	);
+	--chart-throughput: #7359cc;
+	--chart-lead-time: #b0522f;
+	--chart-cycle-time: #1777b8;
+	--chart-wip: #1c8742;
+	--chart-grid: #e4e4e8;
+	--chart-tick: #686870;
+}
+
+@theme inline {
+	--color-surface: var(--ui-surface);
+	--color-elevated: var(--ui-elevated);
+	--color-subtle: var(--ui-subtle);
+	--color-contrast: var(--ui-contrast);
+	--color-content: var(--ui-content);
+	--color-body: var(--ui-body);
+	--color-strong: var(--ui-strong);
+	--color-label: var(--ui-label);
+	--color-muted: var(--ui-muted);
+	--color-disabled-soft: var(--ui-disabled-soft);
+	--color-disabled: var(--ui-disabled);
+	--color-line: var(--ui-line);
+	--color-separator: var(--ui-separator);
+	--color-field: var(--ui-field);
+	--color-field-hover: var(--ui-field-hover);
+	--color-action: var(--ui-action);
+	--color-action-hover: var(--ui-action-hover);
+	--color-on-action: var(--ui-on-action);
+	--color-secondary: var(--ui-secondary);
+	--color-link: var(--ui-link);
+	--color-link-hover: var(--ui-link-hover);
+	--color-focus: var(--ui-focus);
+	--color-selected: var(--ui-selected);
+	--color-selected-text: var(--ui-selected-text);
+	--color-selected-strong: var(--ui-selected-strong);
+	--color-scrim: var(--ui-scrim);
+	--shadow-focus: 0 0 0 4px var(--ui-focus-ring);
+	--shadow-invalid: 0 0 0 4px var(--ui-invalid-ring);
+}
+
+/* Brand surfaces — see creative-brief.md "Surfaces" */
+@utility bg-canvas {
+	background-image: var(--ui-canvas);
+}
+
+@utility bg-hero {
+	background-image: var(--ui-hero);
 }
 
 body {

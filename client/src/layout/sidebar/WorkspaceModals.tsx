@@ -14,7 +14,7 @@ function ModalBackdrop({
 	onClose?: () => void;
 }) {
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
+		<div className="fixed inset-0 z-50 flex items-center justify-center bg-body/40 p-4">
 			<div className="absolute inset-0" onClick={onClose} aria-hidden />
 			<div className="relative w-full max-w-sm">{children}</div>
 		</div>
@@ -41,16 +41,12 @@ function BlockingInviteModal({ invite }: { invite: WorkspaceInvite }) {
 			<div
 				role="dialog"
 				aria-label="Workspace invite"
-				className="rounded-lg border border-neutral-200 bg-white p-6 shadow-lg"
+				className="rounded-lg border border-line bg-elevated p-6 shadow-lg"
 			>
-				<h2 className="text-md font-semibold text-neutral-900">
-					Workspace invite
-				</h2>
-				<p className="mt-2 text-sm text-neutral-600">
+				<h2 className="text-md font-semibold text-body">Workspace invite</h2>
+				<p className="mt-2 text-sm text-muted">
 					You&apos;ve been invited to join{" "}
-					<span className="font-medium text-neutral-900">
-						{invite.workspaceName}
-					</span>{" "}
+					<span className="font-medium text-body">{invite.workspaceName}</span>{" "}
 					as {invite.role}.
 				</p>
 				<div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -58,7 +54,7 @@ function BlockingInviteModal({ invite }: { invite: WorkspaceInvite }) {
 						type="button"
 						disabled={busy}
 						onClick={() => void run(() => acceptWorkspaceInvite(invite))}
-						className="flex-1 bg-ink px-3 py-2 text-sm text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
+						className="flex-1 bg-action px-3 py-2 text-sm text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
 					>
 						Accept
 					</button>
@@ -66,7 +62,7 @@ function BlockingInviteModal({ invite }: { invite: WorkspaceInvite }) {
 						type="button"
 						disabled={busy}
 						onClick={() => void run(() => declineWorkspaceInvite(invite))}
-						className="flex-1 rounded-full border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm font-medium text-primary-700 hover:bg-neutral-200"
+						className="flex-1 rounded-pill border border-separator bg-subtle px-3 py-2 text-sm font-medium text-link-hover hover:bg-contrast"
 					>
 						Decline
 					</button>
@@ -74,7 +70,7 @@ function BlockingInviteModal({ invite }: { invite: WorkspaceInvite }) {
 						type="button"
 						disabled={busy}
 						onClick={() => remindInviteLater(invite)}
-						className="flex-1 rounded-full px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-100"
+						className="flex-1 rounded-pill px-3 py-2 text-sm font-medium text-link hover:bg-selected"
 					>
 						Remind me later
 					</button>
@@ -97,12 +93,10 @@ function WorkspacePickerModal() {
 			<div
 				role="dialog"
 				aria-label="Choose a workspace"
-				className="rounded-lg border border-neutral-200 bg-white p-6 shadow-lg"
+				className="rounded-lg border border-line bg-elevated p-6 shadow-lg"
 			>
-				<h2 className="text-md font-semibold text-neutral-900">
-					Choose a workspace
-				</h2>
-				<p className="mt-1 text-sm text-neutral-600">
+				<h2 className="text-md font-semibold text-body">Choose a workspace</h2>
+				<p className="mt-1 text-sm text-muted">
 					Select where you want to work.
 				</p>
 				<ul className="mt-4 max-h-64 space-y-1 overflow-y-auto">
@@ -113,8 +107,8 @@ function WorkspacePickerModal() {
 								onClick={() => attemptSwitchWorkspace(ws.id)}
 								className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${
 									ws.id === activeWorkspaceId
-										? "bg-primary-100 font-medium text-primary-800"
-										: "text-neutral-700 hover:bg-neutral-100"
+										? "bg-selected font-medium text-selected-text"
+										: "text-label hover:bg-subtle"
 								}`}
 							>
 								<WorkspaceAvatar workspace={ws} />
@@ -123,11 +117,11 @@ function WorkspacePickerModal() {
 						</li>
 					))}
 				</ul>
-				<div className="mt-4 border-t border-neutral-200 pt-4">
+				<div className="mt-4 border-t border-line pt-4">
 					<button
 						type="button"
 						onClick={openCreateWorkspace}
-						className="flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-100"
+						className="flex w-full items-center justify-center gap-2 rounded-pill px-3 py-2 text-sm font-medium text-link hover:bg-selected"
 					>
 						<Plus size={16} aria-hidden />
 						Create workspace
@@ -167,25 +161,21 @@ function CreateWorkspaceModal() {
 				role="dialog"
 				aria-label="Create workspace"
 				onSubmit={(e) => void submit(e)}
-				className="rounded-lg border border-neutral-200 bg-white p-6 shadow-lg"
+				className="rounded-lg border border-line bg-elevated p-6 shadow-lg"
 			>
 				<div className="flex items-start justify-between gap-3">
-					<h2 className="text-md font-semibold text-neutral-900">
-						Create workspace
-					</h2>
+					<h2 className="text-md font-semibold text-body">Create workspace</h2>
 					<button
 						type="button"
 						onClick={closeCreateWorkspace}
 						aria-label="Close"
-						className="rounded-md p-1 text-neutral-500 hover:bg-neutral-200"
+						className="rounded-md p-1 text-disabled hover:bg-contrast"
 					>
 						<X size={18} aria-hidden />
 					</button>
 				</div>
 				<label className="mt-4 block">
-					<span className="text-sm font-medium text-neutral-700">
-						Workspace name
-					</span>
+					<span className="text-sm font-medium text-label">Workspace name</span>
 					<input
 						className={inputClass}
 						value={name}
@@ -199,14 +189,14 @@ function CreateWorkspaceModal() {
 					<button
 						type="button"
 						onClick={closeCreateWorkspace}
-						className="rounded-full border border-neutral-300 bg-neutral-100 px-3 py-2 text-sm font-medium text-primary-700 hover:bg-neutral-200"
+						className="rounded-pill border border-separator bg-subtle px-3 py-2 text-sm font-medium text-link-hover hover:bg-contrast"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={busy || !name.trim()}
-						className="bg-ink px-3 py-2 text-sm text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
+						className="bg-action px-3 py-2 text-sm text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
 					>
 						Create
 					</button>

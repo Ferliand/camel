@@ -96,20 +96,20 @@ export function MobileNav({
 			className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent backdrop:bg-transparent md:hidden"
 		>
 			<div
-				className="absolute inset-0 bg-neutral-900/40"
+				className="absolute inset-0 bg-body/40"
 				onClick={showSignOutPopover ? undefined : close}
 				aria-hidden
 			/>
-			<div className="absolute inset-y-0 left-0 flex w-64 flex-col bg-white shadow-lg">
+			<div className="absolute inset-y-0 left-0 flex w-64 flex-col bg-surface shadow-lg">
 				{/* Header */}
-				<div className="flex h-14 items-center justify-between gap-2 border-b border-neutral-200 px-4">
+				<div className="flex h-14 items-center justify-between gap-2 border-b border-line px-4">
 					<div className="flex min-w-0 flex-1 items-center gap-2">
 						<img
 							src={settings.logoPath}
 							alt={settings.boardName}
 							className="h-6 w-6 shrink-0"
 						/>
-						<span className="truncate text-sm font-medium text-primary-900">
+						<span className="truncate text-sm font-medium text-selected-strong">
 							{settings.boardName}
 						</span>
 					</div>
@@ -118,7 +118,7 @@ export function MobileNav({
 						type="button"
 						onClick={close}
 						aria-label="Close menu"
-						className="grid size-11 shrink-0 place-items-center rounded-md text-neutral-600 hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="grid size-11 shrink-0 place-items-center rounded-md text-muted hover:bg-contrast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<X size={18} aria-hidden />
 					</button>
@@ -128,7 +128,7 @@ export function MobileNav({
 					<SearchButton onOpen={close} />
 				</div>
 				{/* Mode switcher */}
-				<div className="border-b border-neutral-200 px-3 py-2">
+				<div className="border-b border-line px-3 py-2">
 					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
 				</div>
 
@@ -155,7 +155,7 @@ export function MobileNav({
 				</nav>
 
 				{/* Footer */}
-				<div className="shrink-0 border-t border-neutral-200 p-3 space-y-1">
+				<div className="shrink-0 border-t border-line p-3 space-y-1">
 					<button
 						type="button"
 						aria-haspopup="dialog"
@@ -175,7 +175,7 @@ export function MobileNav({
 					<div className="relative">
 						<button
 							onClick={() => setShowSignOutPopover((prev) => !prev)}
-							className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+							className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-label hover:bg-contrast hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 						>
 							<LogOut size={18} className="shrink-0" aria-hidden />
 							Sign out

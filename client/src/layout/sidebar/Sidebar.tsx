@@ -60,7 +60,9 @@ export default function Sidebar({
 					alt={settings.boardName}
 					className="h-6 w-6 shrink-0"
 				/>
-				<span className={`text-sm font-medium text-primary-900 ${labelClass}`}>
+				<span
+					className={`text-sm font-medium text-selected-strong ${labelClass}`}
+				>
 					{settings.boardName}
 				</span>
 			</div>
@@ -149,7 +151,7 @@ export default function Sidebar({
 						onClick={() => setShowSignOutPopover((prev) => !prev)}
 						title="Sign out"
 						aria-label="Sign out"
-						className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-label hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<LogOut size={18} className="shrink-0" aria-hidden />
 						<span className={labelClass}>Sign out</span>
@@ -167,7 +169,7 @@ export default function Sidebar({
 					onClick={onToggle}
 					title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
 					aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					className="hidden lg:flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-600 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					className="hidden lg:flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-muted hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					{collapsed ? (
 						<PanelLeftOpen size={18} className="shrink-0" aria-hidden />

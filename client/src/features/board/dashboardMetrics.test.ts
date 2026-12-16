@@ -67,14 +67,14 @@ describe("toChartPoints", () => {
 });
 
 describe("COLORS", () => {
-	it("uses the brief palette (sRGB of the brief OKLCH tokens)", () => {
+	it("maps each metric and axis to its theme role", () => {
 		expect(COLORS).toEqual({
-			throughput: "#7359cc", // primary-600
-			leadTime: "#b0522f", // accent-600
-			cycleTime: "#1777b8", // info-500
-			wip: "#1c8742", // success-500
-			grid: "#e4e4e8", // neutral-200
-			tick: "#686870", // neutral-600
+			throughput: "var(--chart-throughput)",
+			leadTime: "var(--chart-lead-time)",
+			cycleTime: "var(--chart-cycle-time)",
+			wip: "var(--chart-wip)",
+			grid: "var(--chart-grid)",
+			tick: "var(--chart-tick)",
 		});
 	});
 });

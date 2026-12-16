@@ -28,15 +28,15 @@ describe("MyWorkHeader", () => {
 	it("uses the primary atom for New task and the ghost atom for Refresh", () => {
 		const props = renderHeader();
 		const newTask = screen.getByRole("button", { name: "New task" });
-		expect(newTask.className).toMatch(/\bbg-ink\b/);
-		expect(newTask.className).toMatch(/\brounded-full\b/);
+		expect(newTask.className).toMatch(/\bbg-action\b/);
+		expect(newTask.className).toMatch(/\brounded-pill\b/);
 		fireEvent.click(newTask);
 		expect(props.onNewTask).toHaveBeenCalled();
 
 		const refresh = screen.getByRole("button", { name: "Refresh My Work" });
-		expect(refresh.className).toMatch(/\brounded-full\b/);
-		expect(refresh.className).toContain("hover:bg-primary-100");
-		expect(refresh.className).toContain("text-primary-700");
+		expect(refresh.className).toMatch(/\brounded-pill\b/);
+		expect(refresh.className).toContain("hover:bg-selected");
+		expect(refresh.className).toContain("text-link-hover");
 		fireEvent.click(refresh);
 		expect(props.onRefresh).toHaveBeenCalled();
 	});

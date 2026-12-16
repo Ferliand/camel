@@ -140,11 +140,12 @@ afterEach(cleanup);
 describe("SettingsModal", () => {
 	it("opens on Profile with only personal controls, focus inside", () => {
 		const { dialog } = open();
+		expect(dialog.classList.contains("bg-elevated")).toBe(true);
 		expect(dialog.contains(document.activeElement)).toBe(true);
 		expect(navItem("Profile").getAttribute("aria-current")).toBe("page");
-		expect(navItem("Profile").className).toContain("bg-primary-100");
+		expect(navItem("Profile").className).toContain("bg-selected");
 		expect(navItem("Workspace").getAttribute("aria-current")).toBeNull();
-		expect(navItem("Workspace").className).not.toContain("bg-primary-100");
+		expect(navItem("Workspace").className).not.toContain("bg-selected");
 		expect(screen.getByTestId("avatar")).toBeTruthy();
 		expect(screen.getByTestId("password")).toBeTruthy();
 		for (const id of WORKSPACE_IDS) expect(screen.queryByTestId(id)).toBeNull();
@@ -154,7 +155,7 @@ describe("SettingsModal", () => {
 		open();
 		fireEvent.click(navItem("Workspace"));
 		expect(navItem("Workspace").getAttribute("aria-current")).toBe("page");
-		expect(navItem("Workspace").className).toContain("bg-primary-100");
+		expect(navItem("Workspace").className).toContain("bg-selected");
 		expect(navItem("Profile").getAttribute("aria-current")).toBeNull();
 		for (const id of WORKSPACE_IDS) expect(screen.getByTestId(id)).toBeTruthy();
 		expect(screen.queryByTestId("avatar")).toBeNull();

@@ -129,7 +129,7 @@ export default function ConfirmActionDialog({
 
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby={titleId}
@@ -138,20 +138,20 @@ export default function ConfirmActionDialog({
 			<div
 				ref={panelRef}
 				tabIndex={-1}
-				className="w-full max-w-sm rounded-lg bg-white p-4 shadow-lg outline-none"
+				className="w-full max-w-sm rounded-lg bg-elevated p-4 shadow-lg outline-none"
 				onClick={(e) => e.stopPropagation()}
 				onKeyDown={(e) => e.stopPropagation()}
 			>
-				<p id={titleId} className="font-medium text-neutral-800">
+				<p id={titleId} className="font-medium text-strong">
 					{title}
 				</p>
-				<p className="mt-1 text-sm text-neutral-500">{description}</p>
+				<p className="mt-1 text-sm text-disabled">{description}</p>
 				<div className="mt-4 flex gap-2">
 					<button
 						type="button"
 						onClick={onCancel}
 						disabled={busy}
-						className="flex-1 rounded-full border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400"
+						className="flex-1 rounded-pill border border-separator px-3 py-1.5 text-sm font-medium text-label hover:bg-subtle disabled:cursor-not-allowed disabled:bg-contrast disabled:text-disabled-soft"
 					>
 						Cancel
 					</button>
@@ -160,10 +160,10 @@ export default function ConfirmActionDialog({
 						onClick={onConfirm}
 						disabled={busy}
 						aria-label={confirmAriaLabel}
-						className={`flex-1 px-3 py-1.5 text-sm text-white font-semibold rounded-full shadow-sm transition-[background-color,box-shadow,translate] hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed ${
+						className={`flex-1 px-3 py-1.5 text-sm text-on-action font-semibold rounded-pill shadow-sm transition-[background-color,box-shadow,translate] hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed ${
 							tone === "error"
 								? "bg-error-500 hover:bg-error-900"
-								: "bg-ink hover:bg-neutral-900"
+								: "bg-action hover:bg-body"
 						}`}
 					>
 						{busy ? busyLabel : confirmLabel}
