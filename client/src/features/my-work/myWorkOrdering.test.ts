@@ -142,4 +142,13 @@ describe("My Work timezone ordering", () => {
 			).map((entry) => entry.id),
 		).toEqual([50, 2, 10]);
 	});
+
+	it("orders a digit prefix by key number when the smaller key has the larger id", () => {
+		const now = new Date("2026-09-11T10:00:00.000Z");
+		const keyTen = sourceItem(30, "tracker", "T2-10", { workspaceId: 2 });
+		const keyTwo = sourceItem(40, "tracker", "T2-2", { workspaceId: 2 });
+		expect(
+			orderMyWorkItems([keyTen, keyTwo], now).map((entry) => entry.id),
+		).toEqual([40, 30]);
+	});
 });

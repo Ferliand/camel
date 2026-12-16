@@ -11,7 +11,7 @@ export interface CreatedTaskInfo {
 	inDoneColumn: boolean;
 }
 
-const CANONICAL_KEY = /^([A-Z?]{1,2})-(\d+)$/;
+const CANONICAL_KEY = /^([A-Z0-9?]{1,2})-(\d+)$/;
 const TRAILING_NUMBER = /(?:^|[-\s])(\d+)$/;
 
 /**
