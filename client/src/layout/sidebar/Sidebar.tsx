@@ -70,11 +70,20 @@ export default function Sidebar({
 			<div className="px-2 py-2">
 				<SearchButton collapsed={collapsed} />
 			</div>
-			{/* Mode switcher — only visible when expanded */}
-			{!collapsed && (
-				<div className="hidden px-2 py-2 lg:block">
-					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
+			{/* Mode switcher: segmented when wide, icon rail when compact */}
+			{collapsed ? (
+				<div className="px-1.5 py-1">
+					<ModeSwitcher variant="rail" mode={mode} onSwitch={onModeChange} />
 				</div>
+			) : (
+				<>
+					<div className="hidden px-2 py-2 lg:block">
+						<ModeSwitcher mode={mode} onSwitch={onModeChange} />
+					</div>
+					<div className="px-1.5 py-1 lg:hidden">
+						<ModeSwitcher variant="rail" mode={mode} onSwitch={onModeChange} />
+					</div>
+				</>
 			)}
 
 			{/* Nav items */}
@@ -114,7 +123,11 @@ export default function Sidebar({
 						link
 					);
 				})}
-				{!collapsed && <StarredSidebar />}
+				{!collapsed && (
+					<div className="hidden lg:block">
+						<StarredSidebar />
+					</div>
+				)}
 			</nav>
 
 			{/* Footer */}

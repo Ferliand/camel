@@ -833,3 +833,11 @@ describe("NotificationBellPopover", () => {
 		await expectFreshPanel();
 	});
 });
+
+describe("NotificationBellPopover language (#253)", () => {
+	it("marks the Indonesian dialog as lang id", async () => {
+		renderHeader("/my-work");
+		await waitFor(() => expect(api.getNotifications).toHaveBeenCalled());
+		expect(openPanel().getAttribute("lang")).toBe("id");
+	});
+});

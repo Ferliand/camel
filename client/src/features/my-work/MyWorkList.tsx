@@ -67,7 +67,7 @@ function GroupSection({
 				/>
 				<h2
 					id={`my-work-group-label-${group}`}
-					className="font-bold text-[15px] text-ink"
+					className="font-bold text-[0.9375rem] text-ink"
 				>
 					{MY_WORK_GROUP_LABELS[group]}
 				</h2>

@@ -677,10 +677,13 @@ describe("InboxPage Mentions tab (#237)", () => {
 				.getByRole("button", { name: title })
 				.getAttribute("aria-describedby");
 		const text = (title: string) =>
-			document.getElementById(label(title) ?? "")?.textContent;
-		expect(text(mentioned.title)).toBe("Sebutan");
-		expect(text(replied.title)).toBe("Balasan");
-		expect(text(commented.title)).toBe("Komentar");
+			(label(title) ?? "")
+				.split(/\s+/)
+				.map((id) => document.getElementById(id)?.textContent ?? "")
+				.join(" ");
+		expect(text(mentioned.title)).toContain("Sebutan");
+		expect(text(replied.title)).toContain("Balasan");
+		expect(text(commented.title)).toContain("Komentar");
 
 		fireEvent.click(within(panel).getByRole("button", { name: replied.title }));
 		expect(
@@ -843,5 +846,20 @@ describe("InboxPage comment thread (#237)", () => {
 			}),
 		).toBe(null);
 		expect(listCardComments).not.toHaveBeenCalled();
+	});
+});
+
+describe("InboxPage accessibility (#253)", () => {
+	it("marks the Indonesian inbox as lang id and shows list focus", () => {
+		mockUseNotificationsContext.mockReturnValue({
+			...baseCtx,
+			notifications: [makeNotification({ id: 901 })],
+			unreadCount: 1,
+		});
+		render(<InboxPage />);
+		expect(screen.getByLabelText("Notifikasi").getAttribute("lang")).toBe("id");
+		const list = screen.getByTestId("inbox-list");
+		expect(list.className).toContain("focus-visible:outline-2");
+		expect(list.className).not.toContain("focus:outline-none");
 	});
 });

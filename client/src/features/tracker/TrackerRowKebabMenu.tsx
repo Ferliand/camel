@@ -71,6 +71,7 @@ export function TrackerRowKebabMenu({
 	return createPortal(
 		<div
 			ref={panelRef}
+			data-app-ui
 			role="dialog"
 			aria-label={`More properties for ${item.key}`}
 			aria-modal="true"
@@ -97,9 +98,10 @@ export function TrackerRowKebabMenu({
 				position: "fixed",
 				top: panelCoords?.top ?? 0,
 				left: panelCoords?.left ?? 0,
+				...(panelCoords ? { maxHeight: panelCoords.maxHeight } : {}),
 				zIndex: 50,
 			}}
-			className="w-72 rounded-lg border border-neutral-200 bg-white p-3 shadow-[0_8px_24px_rgba(23,42,62,0.12)]"
+			className="w-72 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-lg border border-neutral-200 bg-white p-3 shadow-[0_8px_24px_rgba(23,42,62,0.12)]"
 		>
 			<div className="mb-3 flex items-center justify-between gap-2">
 				<h2 className="font-medium text-neutral-900 text-sm">Properties</h2>
@@ -107,7 +109,7 @@ export function TrackerRowKebabMenu({
 					type="button"
 					aria-label="Close properties panel"
 					onClick={closePanel}
-					className="rounded-full px-2 py-1 text-neutral-600 text-xs hover:bg-neutral-100"
+					className="inline-flex min-h-8 items-center rounded-full px-3 text-neutral-600 text-sm any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
 				>
 					Close
 				</button>

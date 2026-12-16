@@ -108,7 +108,7 @@ describe("BoardTimelinePanel", () => {
 			/>,
 		);
 		const days = screen.getAllByTestId("gantt-day");
-		const today = days.find((day) => day.textContent === "Today9");
+		const today = days.find((day) => day.getAttribute("title") === "Today");
 		expect(today?.className).toContain("bg-ink");
 		expect(screen.getByTestId("timeline-today")).toBeTruthy();
 	});

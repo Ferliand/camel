@@ -9,7 +9,7 @@ export function ActionMessage({
 	return (
 		<span
 			role={message.kind === "success" ? "status" : "alert"}
-			className={`text-[11px] ${message.kind === "success" ? "text-success-900" : message.kind === "warning" ? "text-warning-900" : "text-error-900"} ${className}`}
+			className={`text-xs ${message.kind === "success" ? "text-success-900" : message.kind === "warning" ? "text-warning-900" : "text-error-900"} ${className}`}
 		>
 			{message.message}
 		</span>
@@ -33,7 +33,7 @@ export function ActionReason({
 		<span
 			id={reasonId}
 			role={disabledReason ? "note" : undefined}
-			className={`text-[11px] leading-snug ${disabledReason ? "text-neutral-600" : "sr-only"} ${className}`}
+			className={`text-xs leading-snug ${disabledReason ? "text-neutral-600" : "sr-only"} ${className}`}
 		>
 			{disabledReason ?? description}
 		</span>

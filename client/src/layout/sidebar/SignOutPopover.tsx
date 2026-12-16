@@ -38,13 +38,13 @@ export function SignOutPopover({
 				<button
 					ref={cancelRef}
 					onClick={onCancel}
-					className="flex-1 rounded-pill px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+					className="flex-1 rounded-pill px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Cancel
 				</button>
 				<button
 					onClick={onConfirm}
-					className="flex-1 bg-error-500 px-2.5 py-1.5 text-xs text-on-action font-semibold rounded-pill shadow-sm transition-[background-color,box-shadow,translate] hover:bg-error-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+					className="flex-1 bg-error-500 px-2.5 py-1.5 text-sm text-on-action font-semibold rounded-pill shadow-sm transition-[background-color,box-shadow,translate] hover:bg-error-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Sign out
 				</button>

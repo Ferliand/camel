@@ -183,23 +183,23 @@ function ProjectList({
 								to={`/projects/${project.id}`}
 								className="min-w-0 flex-1 block rounded-md px-2.5 py-2 text-label hover:bg-body/5 aria-[current=page]:bg-body/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 							>
-								<div className="flex items-center gap-2">
+								<div className="flex items-start gap-2">
 									<ProjectIcon
 										name={project.icon}
 										size={14}
-										className={ink}
+										className={`${ink} mt-[3px] shrink-0`}
 										fallback={
 											<span
 												aria-hidden
-												className={`size-2 shrink-0 rounded-pill ${dot}`}
+												className={`mt-1.5 size-2 shrink-0 rounded-pill ${dot}`}
 											/>
 										}
 									/>
-									<span className="min-w-0 flex-1 truncate text-sm font-medium">
+									<span className="min-w-0 flex-1 break-words text-sm font-medium">
 										{project.name}
 									</span>
 									{openCount > 0 && (
-										<span className="shrink-0 text-xs text-muted tabular-nums">
+										<span className="mt-0.5 shrink-0 text-xs text-muted tabular-nums">
 											{openCount} open
 										</span>
 									)}
@@ -233,7 +233,7 @@ function ProjectList({
 			{rows.length > SIDEBAR_PROJECT_LIMIT && (
 				<Link
 					to="/projects"
-					className="mt-0.5 block rounded-md px-2.5 py-1.5 font-medium text-muted text-xs hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+					className="mt-0.5 block rounded-md px-2.5 py-1.5 font-medium text-muted text-sm hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 				>
 					View all {rows.length} projects
 				</Link>

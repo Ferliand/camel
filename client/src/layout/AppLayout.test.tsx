@@ -200,6 +200,22 @@ describe("AppLayout My Work detail overlay", () => {
 		});
 	});
 
+	it("starts the shell with a skip link that focuses main (#253)", () => {
+		const { container } = renderLayout("/inbox");
+		const tabbable = container.querySelector<HTMLElement>(
+			'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+		);
+		expect(tabbable?.textContent).toBe("Skip to main content");
+		const link = screen.getByRole("link", { name: "Skip to main content" });
+		expect(link.getAttribute("href")).toBe("#main-content");
+
+		expect(fireEvent.click(link)).toBe(false);
+		const main = container.querySelector("main");
+		expect(main?.id).toBe("main-content");
+		expect(main?.getAttribute("tabindex")).toBe("-1");
+		expect(document.activeElement).toBe(main);
+	});
+
 	it("keeps My Work scrolling inside the main viewport", () => {
 		const { container } = renderLayout("/my-work");
 		const shell = container.querySelector(".flex.h-dvh");

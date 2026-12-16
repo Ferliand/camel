@@ -201,7 +201,7 @@ export function TaskFieldCommandPopover({
 		panel = (
 			<div className={PANEL_CLASS}>
 				{heading ? (
-					<p className="px-3 pt-2 pb-1 font-medium text-[10px] text-neutral-500 uppercase tracking-wide">
+					<p className="px-3 pt-2 pb-1 font-medium text-xs text-neutral-500 uppercase tracking-wide">
 						{heading}
 					</p>
 				) : null}

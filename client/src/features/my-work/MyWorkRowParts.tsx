@@ -50,9 +50,9 @@ function RowSummary({
 	// Done rows are struck through; a fresh Mark done fades the strike in.
 	const struck = view.group === "completed";
 	return (
-		<span className="min-w-0 flex-1">
+		<span className="min-w-0 flex-1 basis-48">
 			<span
-				className={`block truncate font-medium text-neutral-900 text-sm leading-snug ${
+				className={`line-clamp-2 break-words font-medium text-neutral-900 text-sm leading-snug ${
 					struck ? "line-through decoration-neutral-500" : ""
 				} ${celebrating ? "animate-strike-in motion-reduce:animate-check-fade" : ""}`}
 				title={item.title}
@@ -148,7 +148,7 @@ export function RowButton({
 			onClick={onActivate}
 			aria-label={`Open ${item.key} ${item.title}`}
 			aria-describedby={hasRowTags(item) ? tagsId : undefined}
-			className={`flex min-w-0 flex-1 items-center gap-3 pr-4 text-left transition-colors active:bg-primary-100/55 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600 motion-reduce:transition-none ${
+			className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 pr-4 text-left transition-colors active:bg-primary-100/55 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-600 motion-reduce:transition-none ${
 				compact ? "py-2" : "py-2.5"
 			}`}
 		>

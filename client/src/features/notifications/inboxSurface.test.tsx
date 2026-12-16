@@ -140,4 +140,39 @@ describe("inbox surface", () => {
 		expect(backClasses(popover.container).contains("md:hidden")).toBe(false);
 		expect(backClasses(page.container).contains("md:hidden")).toBe(true);
 	});
+	it("status.desc: rows describe read state and update when read (#253)", () => {
+		const description = () =>
+			(screen.getByRole("button").getAttribute("aria-describedby") ?? "")
+				.split(/\s+/)
+				.map((id) => document.getElementById(id)?.textContent ?? "")
+				.join(" ");
+		const row = (readAt: string | null) => (
+			<ul>
+				<InboxNotificationItem
+					notification={{ ...unreadAssignment, readAt }}
+					onClick={vi.fn()}
+				/>
+			</ul>
+		);
+		const { rerender } = render(row(null));
+		expect(description()).toContain("Belum dibaca");
+		expect(description()).toContain("Penugasan");
+
+		rerender(row("2026-06-29T11:00:00Z"));
+		expect(description()).toContain("Dibaca");
+		expect(description()).not.toContain("Belum dibaca");
+	});
+
+	it("heading.focus: detail heading shows a keyboard focus ring (#253)", () => {
+		render(
+			<InboxDetailPane
+				notification={unreadAssignment}
+				onBack={vi.fn()}
+				onOpenCard={vi.fn()}
+			/>,
+		);
+		const heading = screen.getByRole("heading", { level: 2 });
+		expect(heading.className).toContain("focus-visible:outline-2");
+		expect(heading.className).not.toContain("outline-none");
+	});
 });

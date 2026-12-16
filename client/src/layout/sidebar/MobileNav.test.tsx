@@ -108,3 +108,14 @@ it("hands off to the Settings dialog and returns focus to the menu trigger", () 
 	expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull();
 	expect(document.activeElement).toBe(trigger);
 });
+
+it("gives drawer mode and sign-out actions 44px targets (#253)", () => {
+	render(<Harness />);
+	fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+	const kanban = screen.getByRole("button", { name: "Kanban" });
+	expect(kanban.className).toContain("min-h-11");
+	expect(kanban.getAttribute("aria-pressed")).toBe("true");
+	expect(screen.getByRole("button", { name: "Sign out" }).className).toContain(
+		"min-h-11",
+	);
+});

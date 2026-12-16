@@ -9,8 +9,11 @@ import {
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { computePopoverPosition, POPOVER_WIDTH } from "./popoverPlacement";
 import { TrackerPropertyPickerPanel } from "./TrackerPropertyPickerPanel";
+import {
+	useChipPanelMaxHeight,
+	useInlinePickerPlacement,
+} from "./usePickerPopoverPlacement";
 
 export interface PickerOption {
 	id: string;
@@ -56,6 +59,17 @@ interface Props {
 	 * (so the popover stays non-portaled).
 	 */
 	iconOnly?: boolean;
+	/**
+	 * Chip only: caps the panel to the room below the trigger so its list
+	 * scrolls on short screens instead of leaving the viewport.
+	 */
+	fitViewport?: boolean;
+	/**
+	 * Chip only: opens the panel in the page flow below the trigger instead of
+	 * floating over what follows, for pickers inside a scrolling container
+	 * (the tracker row's properties panel) that would otherwise clip it.
+	 */
+	inFlow?: boolean;
 }
 
 export function TrackerPropertyPicker({
@@ -75,14 +89,11 @@ export function TrackerPropertyPicker({
 	align = "left",
 	size = "default",
 	iconOnly = false,
+	fitViewport = false,
+	inFlow = false,
 }: Props) {
 	const [query, setQuery] = useState("");
 	const [active, setActive] = useState(0);
-	const [popoverCoords, setPopoverCoords] = useState<{
-		top: number;
-		left: number;
-	} | null>(null);
-	const [popoverPositioned, setPopoverPositioned] = useState(false);
 	const rootRef = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const popoverRef = useRef<HTMLDivElement>(null);
@@ -115,49 +126,24 @@ export function TrackerPropertyPicker({
 		return () => document.removeEventListener("mousedown", onPointerDown);
 	}, [open, onOpenChange]);
 
+	const { popoverCoords, popoverPositioned } = useInlinePickerPlacement({
+		open,
+		enabled: variant === "inline",
+		align,
+		triggerRef,
+		popoverRef,
+	});
+	const chipMaxHeight = useChipPanelMaxHeight({
+		open,
+		enabled: variant !== "inline" && fitViewport && !inFlow,
+		triggerRef,
+	});
+	const flowPanelRef = useRef<HTMLDivElement>(null);
+	const flowOpen = open && inFlow && variant !== "inline";
 	useLayoutEffect(() => {
-		if (!open || variant !== "inline") {
-			setPopoverCoords(null);
-			setPopoverPositioned(false);
-			return;
-		}
-
-		const updatePosition = () => {
-			const trigger = triggerRef.current;
-			const popover = popoverRef.current;
-			if (!trigger) return;
-			const triggerRect = trigger.getBoundingClientRect();
-			const popoverHeight = popover?.offsetHeight ?? 280;
-			const popoverWidth = popover?.offsetWidth ?? POPOVER_WIDTH;
-			const position = computePopoverPosition({
-				trigger: triggerRect,
-				popoverWidth,
-				popoverHeight,
-				align,
-				viewportWidth: window.innerWidth,
-				viewportHeight: window.innerHeight,
-			});
-			setPopoverCoords({ top: position.top, left: position.left });
-			setPopoverPositioned(true);
-		};
-
-		updatePosition();
-		const raf = requestAnimationFrame(updatePosition);
-		window.addEventListener("resize", updatePosition);
-		document.addEventListener("scroll", updatePosition, true);
-		const popover = popoverRef.current;
-		const resizeObserver =
-			typeof ResizeObserver !== "undefined"
-				? new ResizeObserver(updatePosition)
-				: null;
-		if (popover && resizeObserver) resizeObserver.observe(popover);
-		return () => {
-			cancelAnimationFrame(raf);
-			window.removeEventListener("resize", updatePosition);
-			document.removeEventListener("scroll", updatePosition, true);
-			resizeObserver?.disconnect();
-		};
-	}, [open, variant, align]);
+		if (!flowOpen) return;
+		flowPanelRef.current?.scrollIntoView?.({ block: "nearest" });
+	}, [flowOpen]);
 
 	const close = () => {
 		onOpenChange(false);
@@ -171,9 +157,10 @@ export function TrackerPropertyPicker({
 
 	const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
 		if (e.key === "Escape") {
-			// The picker only closes itself and restores focus. Owners with their
-			// own Escape handling (a dialog, say) must check whether a picker is
-			// open before acting — this does not stop the event reaching them.
+			// The picker closes itself and restores focus, and marks the key as
+			// handled. Owners with their own Escape handling (a dialog, say)
+			// should skip a defaultPrevented Escape so only the picker closes.
+			e.preventDefault();
 			close();
 			return;
 		}
@@ -205,8 +192,9 @@ export function TrackerPropertyPicker({
 	const inline = variant === "inline";
 	const compact = size === "compact";
 	const isRow = size === "row";
-	const popoverPanelClassName =
-		"w-60 overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-[0_8px_24px_rgba(23,42,62,0.12)]";
+	const panelSurfaceClassName =
+		"overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-[0_8px_24px_rgba(23,42,62,0.12)]";
+	const popoverPanelClassName = `w-60 ${panelSurfaceClassName}`;
 
 	const popoverPanel = (
 		<TrackerPropertyPickerPanel
@@ -286,11 +274,21 @@ export function TrackerPropertyPicker({
 						</div>,
 						document.body,
 					)
+				) : inFlow ? (
+					<div
+						ref={flowPanelRef}
+						className={`relative mt-1.5 w-full ${panelSurfaceClassName}`}
+					>
+						{popoverPanel}
+					</div>
 				) : (
 					<div
+						style={
+							chipMaxHeight === null ? undefined : { maxHeight: chipMaxHeight }
+						}
 						className={`absolute top-full z-50 mt-1.5 ${popoverPanelClassName} ${
-							align === "right" ? "right-0" : "left-0"
-						}`}
+							chipMaxHeight === null ? "" : "flex flex-col"
+						} ${align === "right" ? "right-0" : "left-0"}`}
 					>
 						{popoverPanel}
 					</div>

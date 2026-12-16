@@ -47,7 +47,7 @@ export function MyWorkNudgeCard() {
 			<button
 				type="button"
 				onClick={dismiss}
-				className="mt-2 text-xs font-medium text-muted hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+				className="mt-2 font-medium text-muted hover:text-body text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				Not now
 			</button>

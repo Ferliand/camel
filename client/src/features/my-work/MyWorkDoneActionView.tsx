@@ -3,7 +3,7 @@ import { ActionMessage, ActionReason } from "./MyWorkDoneActionParts";
 import type { MyWorkDoneActionController } from "./useMyWorkDoneAction";
 
 const ACTION_BUTTON =
-	"inline-flex min-h-8 min-w-11 items-center justify-center gap-1.5 rounded-md px-2.5 font-medium text-neutral-700 text-xs transition-[background-color,color,transform] any-pointer-coarse:min-h-11 hover:bg-primary-100 hover:text-primary-800 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 motion-reduce:transition-none disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-600";
+	"inline-flex min-h-8 min-w-11 items-center justify-center gap-1.5 rounded-md px-2.5 font-medium text-neutral-700 text-sm transition-[background-color,color,transform] any-pointer-coarse:min-h-11 hover:bg-primary-100 hover:text-primary-800 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 motion-reduce:transition-none disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-600";
 
 type MyWorkDoneActionViewProps = MyWorkDoneActionController & {
 	className: string;
