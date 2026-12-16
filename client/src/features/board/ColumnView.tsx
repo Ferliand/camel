@@ -6,7 +6,6 @@ import {
 import {
 	Check,
 	Circle,
-	PanelLeftClose,
 	PanelLeftOpen,
 	Settings2,
 } from "lucide-react";
@@ -142,26 +141,20 @@ function ColumnView({
 						: "flex shrink-0 items-center gap-1 px-2 py-2"
 				}
 			>
-				{onToggleColumn && (
+				{onToggleColumn && collapsed && (
 					<button
 						type="button"
 						title={column.title}
-						aria-expanded={!collapsed}
-						aria-label={`${collapsed ? "Expand" : "Collapse"} ${column.title} column`}
+						aria-expanded={false}
+						aria-label={`Expand ${column.title} column`}
 						onClick={() => onToggleColumn(id)}
-						className={`flex shrink-0 items-center justify-center gap-2 rounded-sm text-neutral-700 hover:bg-white focus-visible:outline-2 focus-visible:outline-primary-600 ${collapsed ? "flex-col px-1 py-1" : "order-last size-7"}`}
+						className="flex shrink-0 flex-col items-center justify-center gap-2 rounded-sm px-1 py-1 text-neutral-700 hover:bg-white focus-visible:outline-2 focus-visible:outline-primary-600"
 					>
-						{collapsed ? (
-							<>
-								<PanelLeftOpen size={15} aria-hidden />
-								<span className="text-sm font-semibold [writing-mode:vertical-rl]">
-									{column.title}
-								</span>
-								<WipBadge column={column} status={status} />
-							</>
-						) : (
-							<PanelLeftClose size={15} aria-hidden />
-						)}
+						<PanelLeftOpen size={15} aria-hidden />
+						<span className="text-sm font-semibold [writing-mode:vertical-rl]">
+							{column.title}
+						</span>
+						<WipBadge column={column} status={status} />
 					</button>
 				)}
 				<div
