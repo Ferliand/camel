@@ -461,6 +461,9 @@ CREATE TABLE IF NOT EXISTS tracker_phases (
 
 ALTER TABLE tracker_vocabularies ADD COLUMN IF NOT EXISTS category TEXT;
 
+-- Optional Lucide icon name (kebab-case) per project (#280).
+ALTER TABLE tracker_projects ADD COLUMN IF NOT EXISTS icon TEXT;
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tracker_projects_workspace_name
   ON tracker_projects (workspace_id, lower(name))
   WHERE deleted_at IS NULL;
