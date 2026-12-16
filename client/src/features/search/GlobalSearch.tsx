@@ -49,7 +49,7 @@ export function SearchButton({
 				window.dispatchEvent(new Event(OPEN_SEARCH));
 				onOpen?.();
 			}}
-			className="flex w-full min-w-0 items-center gap-2 rounded-full border border-neutral-200 bg-white px-2.5 py-2 text-sm text-neutral-600 shadow-sm focus-visible:outline-2 focus-visible:outline-primary-600"
+			className="flex w-full min-w-0 items-center gap-2 rounded-pill border border-line bg-surface px-2.5 py-2 text-sm text-muted shadow-sm focus-visible:outline-2 focus-visible:outline-focus"
 		>
 			<Search size={16} className="shrink-0" aria-hidden />
 			<span
@@ -170,14 +170,14 @@ export function GlobalSearch() {
 					close();
 				}
 			}}
-			className="m-auto w-11/12 max-w-xl rounded-xl border border-neutral-200 bg-white p-4 text-ink shadow-lg backdrop:bg-neutral-900/40"
+			className="m-auto w-11/12 max-w-xl rounded-xl border border-line bg-elevated p-4 text-content shadow-lg backdrop:bg-body/40"
 		>
 			<div className="flex items-start justify-between gap-3">
 				<div>
 					<h2 id={`${id}-title`} className="text-base font-semibold">
 						Search
 					</h2>
-					<p className="text-xs text-neutral-600">
+					<p className="text-xs text-muted">
 						Tasks and projects in {activeWorkspace?.name ?? "this workspace"},
 						plus app pages
 					</p>
@@ -186,7 +186,7 @@ export function GlobalSearch() {
 					type="button"
 					aria-label="Close search"
 					onClick={close}
-					className="rounded-md p-1.5 text-neutral-600 focus-visible:outline-2 focus-visible:outline-primary-600"
+					className="rounded-md p-1.5 text-muted focus-visible:outline-2 focus-visible:outline-focus"
 				>
 					<X size={18} aria-hidden />
 				</button>
@@ -222,10 +222,10 @@ export function GlobalSearch() {
 						choose(rows[active]);
 					}
 				}}
-				className="my-3 w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-100"
+				className="my-3 w-full rounded-md border border-separator bg-surface px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-selected"
 			/>
 			{remote.loading && (
-				<p role="status" className="py-2 text-sm text-neutral-600">
+				<p role="status" className="py-2 text-sm text-muted">
 					Searching…
 				</p>
 			)}
@@ -254,18 +254,16 @@ export function GlobalSearch() {
 								event.preventDefault();
 								choose(row);
 							}}
-							className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-600 ${index === active ? "bg-cat-lavender-100" : "hover:bg-neutral-100"}`}
+							className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-focus ${index === active ? "bg-cat-lavender-100" : "hover:bg-subtle"}`}
 						>
 							<span className="truncate">{row.title}</span>
-							<span className="text-xs capitalize text-neutral-600">
-								{row.kind}
-							</span>
+							<span className="text-xs capitalize text-muted">{row.kind}</span>
 						</Link>
 					</li>
 				))}
 			</ul>
 			{!rows.length && !remote.loading && !remote.error && (
-				<p className="py-5 text-center text-sm text-neutral-600">
+				<p className="py-5 text-center text-sm text-muted">
 					No results. Try another search.
 				</p>
 			)}

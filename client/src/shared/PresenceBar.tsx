@@ -21,16 +21,16 @@ export default function PresenceBar({ users, self }: Props) {
 						name={u.displayName}
 						size={28}
 						title={u.id === self.id ? `${u.displayName} (you)` : u.displayName}
-						className="border-2 border-white"
+						className="border-2 border-surface"
 					>
 						<span
 							aria-hidden
-							className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border border-white bg-success-500"
+							className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-pill border border-surface bg-success-500"
 						/>
 					</UserAvatar>
 				))}
 			</div>
-			<span className="text-xs text-neutral-600">
+			<span className="text-xs text-muted">
 				{users.length === 1 ? "Just you" : `${users.length} online`}
 			</span>
 		</div>

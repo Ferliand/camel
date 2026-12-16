@@ -87,7 +87,11 @@ describe("global command palette", () => {
 		opener.focus();
 		fireEvent.keyDown(window, { key: "k", [modifier]: true });
 		const input = await screen.findByRole("combobox");
-		expect(screen.getByRole("dialog")).toBeTruthy();
+		expect(opener.classList.contains("bg-surface")).toBe(true);
+		expect(screen.getByRole("dialog").classList.contains("bg-elevated")).toBe(
+			true,
+		);
+		expect(input.classList.contains("bg-surface")).toBe(true);
 		const escaped = vi.fn();
 		const handler = (e: KeyboardEvent) => {
 			if (e.key === "Escape") escaped();

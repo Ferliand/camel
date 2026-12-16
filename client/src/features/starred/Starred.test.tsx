@@ -151,7 +151,7 @@ describe("Starred", () => {
 		const hint = "Star a board, project, or task to pin it here.";
 		expect(screen.queryByText(hint)).toBeNull();
 		await act(async () => resolve([]));
-		expect(screen.getByText(hint).className).toContain("text-neutral-600");
+		expect(screen.getByText(hint).className).toContain("text-muted");
 		const section = screen.getByRole("region", { name: "Starred" });
 		expect(section.textContent).toBe(`Starred${hint}`);
 		expect(screen.queryByLabelText("0 starred items")).toBeNull();
@@ -205,8 +205,8 @@ describe("Starred", () => {
 			link,
 			...screen.getAllByRole("button", { name: "Unstar board" }),
 		]) {
-			expect(el.className).toContain("hover:bg-neutral-900/5");
-			expect(el.className).not.toContain("hover:bg-neutral-100");
+			expect(el.className).toContain("hover:bg-body/5");
+			expect(el.className).not.toContain("hover:bg-subtle");
 		}
 	});
 	it("drops stale workspace responses and clears revoked-access snapshots", async () => {
@@ -287,7 +287,7 @@ it("stars a project from the project row without navigating", async () => {
 	const starred = await screen.findByRole("button", {
 		name: "Unstar project Launch",
 	});
-	expect(starred.className).toContain("text-primary-600");
+	expect(starred.className).toContain("text-link");
 	expect(starred.className).not.toContain("opacity-0");
 	expect(screen.getByTestId("location").textContent).toBe("/");
 });

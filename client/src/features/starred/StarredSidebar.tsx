@@ -36,16 +36,12 @@ export function StarButton({
 			aria-pressed={selected}
 			disabled={stars.busy}
 			onClick={() => void stars.toggle(kind, targetId)}
-			className={`rounded-md hover:bg-neutral-900/5 focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-50 ${
+			className={`rounded-md hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 ${
 				size === "header"
 					? "inline-flex size-9 shrink-0 items-center justify-center focus-visible:outline-offset-2"
 					: "p-1.5"
 			} ${
-				selected
-					? "text-primary-600"
-					: size === "header"
-						? "text-neutral-700"
-						: "text-neutral-600"
+				selected ? "text-link" : size === "header" ? "text-label" : "text-muted"
 			} ${revealOnHover && !selected ? REVEAL_ON_HOVER_CLASS : ""}`}
 		>
 			<Star
@@ -80,7 +76,7 @@ export function StarredSidebar({ onNavigate }: { onNavigate?: () => void }) {
 							className="flex items-center"
 						>
 							<Link
-								className="min-w-0 flex-1 truncate rounded-md px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-900/5"
+								className="min-w-0 flex-1 truncate rounded-md px-2.5 py-2 text-sm text-label hover:bg-body/5"
 								to={item.href}
 								onClick={onNavigate}
 							>
@@ -93,7 +89,7 @@ export function StarredSidebar({ onNavigate }: { onNavigate?: () => void }) {
 			) : (
 				stars.loaded &&
 				!stars.error && (
-					<p className="px-2.5 py-1 text-xs text-neutral-600">
+					<p className="px-2.5 py-1 text-xs text-muted">
 						Star a board, project, or task to pin it here.
 					</p>
 				)

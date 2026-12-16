@@ -35,19 +35,19 @@ export function MyWorkNudgeCard() {
 	return (
 		<section
 			aria-label="Your week"
-			className="rounded-lg border border-neutral-200 bg-white p-3 shadow-sm"
+			className="rounded-lg border border-line bg-surface p-3 shadow-sm"
 		>
 			<Link
 				to="/my-work"
-				className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				<CamelMascot className="h-12 w-12 shrink-0" />
-				<p className="text-sm leading-snug text-neutral-800">{copy}</p>
+				<p className="text-sm leading-snug text-strong">{copy}</p>
 			</Link>
 			<button
 				type="button"
 				onClick={dismiss}
-				className="mt-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				className="mt-2 text-xs font-medium text-muted hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				Not now
 			</button>

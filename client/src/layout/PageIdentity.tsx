@@ -21,7 +21,7 @@ interface Props {
 }
 
 const crumbLinkClass =
-	"truncate rounded-sm hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600";
+	"truncate rounded-sm hover:text-content hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
  * Breadcrumb over a large title — the identity column of the shared app
@@ -42,7 +42,7 @@ export default function PageIdentity({
 			{showCrumbs && (
 				<nav
 					aria-label="Breadcrumb"
-					className="flex min-w-0 items-center gap-1 text-sm text-neutral-600"
+					className="flex min-w-0 items-center gap-1 text-sm text-muted"
 				>
 					{workspaceName && (
 						<>
@@ -70,7 +70,7 @@ export default function PageIdentity({
 				</>
 			) : (
 				<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-					<h1 className="min-w-0 truncate text-xl font-bold text-ink md:text-2xl">
+					<h1 className="min-w-0 truncate text-xl font-bold text-content md:text-2xl">
 						{title}
 					</h1>
 					{meta && <div className="flex items-center gap-2">{meta}</div>}
