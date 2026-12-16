@@ -130,7 +130,9 @@ function open(props: Parameters<typeof Opener>[0] = {}) {
 	return { opener, dialog: screen.getByRole("dialog", { name: "Settings" }) };
 }
 
-function navItem(name: "Profile" | "General" | "Appearance") {
+function navItem(
+	name: "Members" | "Integrations" | "Profile" | "General" | "Appearance",
+) {
 	const nav = screen.getByRole("navigation", { name: "Settings sections" });
 	return within(nav).getByRole("button", { name });
 }
@@ -179,7 +181,10 @@ describe("SettingsModal", () => {
 		expect(navItem("General").getAttribute("aria-current")).toBe("page");
 		expect(navItem("General").className).toContain("bg-selected");
 		expect(navItem("Profile").getAttribute("aria-current")).toBeNull();
-		for (const id of WORKSPACE_IDS) expect(screen.getByTestId(id)).toBeTruthy();
+		for (const id of ["leave", "identity", "workload", "danger"])
+			expect(screen.getByTestId(id)).toBeTruthy();
+		for (const id of ["invite", "members", "github"])
+			expect(screen.queryByTestId(id)).toBeNull();
 		expect(screen.queryByTestId("avatar")).toBeNull();
 		expect(screen.queryByTestId("password")).toBeNull();
 		expect(screen.getByText("Beta WS")).toBeTruthy();
@@ -259,12 +264,12 @@ describe("SettingsModal", () => {
 	it("wraps Tab from the last control back to the first", () => {
 		open();
 		const close = screen.getByLabelText("Close settings");
-		navItem("General").focus();
-		// Profile panel stubs have no controls, so Workspace is the last one.
+		navItem("Integrations").focus();
+		// Profile panel stubs have no controls, so Integrations is the last one.
 		pressKey("Tab");
 		expect(document.activeElement).toBe(close);
 		pressKey("Tab", true);
-		expect(document.activeElement).toBe(navItem("General"));
+		expect(document.activeElement).toBe(navItem("Integrations"));
 	});
 
 	it("does not close when a drag starts in the panel and ends on the backdrop", () => {
@@ -295,7 +300,7 @@ describe("SettingsModal", () => {
 		);
 		(document.activeElement as HTMLElement).blur();
 		fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true });
-		expect(document.activeElement).toBe(navItem("General"));
+		expect(document.activeElement).toBe(navItem("Integrations"));
 	});
 
 	it("leaves Escape alone when it comes from another overlay outside", () => {
@@ -311,12 +316,23 @@ describe("SettingsModal", () => {
 		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
 	});
 
-	it("opens Workspace with invite focus when asked", () => {
+	it("separates members and repository controls", () => {
+		open();
+		fireEvent.click(navItem("Members"));
+		expect(screen.getByTestId("members")).toBeTruthy();
+		expect(screen.getByTestId("invite")).toBeTruthy();
+		expect(screen.queryByTestId("github")).toBeNull();
+		fireEvent.click(navItem("Integrations"));
+		expect(screen.getByTestId("github")).toBeTruthy();
+		for (const id of WORKSPACE_IDS.filter((id) => id !== "github"))
+			expect(screen.queryByTestId(id)).toBeNull();
+	});
+	it("opens Members with invite focus when asked", () => {
 		open({ section: "workspace", focusInvite: true });
-		expect(navItem("General").getAttribute("aria-current")).toBe("page");
+		expect(navItem("Members").getAttribute("aria-current")).toBe("page");
 		expect(screen.getByTestId("invite").dataset.focus).toBe("true");
 		fireEvent.click(navItem("Profile"));
-		fireEvent.click(navItem("General"));
+		fireEvent.click(navItem("Members"));
 		expect(screen.getByTestId("invite").dataset.focus).toBe("false");
 	});
 });

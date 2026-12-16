@@ -30,8 +30,10 @@ export function ProfileSettingsPanel() {
  * names the workspace so users can tell which one they are editing.
  */
 export function WorkspaceSettingsPanel({
+	section = "workspace",
 	focusInvite = false,
 }: {
+	section?: "workspace" | "members" | "integrations";
 	focusInvite?: boolean;
 }) {
 	const {
@@ -78,35 +80,43 @@ export function WorkspaceSettingsPanel({
 				</p>
 			)}
 
-			<InviteMemberSection
-				focusUsername={focusInvite}
-				onInvited={() => setMembersRefreshKey((k) => k + 1)}
-			/>
-
-			{user && (
-				<SettingsSection title="Manage Members">
-					<ManageMembersSection
-						workspaceId={activeWorkspaceId}
-						currentUserId={user.id}
-						currentUserRole={activeWorkspace.role}
-						isPersonal={activeWorkspace.isPersonal}
-						refreshKey={membersRefreshKey}
-						onMembersChanged={() => void reloadWorkspaces()}
-						showToast={showToast}
+			{section === "members" ? (
+				<>
+					{" "}
+					<InviteMemberSection
+						focusUsername={focusInvite}
+						onInvited={() => setMembersRefreshKey((k) => k + 1)}
 					/>
-				</SettingsSection>
+					{user && (
+						<SettingsSection title="Manage Members">
+							<ManageMembersSection
+								workspaceId={activeWorkspaceId}
+								currentUserId={user.id}
+								currentUserRole={activeWorkspace.role}
+								isPersonal={activeWorkspace.isPersonal}
+								refreshKey={membersRefreshKey}
+								onMembersChanged={() => void reloadWorkspaces()}
+								showToast={showToast}
+							/>
+						</SettingsSection>
+					)}
+				</>
+			) : section === "integrations" ? (
+				<GithubSyncSection />
+			) : (
+				<>
+					{" "}
+					<LeaveWorkspaceSection />
+					<WorkspaceIdentitySection />
+					<TimezoneSection
+						key={activeWorkspaceId}
+						workspaceId={activeWorkspaceId}
+						canEdit={canEdit}
+					/>
+					<WorkloadLimitSection />
+					<DangerZoneSection />
+				</>
 			)}
-
-			<LeaveWorkspaceSection />
-			<WorkspaceIdentitySection />
-			<TimezoneSection
-				key={activeWorkspaceId}
-				workspaceId={activeWorkspaceId}
-				canEdit={canEdit}
-			/>
-			<WorkloadLimitSection />
-			<GithubSyncSection />
-			<DangerZoneSection />
 		</>
 	);
 }
