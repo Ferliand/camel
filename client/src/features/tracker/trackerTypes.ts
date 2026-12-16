@@ -85,6 +85,8 @@ export interface TrackerPhase {
 export interface TrackerProject {
 	id: number;
 	name: string;
+	/** Kebab-case Lucide icon name; null or absent shows the default mark. */
+	icon?: string | null;
 	startDate: string | null;
 	endDate: string | null;
 	position: number;

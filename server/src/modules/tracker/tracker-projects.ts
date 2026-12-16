@@ -14,6 +14,7 @@ import {
 } from "./tracker-project-serialize.js";
 import {
 	nameField,
+	projectIconField,
 	projectIdParam,
 	requiredVersion,
 } from "./tracker-schemas.js";
@@ -58,6 +59,10 @@ trackerProjectsRouter.post(
 		if (!parsedName.ok) return sendValidationError(res, parsedName.body);
 		const trimmedName = parsedName.data;
 
+		const parsedIcon = parseWith(projectIconField, req.body?.icon);
+		if (!parsedIcon.ok) return sendValidationError(res, parsedIcon.body);
+		const icon = parsedIcon.data ?? null;
+
 		const created = await db.transaction().execute(async (trx) => {
 			await trx
 				.selectFrom("workspaces")
@@ -82,6 +87,7 @@ trackerProjectsRouter.post(
 				.values({
 					workspace_id: workspaceId,
 					name: trimmedName,
+					icon,
 					position,
 				})
 				.returning(PROJECT_COLUMNS)
@@ -93,7 +99,7 @@ trackerProjectsRouter.post(
 				workspaceId,
 				"tracker_project_created",
 				{
-					payload: { projectId: row.id, name: trimmedName },
+					payload: { projectId: row.id, name: trimmedName, icon },
 				},
 			);
 
@@ -129,10 +135,15 @@ trackerProjectsRouter.patch(
 		if (!parsedVersion.ok) return sendValidationError(res, parsedVersion.body);
 		const version = parsedVersion.data;
 
+		const parsedIcon = parseWith(projectIconField, req.body?.icon);
+		if (!parsedIcon.ok) return sendValidationError(res, parsedIcon.body);
+		const icon = parsedIcon.data;
+
 		const updated = await db
 			.updateTable("tracker_projects")
 			.set({
 				name: trimmedName,
+				...(icon !== undefined ? { icon } : {}),
 				version: sql`version + 1`,
 				updated_at: sql`now()`,
 			})
@@ -167,7 +178,11 @@ trackerProjectsRouter.patch(
 			workspaceId,
 			"tracker_project_updated",
 			{
-				payload: { projectId, name: trimmedName },
+				payload: {
+					projectId,
+					name: trimmedName,
+					...(icon !== undefined ? { icon } : {}),
+				},
 			},
 		);
 

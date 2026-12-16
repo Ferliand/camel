@@ -2,6 +2,7 @@ import { FolderKanban, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { ApiError, api } from "../../api";
 import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
+import ProjectIconField from "./ProjectIconField";
 
 interface Props {
 	workspaceId: number;
@@ -15,12 +16,14 @@ export default function TrackerProjectCreateModal({
 	onCreated,
 }: Props) {
 	const [name, setName] = useState("");
+	const [icon, setIcon] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (e.key !== "Escape") return;
+			// The icon picker handles its own Escape and marks it prevented.
+			if (e.key !== "Escape" || e.defaultPrevented) return;
 			onClose();
 		};
 		document.addEventListener("keydown", onKeyDown);
@@ -33,7 +36,11 @@ export default function TrackerProjectCreateModal({
 		setSubmitting(true);
 		setError(null);
 		try {
-			await api.createTrackerProject(workspaceId, { name: name.trim() });
+			const trimmed = name.trim();
+			await api.createTrackerProject(
+				workspaceId,
+				icon ? { name: trimmed, icon } : { name: trimmed },
+			);
 			onCreated();
 			onClose();
 		} catch (err) {
@@ -107,6 +114,9 @@ export default function TrackerProjectCreateModal({
 							autoFocus
 							className={`h-9 w-full px-3 text-sm ${inputBaseClass} ${inputOkClass}`}
 						/>
+						<div className="mt-3">
+							<ProjectIconField value={icon} onChange={setIcon} />
+						</div>
 					</div>
 
 					<div className="flex items-center justify-end gap-3 border-neutral-200 border-t px-4 py-3">
