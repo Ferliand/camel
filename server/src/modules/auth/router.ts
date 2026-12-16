@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { type Request, type RequestHandler, Router } from "express";
+import { type RequestHandler, Router } from "express";
 import {
 	BCRYPT_ROUNDS,
 	createSignupWorkspacePlan,
@@ -12,6 +12,10 @@ import {
 import { seedTrackerVocabulary } from "../../core/tracker-vocabulary-seed.js";
 import { db } from "../../db/kysely.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
+import {
+	killPresentedSession,
+	registerAccountRoutes,
+} from "./account-routes.js";
 import {
 	currentPasswordSchema,
 	displayNameSchema,
@@ -27,25 +31,6 @@ import {
 	clearPasswordChangeFailures,
 	isPasswordChangeLockedOut,
 } from "./login-limiter.js";
-import { updateProfile } from "./profile.js";
-
-/**
- * Delete the session presented on the request. Used when change-password hits
- * the per-user lockout: the cookie that was guessing the current password
- * loses access instead of being able to keep trying against the lockout window.
- */
-async function killPresentedSession(
-	req: Request,
-	userId: number,
-): Promise<void> {
-	const presented = req.cookies?.[SESSION_COOKIE];
-	if (!presented) return;
-	await db
-		.deleteFrom("sessions")
-		.where("user_id", "=", userId)
-		.where("token", "=", presented)
-		.execute();
-}
 
 export function createAuthRouter(rateLimiter?: RequestHandler): Router {
 	const auth = Router();
@@ -305,10 +290,6 @@ export function createAuthRouter(rateLimiter?: RequestHandler): Router {
 		res.json({ ok: true });
 	});
 
-	auth.patch("/profile", requireAuth, updateProfile);
-	auth.get("/me", requireAuth, (req, res) => {
-		res.json({ user: req.user });
-	});
-
+	registerAccountRoutes(auth);
 	return auth;
 }
