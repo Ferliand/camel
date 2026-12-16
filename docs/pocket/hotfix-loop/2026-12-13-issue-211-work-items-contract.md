@@ -1,0 +1,142 @@
+# Hotfix Loop — #211: Enable contract phase of the work-items merge (T20–T22)
+
+- Issue: https://github.com/rfxlamia/camel/issues/211 (also closes #203, #103 via PR body)
+- Branch: refactor/211-work-items-contract (worktree `.worktree/work-items-contract`, OWN_DB `camel_kanban_work_items_contract`, API 3041 / client 5213)
+- Baseline SHA: 4c38f991477a8855c4bb484f35e3e6efbdd697c0
+- Education: skipped (no `## Pocket Education` in CLAUDE.md) — implement-by-agent
+- Sync: off
+- Ledger: LOCAL ONLY — never stage this file
+- Pacing: batch through chunk C5 (authorized 2026-12-13, user: "lanjut batch run")
+- Supersedes: Pocket plan `docs/pocket/plans/2026-10-06-work-items-single-table` phase 6 (T20–T22); T22 rename SKIPPED by user decision 2026-12-13
+- PR closing: `Closes #203`, `Closes #103`, `Refs #211` (deploy happens after merge; #211 closed manually after C6 verifies AC8)
+
+## Context (prod evidence, read-only, 2026-12-13 07:07 UTC)
+
+- tracker_items 180, unmigrated 0, created after cutover 0; tracker_events 530, after cutover 0 (last 2026-10-01)
+- cards 803, column-less live 181; dup keys 0; counter<max 0; 16 null-key cards all soft-deleted (Jun–Aug)
+- FKs into tracker tables only from tracker_item_labels / tracker_item_assignees / tracker_events; no views; trigger trg_tracker_items_block_insert
+- p95 GET /work-items 116–131 ms (p50 ~21 ms, ~139 samples) vs ADR 100 ms
+- Debt-check cron never installed on host; backups only from Oct 2026
+- #100 closed; P1#3 spun out to #302
+
+## Acceptance Criteria (frozen 2026-12-13)
+
+| AC | Statement | Status | Evidence |
+|----|-----------|--------|----------|
+| AC1 | On an empty DB, after `migrate()`: tables `tracker_items`, `tracker_events`, `tracker_item_labels`, `tracker_item_assignees` and function `work_item_merge_block_tracker_insert` do not exist; `cards.column_id` is nullable; UNIQUE `(workspace_id, key_number)` exists; running `migrate()` twice changes nothing | PASS | contract test fresh + twice cases (TZ=UTC src/db 16 files 63 passed); own DB db:migrate x2 → legacy tables 0, fn 0, column_id YES, uq 1 @ 45b52c35 |
+| AC2 | On a merged DB where every tracker row is migrated, `migrate()` drops the old tables; with one row whose `migrated_to_id` IS NULL, `migrate()` raises and drops nothing | PASS | contract test legacy cases: migrated → dropped; NULL / no card / missing event copy / no column → 'work-item-contract: unmigrated tracker rows', tables + fn still present @ 45b52c35 |
+| AC3 | Server code and tests no longer access `tracker_items`, `tracker_events`, `tracker_item_labels`, `tracker_item_assignees` via SQL or Kysely, except the contract migration test and its legacy-DDL fixture (and the guarded drop in schema); the `tracker_events` guard regex in `check-event-write-routing.mjs` and the `work-item-merged-writers` test are removed (amended A2) | PASS | access grep (insertInto/selectFrom/updateTable/deleteFrom/FROM/INTO/JOIN/UPDATE tracker_*) over server/src scripts client/src excl. contract test + schema.sql → 0; name grep hits only schema.sql guarded drop (12), contract test fixture (17), string-only negative asserts (my-work-mark-done 8, tracker-item-status-change 1, tracker-migration 4, board-tracker-unify-migration 1, git-diff.test.mjs 1); merged-writers test deleted; event-write TABLE = card_events @ c9c5a997 |
+| AC4 | Detection and bridge tooling removed: `work-item-debt`, `check-key-collisions` (+ npm scripts, Makefile line, `debt-checks.yml`), `DEBT-CHECKS.md`, cron example, `adr-revisit-reminder.yml`, `recordTrackerActivity` (+ allowlist entry), `legacy-tracker-item-response`, `mergeMyWorkRows` dedupe, one-shot cutover tooling in the repo (`cutover-snapshot*`, `cutover-snapshot-preconditions*`), `tracker-contracts.smoke` (amended A1) | PASS | file-existence loop: all 11 paths gone; no key-collisions in server/package.json/Makefile; no tracker-activity in event-write allowlist; no tracker-wins in mergeMyWorkRows; no recordTrackerActivity( callers @ c7855f37 |
+| AC5 | Client contract unchanged: `/work-items` and `/cards` response shapes and `source` values identical; client tests pass unchanged | PASS (client suite re-run at closing gate) | git diff 4c38f991 -- client/ empty; TZ=UTC test:integration:unified 16 passed; work-items.merged.integration 5 passed; work-items.test + tracker-items.serialize.test + my-work-mark-done + tracker-item-status-change + src/db unit → 67 passed @ c9c5a997 |
+| AC6 | New ADR `2026-12-work-items-single-table` records the skip-rename decision and the p95 measurement; old ADR marked superseded; `CLAUDE.md`, `AGENTS.md`, PR template and CODEOWNERS no longer describe dual-table as current | PASS | ADR added (rename skipped + p95 116–131 ms knowingly breached); old ADR Status superseded + banner; CLAUDE.md:32,38, AGENTS.md:29, PR template, server/index.md, work-item-response header updated; CODEOWNERS had no ADR reference (unchanged); grep only intentional 'history only' mentions @ b207f8fa |
+| AC7 | `make check`, typecheck, lint and `make test-gate` green on final HEAD | PASS | @ b207f8fa: typecheck 0, lint 0, make check 0; make test-gate exit 0 (guards 42/42, server 1754 passed, client 232 files 2355 passed, feature-modules 156/156) on 2nd run (1st: ECONNRESET flake in workspaces.validation, reran file 11/11); TZ=UTC make test-integration exit 0 (261 files, 2261 passed) on 2nd run (1st under contention: 5 flakes, the 3 files reran 2x 28/28) |
+| AC8 | Prod: fresh verified dump before deploy; after deploy the old tables are absent, `/health` OK, live column-less item count equals pre-deploy count (181 at freeze) | PASS | dumps 20261213T100710Z verified; deploy 43b0d51e; startup 'Schema applied.', 0 error lines; /api/health 200 buildId 43b0d51e-20261213100848; legacy tables 0, fn 0, column-less live 181, cards 803, card_events 3250, labels 37, assignees 377, uq 1, dup 0, counter<max 0 |
+
+Assumptions (frozen with ACs):
+- Latency metric in `/health` stays; only the ADR 100 ms threshold warning is removed.
+- `source` branching in `client/src/shared/workItemMutations.ts` and `check:mutation-routing` stay (endpoints differ per source; removing = UI change).
+- Legacy bmad deploy files (`deploy/deploy.sh`, `deploy/docker-compose.prod.yml`, `deploy/nginx/camel.conf`) out of scope.
+
+## Coverage Matrix
+
+| AC | Advanced by | Completed by |
+|----|-------------|--------------|
+| AC1 | — | C4 |
+| AC2 | — | C4 |
+| AC3 | C2, C3 | C4 |
+| AC4 | C1, C2 | C3 |
+| AC5 | — | C4 |
+| AC6 | — | C5 |
+| AC7 | — | C5 |
+| AC8 | — | C6 (post-merge) |
+
+## Chunks
+
+| # | Scope | Completes | Advances | Status | Commit |
+|---|-------|-----------|----------|--------|--------|
+| C1 | Remove detection tooling (debt check, collision script, workflows, cron, docs, latency threshold warning) | — | AC4 | DONE | dc7cd14e |
+| C2 | Remove dead bridge code (tracker-activity, legacy response, tracker-assignees loader, dedupe in My Work / response) | — | AC3, AC4 | DONE | fdd914ec |
+| C3 | Remove one-shot cutover tooling and its fixtures | AC4 | AC3 | DONE | c7855f37 |
+| C4 | Schema contract (SPLIT → C4a–C4d, pending A2) | AC1, AC2, AC3, AC5 | — | SPLIT | — |
+| C4a | Delete cutover-only tests; strip legacy seeding from keeper | — | AC3 | DONE | 9d083554 |
+| C4b | SPLIT → C4b1, C4b2 | — | AC3 | SPLIT | — |
+| C4b1 | Route concurrency tests: tracker outcome helpers on merged table, drop legacy cleanup | — | AC3 | DONE | 69fda188 |
+| C4b2 | Tracker module tests (writes.merged, structure.merged, vocabularies) | — | AC3 | DONE | 91c3e987 |
+| C4b3 | lib, my-work, board, cards-identity, unified tests: drop tracker_* cleanup/counts/legacy inserts | — | AC3 | DONE | 54f26c6b |
+| C4c | Schema contract: move live DDL into schema.sql, guarded drop + drop function, delete merge SQL files, migrate.ts option, Dockerfile, contract test, SQL-text tests | AC1, AC2 | AC3 | DONE | 45b52c35 |
+| C4d | Regenerate types.ts, drop tracker_events guard regex + merged-writers test, AC3 grep, client tests + unified integration | AC3, AC5 | — | DONE | c9c5a997 |
+| C5 | New ADR, supersede old, CLAUDE.md / AGENTS.md / PR template / CODEOWNERS; full gate | AC6, AC7 | — | DONE | b207f8fa |
+| C5b | Doc nit from audit: make check description in CLAUDE.md/AGENTS.md | — | AC6 | DONE | 67b3a03f |
+| C6a | Merge origin/main (8b6e36cd, docs conflicts → main) + re-apply single-table guidance to new AGENTS.md | — | AC6 | DONE | 4d591b2c |
+| C6b | Fix main-broken test:guards (inline-400 wiring test read CLAUDE.md, now @AGENTS.md include) | — | AC7 | DONE | 8751fb78 |
+| C7 | Review fix (capy-ai r4903357967): event parity guard by count + payload | — | AC2 | DONE | 07b2e6dc |
+| C6 | Post-merge prod deploy: fresh dump → deploy → verify (each prod step approved) | AC8 | — | DONE | 43b0d51e (deployed) |
+
+## Log
+
+- 2026-12-13 Setup. ACs frozen by user ("bekukan"). Deploy after merge, sync off, ledger local. Rename cards→work_items skipped. #100 closed, #302 created.
+- 2026-12-13 Note: fresh-DB migrate prints `work-item-merge: copy skipped (WORK_ITEM_MERGE not enabled)` — copy block env-gated.
+
+- 2026-12-13 C1 plan round 1 BLOCKED (3 CRITICAL: background-jobs test order/timer count, reset+JSDoc, unused logger import). Round 2 APPROVED (warnings: narrow grep, package.json trailing comma, keep package-lock out of commit). Reviewed plan verbatim:
+  - Delete: server/src/core/work-item-debt.ts (+ .test.ts, .integration.test.ts), server/src/scripts/check-key-collisions.ts, .github/workflows/debt-checks.yml, .github/workflows/adr-revisit-reminder.yml, deploy/DEBT-CHECKS.md, deploy/debt-check.cron.example (host cron verified not installed; host untouched). Edit: remove check:key-collisions + :prod from server/package.json; remove key-collision line and "(+ key collision if DATABASE_URL set)" help text from Makefile check target.
+  - work-item-latency.ts: remove startWorkItemLatencyReporter, isOverThreshold, unused logger import; keep recordListDuration, getListLatencySnapshot (incl thresholdMs), resetListLatencySamplesForTests, WORK_ITEMS_LIST_THRESHOLD_MS. Test: drop isOverThreshold import + 2 tests. tracker-item-read.ts slow log stays.
+  - background-jobs.ts: remove reporter import, var, start, clear, reset; reword JSDoc. background-jobs.test.ts: remove reporter mock/reset/impl/assertion; order -> [notifications,scheduler,cleanup,prune]; getTimerCount 3 -> 2, comment "scheduler + 24h cleanup".
+  - RED/GREEN grep (narrowed): work-item-debt|check:key-collisions|check-key-collisions|key collision if|startWorkItemLatencyReporter|isOverThreshold|debt-check|DEBT-CHECKS|adr-revisit over server/src scripts .github Makefile package.json server/package.json deploy.
+  - Verify: focused tests, typecheck, lint, make check, check:feature-modules, node --test scripts/ci-workflow.test.mjs; one commit.
+- 2026-12-13 C1 DONE dc7cd14e. Verify: RED tests 2 failed ("expected 3 to be 2") → GREEN `npm run test --workspace=server -- src/core/background-jobs.test.ts src/core/work-item-latency.test.ts` → 2 files, 6 passed; narrowed grep → 0 hits (exit 1); `npm run typecheck` exit 0; `make check` exit 0; `node --test scripts/ci-workflow.test.mjs` 7/7 pass. Full suite deferred to closing gate per CLAUDE.md (overrides skill per-chunk full suite). package-lock.json drift from wt-new npm install left unstaged.
+- 2026-12-13 C2 plan round 1 BLOCKED (git-diff.test.mjs asserts tracker-activity.ts exists; verify lacked test:feature-modules/test:guards). Round 2 APPROVED (warnings: rewrite error text + comments; duplicateJoinRows board rows may be dead; grep expects 2 recordTrackerActivity hits in merged-writers test). Reviewed plan verbatim:
+  - RED: work-item-merged-writers.test.ts drop DEFINITION_FILE exemption, expected allowlist [seed.ts, helpers.ts]; git-diff.test.mjs drop "tracker-activity.ts" from kernel-home list and assert it does NOT exist; confirm both fail.
+  - Delete lib/tracker-activity.ts + test; check-event-write-routing.mjs drop from ALLOWLIST, error text -> "use recordActivity" (keep tracker_events regex until C4); remove vi.mock tracker-activity in my-work-mark-done.test, work-items.test, tracker-validation.test, tracker-items.serialize.test.
+  - Delete lib/legacy-tracker-item-response.ts; remove loadTrackerAssigneesForItems from tracker-assignees.ts and mock keys in work-items.test, reorder.test, write.test, serialize.test; keep TrackerItemAssignee + wrappers.
+  - mergeMyWorkRows: remove source comparisons + tracker-wins comment, keep lower-id join-duplicate collapse, update doc, delete mergeWorkItems alias; authorization test RED 2 -> duplicate-join collapse, keep cross-workspace assertion, drop board shadow; duplicateJoinRows drop dead board rows, neutral title.
+  - Verify: focused tests, test:feature-modules, test:guards, check:event-write-routing, typecheck, lint, make check; grep -> 0 except 2 intentional hits in merged-writers test; one commit.
+- 2026-12-13 C2 DONE fdd914ec. Verify: RED merged-writers 2 failed + git-diff.test.mjs 1 failed ("tracker-activity.ts was removed...") → GREEN 8 focused files 120 passed; test:feature-modules 156 pass / 0 fail; test:guards 42/0; check:event-write-routing passed; typecheck exit 0; make check exit 0; grep → only 2 intentional hits in work-item-merged-writers.test.ts (guard regex + fixture string).
+- 2026-12-13 C3 setup: found `deploy/cutover-ggf.sh`, `deploy/restore-ggf.sh`, `deploy/CUTOVER-CHECKLIST.md` are git-ignored host-only files (.gitignore:92-95), not in the repo; they exist only in the main checkout. Frozen AC4 lists them → cannot be satisfied by a commit. Batch run STOPPED to request amendment A1 (proposed). C3 not started (no code changed).
+- 2026-12-13 A1 approved; batch run resumes at C3.
+- 2026-12-13 C3 plan round 1 APPROVED (warnings: replace loop with expectPlacementViolation; grep expects literal paths in placement.test.mjs). Reviewed plan verbatim:
+  - RED: placement.test.mjs T16 block → cutover-snapshot.ts and its integration test expected to violate FM-RULE-1 like unrelated.ts; describe renamed; must fail.
+  - placement.mjs: remove REQUIRED_SCRIPT_PATHS and its early return.
+  - Delete server/src/scripts/cutover-snapshot.ts (+ integration test), server/src/lib/cutover-snapshot-preconditions.ts (+ integration test), server/src/db/tracker-contracts.smoke.ts.
+  - Verify: test:feature-modules, test:guards, check:feature-modules, typecheck, lint, make check; grep cutover-snapshot|cutover_snapshot|tracker-contracts|REQUIRED_SCRIPT_PATHS → 0 except placement.test.mjs literals.
+  - One commit refactor(server): remove one-shot cutover tooling (refs #211).
+- 2026-12-13 C3 DONE c7855f37. Verify: RED placement.test.mjs 19 pass / 1 fail → GREEN test:feature-modules 156/0; test:guards 42/0; check:feature-modules exit 0; typecheck exit 0; make check exit 0; grep → only 2 literal paths in placement.test.mjs. AC4 PASS (full statement, amended A1).
+- 2026-12-13 C4 pre-check: found git-ignored deploy-school.sh (second env, camel.web.id). Batch paused; user: "camel di ssh school sudah tidak dipakai lagi" → not a constraint. Local DBs camel_kanban and camel_kanban_work_items_contract: tracker_items 0 rows, tracker_events 0. Batch resumes at C4.
+- 2026-12-13 C4 orientation. DATABASE_URL → camel_kanban_work_items_contract (own DB). Integration baseline @ c7855f37: `make test-integration` → 265 files passed, 2 failed (work-items.merged date off-by-one under WIB TZ; workspace-id.strict ECONNRESET flake); rerun both with TZ=UTC → 2 files, 65 passed. Closing gate must also run `make test-integration` (TZ=UTC).
+- 2026-12-13 C4 too big (~37 files) → planned split: C4a delete cutover-only tests + reseed keepers on cards; C4b strip tracker_* cleanup/asserts from remaining tests; C4c schema contract (move live DDL from work-item-merge.sql into schema.sql, guarded drop, migrate.ts, Dockerfile, contract test, SQL-text tests); C4d types.ts regen, event-write regex/guard tests, AC3 grep, AC5 client + unified run.
+- 2026-12-13 Batch STOPPED before C4a: (1) AC2 vs AC3 conflict → amendment A2 proposed; (2) prod read-only parity check of pre-cutover history (tracker_events 530 / labels 12 / assignees 93 vs copies) requested before any drop.
+- 2026-12-13 A2 approved and prod parity query approved (user: "setuju"). Batch resumes.
+- 2026-12-13 Prod parity (read-only): item events 449/449 copied, item-less 81/81, card_events tracker_% before cutover 530, labels 12/12, assignees 93/93, migrated cards missing 0, key mismatch 0. Pre-cutover history fully in cards tables; drop is safe.
+- 2026-12-13 C4a plan round 1 BLOCKED (grep matched local seedReferenceWorkspace). Round 2 APPROVED (warnings: unified feed covered via getUnifiedWorkspaceActivity not route; C4b must preserve its assertions; add Reference workspace test to mapping). Reviewed plan verbatim:
+  - Delete work-item-merge-copy.integration, work-item-merge-guard.integration, migrate.env-gate.integration, work-item-merged.integration + work-item-merged-fixture.test-support; coverage mapping in commit body; trigger unpinned until C4c.
+  - Keeper work-item-merged-workspace.integration: remove legacy seeding, second applySchema(workItemMerge), trigger assertion, OLD_TABLES counts; single applySchema; retitle.
+  - work-item-merge.test-support.ts: delete seedItem, seedEvents, seedWorkspace, Ws; keep rows.
+  - Allocator test unchanged.
+  - Verify: TZ=UTC integration on keeper + allocator, typecheck, lint, make check; grep seedItem|seedEvents|work-item-merged-fixture → 0. One commit.
+- 2026-12-13 C4a DONE 9d083554. Verify: TZ=UTC test:integration:routes keeper + allocator → 2 files, 2 passed; typecheck exit 0; make check exit 0; grep seedItem|seedEvents|work-item-merged-fixture → 0 (exit 1).
+- 2026-12-13 C4b SPLIT → C4b1 (3 route concurrency tests) + C4b2 (rest). C4b1 plan round 1 APPROVED (warnings applied: pass create status into helpers, explicit tracker_item_created type, member keeps workspace-wide card_events = 0). Reviewed plan: drop 4 legacy cleanup DELETEs per file; rewrite no-artifact helpers on column-less cards/card_assignees/card_events; rewrite complete-outcome helpers on column-less cards with exactly one tracker_item_created event; verify twice; one commit. Finding: old helpers were vacuous since the merge.
+- 2026-12-13 C4b1 DONE 69fda188. Verify: TZ=UTC test:integration:routes 3 concurrency files run 1 → 3 files 8 passed, run 2 → 3 files 8 passed; typecheck exit 0; lint exit 0; grep 4 table names over the 3 files → 0.
+- 2026-12-13 C4b2 SPLIT from C4b (tracker module only; rest → C4b3). Plan round 1 APPROVED. Reviewed plan: writes.merged drop legacy cleanup, count asserts + helper, junctions legacy subquery + expectation; structure.merged drop legacy cleanup, legacyCount asserts + helper, sqlLog/captureSql guard; vocabularies cleanup tracker_events → card_events; verify; one commit.
+- 2026-12-13 C4b2 DONE 91c3e987. Verify: TZ=UTC test:integration:routes 3 files → 20 passed; typecheck exit 0; biome 3 files clean; grep 4 table names → 0.
+- 2026-12-13 C4b3 plan round 1 APPROVED (warning applied: add routes/work-item-unified.integration.test.ts). Reviewed plan: work-items.merged drop cleanup + decoy legacy block (expectations unchanged); my-work.merged drop cleanup, decoy + dependent asserts, legacy count; my-work.integration.shared drop cleanup + tracker_events half; columns-is-done-remap trackerEventCount → card_events tracker\_%; card-attachments-soft-delete unrelated item → column-less cards row key 1000; cards-identity cards-only; activity-feed-merged comment; verify; one commit.
+- 2026-12-13 C4b3 DONE 54f26c6b. Verify: TZ=UTC test:integration:routes 9 files → 64 passed; typecheck exit 0; lint exit 0; grep outside server/src/db → only string-only not.toContain asserts (my-work-mark-done, tracker-item-status-change) and work-item-merged-writers (C4d).
+- 2026-12-13 C4c plan round 1 APPROVED (one atomic commit justified: SQL-text tests, merge SQL and Dockerfile break if split). Warnings applied: guard also requires each migrated_to_id to match an existing card (same workspace); migrated_to_id column check via pg_attribute before EXECUTE; error message hints recovery; tracker-migration completed_at/CREATE assertions retargeted or dropped (no vacuous pass); serializers comment. Deferred: CLAUDE.md line 38 → C5; prod-dump rehearsal of new applySchema + pg_dump -t of the four tables before deploy → C6 checklist. Reviewed plan (summary): RED contract integration test (fresh/twice/expand behaviors/legacy migrated → dropped/unmigrated → raise + still exists/no column → raise); schema.sql remove tracker DDL, ALTERs, index, key-backfill MAX(tracker_items), position backfill; append live cards DDL from merge.sql + guarded contract DO block; delete merge SQL files, migrate.ts option/env, Dockerfile COPY, allocator option; delete expand tests; update unify/tracker-migration/migrate SQL-text tests and full-migration + unify integration (no legacy tracker row, derived counters); verify incl. db:migrate twice + psql check; one commit.
+- 2026-12-13 C4c deviation during implementation: guard also requires every tracker_events row to have its card_events copy (append-only; labels/assignees deliberately unchecked, documented in SQL comment); rows = items OR events; missing marker column with rows → raise. RED 6 failed / 6 passed before schema change. Round 2 review of staged diff APPROVED (no false positive vs copy block semantics; no static refs). Fixture fix: 'no card' case cannot have event copies (FK).
+- 2026-12-13 C4c DONE 45b52c35. Verify: TZ=UTC test:integration:routes src/db + allocator + workspace keeper → 16 files, 63 passed; npm run test src/db → 39 passed (22 skipped integration); typecheck exit 0; own DB db:migrate twice OK, psql: legacy tables 0, fn 0, column_id nullable YES, uq_cards_workspace_key 1; Dockerfile grep work-item-merge → none. docker build NOT run (C6 builds). AC1, AC2 PASS.
+- C6 checklist additions (from reviews): rehearse new applySchema on a fresh prod dump (restored locally, own DB) before deploy; pg_dump -t of the four tracker tables + full dump right before deploy; stale CLAUDE.md line 38 → C5; db/types.ts legacy types → C4d.
+- 2026-12-13 C4d plan round 1 APPROVED (warnings: allowed-hit list incl. board-tracker-unify-migration.test.ts:81 and git-diff.test.mjs string; tracker_item_id DTO alias and expectNoTrackerEvents/excludeTrackerEvents are not table access; run codegen from server/; AC5 cite unified/work-items/serialize tests). Reviewed plan: delete 4 legacy interfaces + DB keys (cross-check DB keys vs kysely-codegen on own DB); delete work-item-merged-writers.test.ts; event-write TABLE → card_events; AC3 grep; AC5 evidence; verify; one commit.
+- 2026-12-13 C4d DONE c9c5a997. Verify: kysely-codegen on own DB → 37 tables; types.ts DB (30) + CollabTables/GithubTables cover all except user_stars (pre-existing drift, report only); typecheck, test:guards, test:feature-modules, check:event-write-routing, make check all exit 0; AC3, AC5 evidence in table.
+- 2026-12-13 C5 plan round 1 APPROVED (warnings applied: server/index.md, retire revisit machinery in banner, explicit knowingly-breached p95, allowlist wording). write-documentation skill used for the ADR. C5 DONE b207f8fa; AC6, AC7 PASS (evidence in table). Client header comment in workItemMutations.ts intentionally still links old ADR (client untouched; old ADR banner redirects).
+- 2026-12-13 Closing gate: re-verify on HEAD b207f8fa (AC3 access grep 0, AC4 paths gone, client diff empty, AC6 grep, no closing keywords); working tree cleaned (package-lock install drift restored). Independent AC audit (opus) → AUDIT: PASS (AC1–AC7 MET; AC8 deferred-by-decision recorded). Auditor's own test-gate saw 7 client TrackerDetailPage waitFor timeouts under load avg ~10; file rerun 23/23. Nit: stale key-collision mention in make check description → new chunk C5b.
+- 2026-12-13 C5b plan round 1 APPROVED. DONE 67b3a03f. Verify: grep key.collision → 0 (exit 1); test:guards 42/0.
+- 2026-12-13 Advisor before hand-off: rehearsal on a fresh prod dump moved BEFORE merge (first deploy of main runs the irreversible drop; guard has only run on fixtures); PR body states #203 partial-by-decision and #103 superseded; evidence header labels test SHA; PR size justified. PR body draft at scratchpad pr-body.md. Awaiting user: push + PR, rehearsal approval.
+- 2026-12-13 Pre-merge rehearsal (user: "rehearsal dulu coba"): fresh pg_dump -Fc from camel-ggf (read-only, 405 KB, 41 table-data entries) restored into throwaway local DB camel_rehearsal_211 (--no-owner --no-privileges). Before: tracker_items 180 (0 unmigrated), tracker_events 530, column-less live 181, cards 803, card_events 3250, fn 1. Branch db:migrate @ 67b3a03f run twice → 'Schema applied.' both, no errors. After: legacy tables 0, fn 0, column-less live 181, cards 803, card_events 3250, card_labels 37, card_assignees 377, uq index 1, column_id nullable, dup keys 0, counter<max 0. Shared camel_kanban untouched. Cleanup: rehearsal DB dropped, dump deleted locally and in container (verified).
+- 2026-12-13 User: "lanjut buka pr". Branch pushed (pre-push lint/typecheck/build passed). PR #305 https://github.com/rfxlamia/camel/pull/305 opened (Closes #203, #103; Refs #211 open AC8). Next: merge by user, then C6 deploy with approval.
+- 2026-12-13 CI red on PR #305: test:guards inline-400 wiring test. Root cause on main (eb2b697a folded CLAUDE.md into AGENTS.md; main CI red since c658b33b). GitHub merge ref also took main's AGENTS.md, losing our doc updates. User: fix in PR #305, sync by merge. Merge 8b6e36cd (CLAUDE.md/AGENTS.md → main versions). C6a/C6b plans round 1 APPROVED (warnings applied: drop stale 'merge adapter' line; assert on the guard sentence, not bullet prefix). C6a 4d591b2c: grep stale terms in AGENTS.md/CLAUDE.md → 0. C6b 8751fb78: RED 'Input: ''' → wiring test 1/1, test:guards 42/0, test:feature-modules 156/0, typecheck 0, make check 0. Out of scope noted: AGENTS.md line about camel-server skill covering camel.web.id (host decommissioned).
+- 2026-12-13 Review comment capy-ai (Medium): EXISTS event check ignored payload/multiplicity. Valid. C7 plan round 1 APPROVED (warnings applied: compare payload - 'released' + released count for deleted types instead of NULL; prod check uses exact shipped SQL text; extra cases d/e). RED 4 failed / 14 passed → GREEN src/db integration 15 files 67 passed, unit 39, typecheck 0, make check 0. Prod read-only with queries extracted from schema.sql (sha256 5b630688…): items unmigrated f, events uncopied f. Commit 07b2e6dc pushed; replied r4903443914; PR body updated.
+- 2026-12-13 PR #305 merged (43b0d51e), pulled to local main. C6 step A (user: "boleh"): pre-deploy snapshot 20261213T100710Z — tracker_items 180, tracker_events 530, column-less live 181, cards 803, card_events 3250, card_labels 37, card_assignees 377. Dumps on host /home/ubuntu/backups/camel-pre-contract-20261213T100710Z-full.dump (405815 B, 41 table-data) and -legacy-tables.dump (37136 B, 4 table-data), both pg_restore --list OK. Image tagged camel-server:pre-contract-20261213 (d25604996303). Disk 1.8G free. Rollback after drop = restore full dump + pre-contract image (old migration ALTERs tracker_items, cannot start on dropped schema).
+- 2026-12-13 C6 step B (user: "lanjut"): /var/www/camel backed up to /var/www/camel.pre-contract-20261213 (17M); deploy/deploy-ggf.sh from main 43b0d51e, exit 0 (slow scp ~55 KB/s). Container recreated; log 'Running DB migrations... Schema applied. Starting server...'; no contract/exception/error lines. Step C verification: see AC8 row. All AC PASS. Remaining: close #211 (with T20/T21 done via loop, T22 skipped, Pocket log.json WAITING note), worktree cleanup, p95 check after a day.
+
+## Amendments
+
+- A1 2026-12-13 AC4 amended. Original: "... one-shot cutover tooling (`cutover-snapshot*`, `cutover-ggf.sh`, `restore-ggf.sh`, `CUTOVER-CHECKLIST.md`), `tracker-contracts.smoke`" → new: "... one-shot cutover tooling in the repo (`cutover-snapshot*`, `cutover-snapshot-preconditions*`), `tracker-contracts.smoke`". Reason: the three deploy files are git-ignored host-only files in the main checkout; user decides their fate after C6. User: "ya setuju".
+- A2 2026-12-13 AC3 amended. Original: "Server code and tests no longer read or write the four tables (only the guarded drop statement in schema remains); grep returns 0 elsewhere" → new text in table. Reason: AC2 needs a legacy-DDL fixture in tests. User: "setuju".
