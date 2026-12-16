@@ -7,6 +7,12 @@ function Editor({ workspace }: { workspace: string }) {
 	return (
 		<>
 			<input aria-label="Draft" />
+			<button type="button" onClick={() => setMode("system")}>
+				Auto
+			</button>
+			<button type="button" onClick={() => setMode("light")}>
+				Manual
+			</button>
 			<button type="button" onClick={() => setTheme("apple")}>
 				{workspace}-{theme}
 			</button>
@@ -33,6 +39,7 @@ const root = document.documentElement;
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 	localStorage.removeItem("camel:theme:1");
 	localStorage.removeItem("camel:theme:2");
 });
@@ -77,9 +84,49 @@ it("keeps the app usable when storage is blocked", () => {
 });
 it("keeps legacy dark when migration cannot write", () => {
 	localStorage.setItem("camel:theme:1", "dark");
-	vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+	vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
 		throw Error("denied");
 	});
 	render(app(1));
 	expect(screen.getByText("dark")).toBeTruthy();
+});
+
+it("follows OS changes only in System and keeps independent choices", () => {
+	const query = Object.assign(new EventTarget(), { matches: true });
+	const remove = vi.spyOn(query, "removeEventListener");
+	const match = vi.fn(() => query);
+	vi.stubGlobal("matchMedia", match);
+	const view = render(app(1));
+	expect(root.dataset.colorMode).toBe("light");
+	fireEvent.click(screen.getByText("Auto"));
+	expect(match).toHaveBeenCalledWith("(prefers-color-scheme: dark)");
+	expect(root.dataset.colorMode).toBe("dark");
+	expect(root.dataset.theme).toBe("pastel");
+	fireEvent.click(screen.getByText("A-pastel"));
+	expect(root.dataset.colorMode).toBe("dark");
+	query.matches = false;
+	query.dispatchEvent(new Event("change"));
+	expect(root.dataset.colorMode).toBe("light");
+	expect(JSON.parse(localStorage.getItem("camel:theme:1")!)).toEqual({
+		theme: "apple",
+		mode: "system",
+	});
+	fireEvent.click(screen.getByText("Manual"));
+	expect(remove).toHaveBeenCalled();
+	query.matches = true;
+	query.dispatchEvent(new Event("change"));
+	expect(root.dataset.colorMode).toBe("light");
+	fireEvent.click(screen.getByText("Auto"));
+	expect(root.dataset.colorMode).toBe("dark");
+	expect(root.dataset.theme).toBe("apple");
+	remove.mockClear();
+	view.unmount();
+	expect(remove).toHaveBeenCalledOnce();
+	expect(root.dataset.colorMode).toBeUndefined();
+});
+it("falls back to light without matchMedia", () => {
+	vi.stubGlobal("matchMedia", undefined);
+	render(app(1));
+	fireEvent.click(screen.getByText("Auto"));
+	expect(root.dataset.colorMode).toBe("light");
 });

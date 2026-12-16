@@ -40,10 +40,22 @@ export function ThemeProvider({
 	useLayoutEffect(() => {
 		const root = document.documentElement;
 		root.dataset.theme = theme;
+		const query =
+			mode === "system"
+				? window.matchMedia?.("(prefers-color-scheme: dark)")
+				: undefined;
+		function applyMode() {
+			root.dataset.colorMode =
+				mode === "system" ? (query?.matches ? "dark" : "light") : mode;
+		}
+		applyMode();
+		query?.addEventListener("change", applyMode);
 		return () => {
+			query?.removeEventListener("change", applyMode);
+			delete root.dataset.colorMode;
 			delete root.dataset.theme;
 		};
-	}, [theme]);
+	}, [theme, mode]);
 
 	function setTheme(next: ThemeId) {
 		setActive((prev) => ({ ...prev, theme: next }));
