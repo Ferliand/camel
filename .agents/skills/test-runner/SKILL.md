@@ -5,7 +5,7 @@ description: Run, write and troubleshoot Camel's Vitest suites, select workspace
 
 # Camel Test Runner
 
-Run commands from the repository root. Check `node --version` against [`.nvmrc`](../../../.nvmrc) before running tests. Use the matching Node major as in CI. If a client run reports missing or broken `localStorage` under a newer Node version, retry with the pinned major first.
+Run commands from the repository root. Check `node --version` against [`.nvmrc`](../../../.nvmrc) before running tests. Use the matching Node major (26) as in CI. Client tests also run on Node 22 in CI while `engines` still allows it.
 
 ## Write fast tests
 

@@ -200,6 +200,54 @@ test("client unit tests run on Node 22 and Node 26 (issue #260)", () => {
 		["client-unit"],
 		"only client-unit runs a Node matrix",
 	);
+	const ifs = clientUnit.steps.map((step) => step.if ?? "").join("\n");
+	assert.match(ifs, /matrix\.node == 26/, "coverage runs on the Node 26 leg");
+	assert.doesNotMatch(ifs, /matrix\.node == 22/);
+});
+
+test("Node 26 is the default in .nvmrc, CI and the Docker image (issue #260)", () => {
+	const nvmrc = readFileSync(
+		new URL("../.nvmrc", import.meta.url),
+		"utf8",
+	).trim();
+	assert.equal(nvmrc, "26");
+
+	const uiWorkflow = yaml.load(
+		readFileSync(
+			new URL("../.github/workflows/ui-screenshots.yml", import.meta.url),
+			"utf8",
+		),
+	);
+	const setupSteps = [
+		...Object.entries(jobs),
+		...Object.entries(uiWorkflow.jobs).map(([n, j]) => [`ui:${n}`, j]),
+	]
+		.filter(([name]) => name !== "client-unit")
+		.flatMap(([name, job]) =>
+			(job.steps ?? [])
+				.filter((step) => step.uses?.startsWith("actions/setup-node@"))
+				.map((step) => [name, step]),
+		);
+	assert.ok(setupSteps.length >= 5, "found the setup-node steps");
+	for (const [name, step] of setupSteps) {
+		assert.equal(
+			step.with["node-version-file"],
+			".nvmrc",
+			`${name} reads .nvmrc`,
+		);
+		assert.equal(
+			step.with["node-version"],
+			undefined,
+			`${name} pins no version`,
+		);
+	}
+
+	const dockerfile = readFileSync(
+		new URL("../Dockerfile", import.meta.url),
+		"utf8",
+	);
+	const froms = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map((m) => m[1]);
+	assert.deepEqual(froms, [`node:${nvmrc}-alpine`, `node:${nvmrc}-alpine`]);
 });
 
 test("local Vitest worker configuration remains untouched", () => {
