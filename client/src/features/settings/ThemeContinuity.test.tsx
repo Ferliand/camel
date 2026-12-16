@@ -53,7 +53,7 @@ function Editor() {
 				Open
 			</button>
 			<input aria-label="Draft" />
-			<button type="button" onClick={() => setTheme("dark")}>
+			<button type="button" onClick={() => setTheme("apple")}>
 				Switch
 			</button>
 			<output>
@@ -119,12 +119,12 @@ it("retains the route, workspace, running session and focused draft on a theme c
 	draft.focus();
 	fireEvent.input(draft, { target: { value: "Keep this edit" } });
 	fireEvent.click(screen.getByText("Switch"));
-	expect(document.documentElement.dataset.theme).toBe("dark");
+	expect(document.documentElement.dataset.theme).toBe("apple");
 	expect(screen.getByLabelText("Draft")).toBe(draft);
 	expect(document.activeElement).toBe(draft);
 	expect(draft.value).toBe("Keep this edit");
 	expect(
-		screen.getByText("dark|/board/card/481|7|list|1|running"),
+		screen.getByText("apple|/board/card/481|7|list|1|running"),
 	).toBeTruthy();
 	expect(loadWorkspaces).toHaveBeenCalledTimes(1);
 	expect(loadFocus).toHaveBeenCalledTimes(1);

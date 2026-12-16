@@ -5,10 +5,17 @@ import {
 	useLayoutEffect,
 	useState,
 } from "react";
-import { readTheme, saveTheme, type ThemeId } from "./themePreference";
+import {
+	type ColorMode,
+	readTheme,
+	saveTheme,
+	type ThemeId,
+} from "./themePreference";
 
 interface ThemeValue {
 	theme: ThemeId;
+	mode: ColorMode;
+	setMode: (mode: ColorMode) => void;
 	setTheme: (theme: ThemeId) => void;
 }
 
@@ -27,7 +34,9 @@ export function ThemeProvider({
 	userId: number;
 	children: ReactNode;
 }) {
-	const [theme, setActive] = useState(() => readTheme(userId));
+	const [appearance, setActive] = useState(() => readTheme(userId));
+	const { theme, mode } = appearance;
+	useLayoutEffect(() => saveTheme(userId, appearance), [userId, appearance]);
 	useLayoutEffect(() => {
 		const root = document.documentElement;
 		root.dataset.theme = theme;
@@ -37,11 +46,14 @@ export function ThemeProvider({
 	}, [theme]);
 
 	function setTheme(next: ThemeId) {
-		setActive(saveTheme(userId, next));
+		setActive((prev) => ({ ...prev, theme: next }));
+	}
+	function setMode(next: ColorMode) {
+		setActive((prev) => ({ ...prev, mode: next }));
 	}
 
 	return (
-		<ThemeContext.Provider value={{ theme, setTheme }}>
+		<ThemeContext.Provider value={{ theme, setTheme, mode, setMode }}>
 			{children}
 		</ThemeContext.Provider>
 	);
