@@ -132,17 +132,22 @@ export function MobileNav({
 					</button>
 				</div>
 
-				<div className="px-3 py-2">
+				<div className="shrink-0 space-y-2 px-3 py-2">
+					<WorkspaceSwitcher
+						menuDirection="down"
+						placement="top"
+						renderConfirmation={false}
+					/>
 					<SearchButton onOpen={close} />
 				</div>
 				{/* Mode switcher */}
-				<div className="border-b border-neutral-200 px-3 py-2">
+				<div className="shrink-0 border-b border-neutral-200 px-3 pb-2">
 					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
 				</div>
 
 				{/* Nav items */}
 				<nav
-					className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
+					className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-2"
 					aria-label="Main"
 				>
 					{activeNav.map(({ to, label, icon: Icon }) => (
@@ -151,7 +156,7 @@ export function MobileNav({
 							to={to}
 							onClick={close}
 							className={({ isActive }) =>
-								`${navLinkClass({ isActive })} min-h-11 text-base`
+								`${navLinkClass({ isActive })} min-h-11 text-sm ${to === "/inbox" ? "mt-2" : ""}`
 							}
 						>
 							<Icon size={20} className="shrink-0" aria-hidden />
@@ -174,8 +179,6 @@ export function MobileNav({
 						<SETTINGS_ITEM.icon size={20} className="shrink-0" aria-hidden />
 						{SETTINGS_ITEM.label}
 					</NavLink>
-
-					<WorkspaceSwitcher placement="top" renderConfirmation={false} />
 
 					<div className="relative">
 						<button

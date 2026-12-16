@@ -61,7 +61,9 @@ vi.mock("../../features/my-work", async (importOriginal) => ({
 	MyWorkNudgeCard: () => <p>Nudge card</p>,
 }));
 vi.mock("./ModeSwitcher", () => ({ ModeSwitcher: () => null }));
-vi.mock("./WorkspaceSwitcher", () => ({ WorkspaceSwitcher: () => null }));
+vi.mock("./WorkspaceSwitcher", () => ({
+	WorkspaceSwitcher: () => <button type="button">Switch workspace</button>,
+}));
 vi.mock("./SignOutPopover", () => ({ SignOutPopover: () => null }));
 
 import { MobileNav } from "./MobileNav";
@@ -107,6 +109,27 @@ describe("sidebar scroll boundaries", () => {
 			settings: { boardName: "Camel", logoPath: null },
 			switchConfirm: { open: false },
 		});
+	});
+
+	it.each([
+		["desktop", () => render(sidebarElement())],
+		["mobile", () => renderMobileNav()],
+	])("puts workspace selection before primary navigation on %s", (_, renderNav) => {
+		renderNav();
+		const workspace = screen.getByRole("button", { name: "Switch workspace" });
+		const navigation = screen.getByRole("navigation", { name: "Main" });
+		expect(
+			workspace.compareDocumentPosition(navigation) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
+		const links = within(navigation);
+		expect(
+			links
+				.getByRole("link", { name: "Tracker" })
+				.compareDocumentPosition(
+					links.getByRole("link", { name: "Projects" }),
+				) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it("puts the nudge card in the footer of the wide, expanded sidebar only", () => {

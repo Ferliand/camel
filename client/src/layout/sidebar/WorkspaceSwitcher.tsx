@@ -45,12 +45,14 @@ export function WorkspaceAvatar({
 /* ------------------------------------------------------------------ */
 
 interface WorkspaceSwitcherProps {
+	menuDirection?: "up" | "down";
 	collapsed?: boolean;
 	placement?: "right" | "top";
 	renderConfirmation?: boolean;
 }
 
 export function WorkspaceSwitcher({
+	menuDirection = "up",
 	collapsed = false,
 	placement = "right",
 	renderConfirmation = true,
@@ -130,7 +132,7 @@ export function WorkspaceSwitcher({
 		if (state.status !== "confirm-required") setOpen(false);
 	};
 
-	const labelHidden = collapsed ? "hidden" : "hidden lg:inline";
+	const labelHidden = collapsed ? "hidden" : "md:hidden lg:inline";
 
 	if (!activeWorkspace) {
 		return (
@@ -150,6 +152,7 @@ export function WorkspaceSwitcher({
 				onClick={() => setOpen((prev) => !prev)}
 				aria-expanded={open}
 				aria-haspopup="listbox"
+				aria-label={`Switch workspace, current workspace: ${activeWorkspace.name}`}
 				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-neutral-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
 			>
 				<WorkspaceAvatar
@@ -170,7 +173,7 @@ export function WorkspaceSwitcher({
 
 			{open && (
 				<div
-					className="absolute left-0 bottom-full z-50 mb-1 w-56 rounded-md border border-neutral-200 bg-white py-1 shadow-lg"
+					className={`absolute left-0 z-50 max-h-[50dvh] w-56 overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${menuDirection === "down" ? "top-full mt-1" : "bottom-full mb-1"}`}
 					role="listbox"
 					aria-label="Workspaces"
 				>

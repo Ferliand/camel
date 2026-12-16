@@ -1116,16 +1116,16 @@ describe("TrackerPage", () => {
 		).toBeTruthy();
 	});
 
-	it("puts Projects between Board and Tracker, and Tracker before Inbox", () => {
+	it("puts Tracker between Board and Projects, with Inbox after Projects", () => {
 		const paths = KANBAN_NAV.map((i) => i.to);
 		const board = paths.indexOf("/board");
 		const projects = paths.indexOf("/projects");
 		const tracker = paths.indexOf("/tracker");
 		const inbox = paths.indexOf("/inbox");
 		expect(board).toBeGreaterThanOrEqual(0);
-		expect(projects).toBe(board + 1);
-		expect(tracker).toBe(projects + 1);
-		expect(inbox).toBe(tracker + 1);
+		expect(tracker).toBe(board + 1);
+		expect(projects).toBe(tracker + 1);
+		expect(inbox).toBe(projects + 1);
 	});
 
 	describe("inline assignee and label toggles", () => {

@@ -34,12 +34,12 @@ describe("getModeFromPath", () => {
 });
 
 describe("mode nav order", () => {
-	it("puts My Work first in KANBAN_NAV", () => {
+	it("orders daily work before projects and workspace updates", () => {
 		expect(KANBAN_NAV.map((i) => i.to)).toEqual([
 			"/my-work",
 			"/board",
-			"/projects",
 			"/tracker",
+			"/projects",
 			"/inbox",
 			"/dashboard",
 		]);

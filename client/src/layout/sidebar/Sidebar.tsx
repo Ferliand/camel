@@ -52,30 +52,52 @@ export default function Sidebar({
 			}`}
 		>
 			{/* Header */}
-			<div className="flex h-14 items-center gap-2 px-3">
+			<div
+				className={`flex h-12 shrink-0 items-center gap-2 px-3 ${collapsed ? "lg:px-2" : ""}`}
+			>
 				<img
 					src={settings.logoPath}
 					alt={settings.boardName}
-					className="h-6 w-6 shrink-0"
+					className={`h-6 w-6 shrink-0 ${collapsed ? "lg:hidden" : ""}`}
 				/>
-				<span className={`text-sm font-medium text-primary-900 ${labelClass}`}>
+				<span
+					className={`min-w-0 truncate text-sm font-semibold text-primary-900 ${labelClass}`}
+				>
 					{settings.boardName}
 				</span>
+				<button
+					onClick={onToggle}
+					title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+					aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+					className="ml-auto hidden size-8 shrink-0 place-items-center rounded-md lg:grid text-neutral-600 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				>
+					{collapsed ? (
+						<PanelLeftOpen size={18} className="shrink-0" aria-hidden />
+					) : (
+						<PanelLeftClose size={18} className="shrink-0" aria-hidden />
+					)}
+				</button>
 			</div>
 
-			<div className="px-2 py-2">
+			<div className="shrink-0 space-y-2 px-2 pb-2">
+				<WorkspaceSwitcher
+					collapsed={collapsed}
+					menuDirection="down"
+					placement="top"
+					renderConfirmation={false}
+				/>
 				<SearchButton collapsed={collapsed} />
 			</div>
 			{/* Mode switcher — only visible when expanded */}
 			{!collapsed && (
-				<div className="hidden px-2 py-2 lg:block">
+				<div className="hidden shrink-0 px-2 pb-2 lg:block">
 					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
 				</div>
 			)}
 
 			{/* Nav items */}
 			<nav
-				className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2"
+				className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-1"
 				aria-label="Main"
 			>
 				{activeNav.map(({ to, label, icon: Icon }) => {
@@ -83,9 +105,11 @@ export default function Sidebar({
 						<NavLink
 							key={to}
 							to={to}
-							className={navLinkClass}
+							className={({ isActive }) =>
+								`${navLinkClass({ isActive })} ${to === "/inbox" ? "mt-2" : ""}`
+							}
 							title={label}
-							aria-label={collapsed ? label : undefined}
+							aria-label={label}
 						>
 							<Icon size={18} className="shrink-0" aria-hidden />
 							<span className={labelClass}>{label}</span>
@@ -122,16 +146,10 @@ export default function Sidebar({
 					</div>
 				)}
 
-				{/* Workspace switcher */}
-				<WorkspaceSwitcher
-					collapsed={collapsed}
-					placement="top"
-					renderConfirmation={false}
-				/>
-
 				{/* Settings */}
 				<NavLink
 					to={SETTINGS_ITEM.to}
+					aria-label={SETTINGS_ITEM.label}
 					className={navLinkClass}
 					title={SETTINGS_ITEM.label}
 				>
@@ -157,21 +175,6 @@ export default function Sidebar({
 						placement="right"
 					/>
 				</div>
-
-				{/* Collapse toggle — desktop only */}
-				<button
-					onClick={onToggle}
-					title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					className="hidden lg:flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-600 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-				>
-					{collapsed ? (
-						<PanelLeftOpen size={18} className="shrink-0" aria-hidden />
-					) : (
-						<PanelLeftClose size={18} className="shrink-0" aria-hidden />
-					)}
-					<span className={labelClass}>Collapse</span>
-				</button>
 			</div>
 		</aside>
 	);

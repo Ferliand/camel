@@ -36,16 +36,16 @@ export const NAV_ITEMS: NavItem[] = [
 		tint: "bg-cat-peach-200 text-cat-peach-700",
 	},
 	{
-		to: "/projects",
-		label: "Projects",
-		icon: FolderKanban,
-		tint: "bg-cat-rose-200 text-cat-rose-700",
-	},
-	{
 		to: "/tracker",
 		label: "Tracker",
 		icon: ListTodo,
 		tint: "bg-cat-mint-200 text-cat-mint-700",
+	},
+	{
+		to: "/projects",
+		label: "Projects",
+		icon: FolderKanban,
+		tint: "bg-cat-rose-200 text-cat-rose-700",
 	},
 	{
 		to: "/inbox",
@@ -93,8 +93,8 @@ export const KANBAN_NAV = NAV_ITEMS.filter((i) =>
 	[
 		"/my-work",
 		"/board",
-		"/projects",
 		"/tracker",
+		"/projects",
 		"/inbox",
 		"/dashboard",
 	].includes(i.to),
