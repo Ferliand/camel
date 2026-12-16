@@ -60,7 +60,15 @@ vi.mock("../../features/my-work", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../features/my-work")>()),
 	MyWorkNudgeCard: () => <p>Nudge card</p>,
 }));
-vi.mock("./ModeSwitcher", () => ({ ModeSwitcher: () => null }));
+vi.mock("./ModeSwitcher", () => ({
+	ModeSwitcher: ({ variant = "segmented" }: { variant?: string }) => (
+		<div data-testid={`mode-${variant}`} />
+	),
+}));
+vi.mock("../../features/starred", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../../features/starred")>()),
+	StarredSidebar: () => <section aria-label="Starred" />,
+}));
 vi.mock("./WorkspaceSwitcher", () => ({ WorkspaceSwitcher: () => null }));
 vi.mock("./SignOutPopover", () => ({ SignOutPopover: () => null }));
 
@@ -104,6 +112,41 @@ function renderMobileNav() {
 		</MemoryRouter>,
 	);
 }
+
+describe("compact rail between md and lg (#253)", () => {
+	afterEach(cleanup);
+
+	beforeEach(() => {
+		mockUseWorkspace.mockReturnValue({
+			createWorkspaceOpen: false,
+			logout: vi.fn(),
+			pendingInvites: [],
+			pickerRequired: false,
+			remindedInviteIds: [],
+			settings: { boardName: "Camel", logoPath: null },
+			switchConfirm: { open: false },
+		});
+	});
+
+	it("keeps a rail mode control below lg and hides Starred there", () => {
+		render(sidebarElement());
+		const segmented = screen.getByTestId("mode-segmented").parentElement;
+		expect(segmented?.classList.contains("hidden")).toBe(true);
+		expect(segmented?.classList.contains("lg:block")).toBe(true);
+		expect(screen.getByTestId("mode-rail").parentElement?.className).toContain(
+			"lg:hidden",
+		);
+		expect(
+			screen.getByRole("region", { name: "Starred" }).parentElement?.className,
+		).toContain("hidden lg:block");
+	});
+
+	it("shows only the rail mode control when collapsed", () => {
+		render(sidebarElement({ collapsed: true }));
+		expect(screen.getByTestId("mode-rail")).toBeTruthy();
+		expect(screen.queryByTestId("mode-segmented")).toBeNull();
+	});
+});
 
 describe("sidebar scroll boundaries", () => {
 	afterEach(cleanup);

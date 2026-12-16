@@ -129,7 +129,7 @@ export function MobileNav({
 				</div>
 				{/* Mode switcher */}
 				<div className="border-b border-line px-3 py-2">
-					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
+					<ModeSwitcher variant="touch" mode={mode} onSwitch={onModeChange} />
 				</div>
 
 				{/* Nav items */}
@@ -175,9 +175,9 @@ export function MobileNav({
 					<div className="relative">
 						<button
 							onClick={() => setShowSignOutPopover((prev) => !prev)}
-							className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-label hover:bg-contrast hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+							className="flex min-h-11 w-full items-center gap-3 rounded-md px-2.5 py-2 text-base text-label hover:bg-contrast hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 						>
-							<LogOut size={18} className="shrink-0" aria-hidden />
+							<LogOut size={20} className="shrink-0" aria-hidden />
 							Sign out
 						</button>
 						<SignOutPopover
