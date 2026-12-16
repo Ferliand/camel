@@ -1,4 +1,5 @@
 export const trackerColumns = {
+	action: "shrink-0 xl:w-12",
 	project: "w-28",
 	phase: "w-24",
 	labels: "w-14",
@@ -12,6 +13,8 @@ export function TrackerListColumns() {
 			data-testid="tracker-list-columns"
 			className="hidden items-center gap-2.5 px-7.5 py-1 font-medium text-neutral-600 text-xs xl:flex"
 		>
+			<span className={`${trackerColumns.action} text-center`}>Priority</span>
+			<span className={`${trackerColumns.action} text-center`}>Status</span>
 			<span className="min-w-0 flex-1">Item</span>
 			<span className={trackerColumns.project}>Project</span>
 			<span className={trackerColumns.phase}>Phase</span>

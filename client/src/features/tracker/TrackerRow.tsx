@@ -106,7 +106,7 @@ export default function TrackerRow({
 			{onPriorityChange ? (
 				<span
 					data-testid={`row-inline-priority-${item.key}`}
-					className="pointer-events-auto hidden shrink-0 xl:block"
+					className={`pointer-events-auto hidden xl:flex xl:justify-center ${trackerColumns.action}`}
 				>
 					<TrackerPropertyPicker
 						variant="inline"
@@ -124,13 +124,15 @@ export default function TrackerRow({
 				</span>
 			) : (
 				<span
-					className="hidden shrink-0 sm:block"
+					className={`hidden sm:block xl:flex xl:justify-center ${trackerColumns.action}`}
 					title={item.priority ? item.priority.name : "No priority"}
 				>
 					<PriorityGlyph bars={bars} size={13} />
 				</span>
 			)}
-			<span className="pointer-events-auto shrink-0">
+			<span
+				className={`pointer-events-auto xl:flex xl:justify-center ${trackerColumns.action}`}
+			>
 				<TrackerPropertyPicker
 					variant="inline"
 					triggerLabel={`${item.status.name}, ${item.key}`}
