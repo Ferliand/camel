@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./apple.css";
+@import "./apple-dark.css";
 
 /* Camel design tokens — source of truth: docs/pocket/rule/creative-brief.md */
 @theme {
