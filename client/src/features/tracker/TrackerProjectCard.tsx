@@ -1,6 +1,7 @@
 import { Folder } from "lucide-react";
 import { useNavigate } from "react-router";
 import { formatDueRange } from "../../shared/boardViewUtils";
+import { ProjectIcon } from "../../shared/ProjectIcon";
 import { getTrackerPalette } from "../../shared/trackerPalette";
 import {
 	deriveBounds,
@@ -47,7 +48,11 @@ export default function TrackerProjectCard({ project, items }: Props) {
 						<span
 							className={`grid size-9 shrink-0 place-items-center rounded-md bg-white ${palette.ink}`}
 						>
-							<Folder size={18} aria-hidden />
+							<ProjectIcon
+								name={project.icon}
+								size={18}
+								fallback={<Folder size={18} aria-hidden />}
+							/>
 						</span>
 						<h3 className="min-w-0 wrap-anywhere font-bold text-ink">
 							{project.name}

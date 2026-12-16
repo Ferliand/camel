@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { StarButton } from "../../features/starred";
+import { ProjectIcon } from "../../shared/ProjectIcon";
 import { getTrackerPalette } from "../../shared/trackerPalette";
 import {
 	type ProjectSummary,
@@ -173,7 +174,8 @@ function ProjectList({
 						progress.kind === "percent"
 							? progress.total - progress.completed
 							: 0;
-					const { dot } = getTrackerPalette(project.id);
+					const { dot, ink } = getTrackerPalette(project.id);
+					const hasIcon = Boolean(project.icon);
 
 					return (
 						<li key={project.id} className="group flex items-start">
@@ -182,9 +184,16 @@ function ProjectList({
 								className="min-w-0 flex-1 block rounded-md px-2.5 py-2 text-label hover:bg-body/5 aria-[current=page]:bg-body/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 							>
 								<div className="flex items-center gap-2">
-									<span
-										aria-hidden
-										className={`size-2 shrink-0 rounded-pill ${dot}`}
+									<ProjectIcon
+										name={project.icon}
+										size={14}
+										className={ink}
+										fallback={
+											<span
+												aria-hidden
+												className={`size-2 shrink-0 rounded-pill ${dot}`}
+											/>
+										}
 									/>
 									<span className="min-w-0 flex-1 truncate text-sm font-medium">
 										{project.name}
@@ -200,7 +209,7 @@ function ProjectList({
 										role="progressbar"
 										aria-label="Completion"
 										aria-valuenow={percent}
-										className="mt-1.5 ml-4 h-1 overflow-hidden rounded-pill bg-body/5"
+										className={`mt-1.5 h-1 overflow-hidden rounded-pill bg-body/5 ${hasIcon ? "ml-[22px]" : "ml-4"}`}
 									>
 										<div
 											className="h-full rounded-pill bg-content"

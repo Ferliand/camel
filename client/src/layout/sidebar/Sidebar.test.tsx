@@ -347,6 +347,39 @@ describe("sidebar project rows", () => {
 		);
 	});
 
+	it("shows a project's chosen icon instead of its dot", async () => {
+		vi.spyOn(api, "listTrackerProjects").mockResolvedValue([
+			{ ...project(7, "Alpha"), icon: "rocket" },
+			{ ...project(8, "Beta"), icon: "not-a-lucide-icon" },
+			{ ...project(9, "Gamma"), icon: null },
+		]);
+		vi.spyOn(api, "listWorkItems").mockResolvedValue([]);
+		render(sidebarElement());
+
+		const alpha = await screen.findByRole("link", { name: /Alpha/ });
+		await waitFor(
+			() =>
+				expect(
+					alpha.querySelector('svg[data-project-icon="rocket"]'),
+				).not.toBeNull(),
+			{ timeout: 5000 },
+		);
+		expect(alpha.querySelector(".rounded-pill.size-2")).toBeNull();
+
+		for (const name of ["Beta", "Gamma"]) {
+			const row = screen.getByRole("link", { name: new RegExp(name) });
+			await waitFor(() =>
+				expect(row.querySelector(".rounded-pill.size-2")).not.toBeNull(),
+			);
+			expect(row.querySelector("[data-project-icon]")).toBeNull();
+		}
+		// A project without an icon keeps today's bare dot (no icon slot).
+		const gamma = screen.getByRole("link", { name: /Gamma/ });
+		expect(
+			gamma.querySelector(".rounded-pill.size-2")?.parentElement?.tagName,
+		).toBe("DIV");
+	});
+
 	it("keeps the latest project rows when an earlier workspace response arrives last", async () => {
 		let resolveOld!: (projects: TrackerProject[]) => void;
 		const oldProjects = new Promise<TrackerProject[]>((resolve) => {
