@@ -4,7 +4,7 @@ import { BoardFilterControls } from "./BoardFilterControls";
 import { densities, type PersonalBoard } from "./usePersonalBoard";
 
 const control =
-	"inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-sm border border-neutral-600 bg-white px-2.5 text-sm font-medium text-neutral-800 hover:border-neutral-800 focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-50 pointer-coarse:min-h-11";
+	"inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 text-sm font-medium text-neutral-800 hover:border-neutral-500 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-primary-600 disabled:opacity-50 pointer-coarse:min-h-11";
 
 export function BoardDisplayControls({
 	board,
@@ -57,7 +57,7 @@ export function BoardDisplayControls({
 					ref={trigger}
 					aria-expanded={open}
 					aria-controls={open ? panelId : undefined}
-					className={`${control} aria-expanded:border-primary-600`}
+					className={`${control} aria-expanded:border-primary-300 aria-expanded:bg-primary-100`}
 					onClick={() => setOpen(!open)}
 				>
 					<ListFilter size={15} aria-hidden />
@@ -72,7 +72,7 @@ export function BoardDisplayControls({
 				{open && (
 					<div
 						id={panelId}
-						className="absolute top-full left-3 z-40 mt-1 grid grid-cols-1 max-h-[60dvh] w-80 max-w-[calc(100%-1.5rem)] gap-3 overflow-y-auto rounded-md border border-neutral-300 bg-white p-3 text-sm text-ink shadow-md @[42rem]:left-0 @[42rem]:max-w-none"
+						className="absolute top-full left-3 z-40 mt-1.5 grid max-h-[60dvh] w-96 max-w-[calc(100%-1.5rem)] grid-cols-1 gap-3 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-3 text-sm text-ink shadow-md @[42rem]:left-0 @[42rem]:max-w-none"
 					>
 						<BoardFilterControls filters={filters} onChange={setFilters} />
 						<div className="grid min-w-0 grid-cols-1 gap-2 border-t border-neutral-200 pt-2">
@@ -125,7 +125,7 @@ export function BoardDisplayControls({
 									value={name}
 									onChange={(e) => setName(e.target.value)}
 									maxLength={60}
-									className="min-w-0 flex-1 rounded-sm border border-neutral-600 px-2 focus-visible:outline-2 focus-visible:outline-primary-600"
+									className="min-w-0 flex-1 rounded-md border border-neutral-300 px-2 focus-visible:outline-2 focus-visible:outline-primary-600"
 									placeholder="Name this view"
 								/>
 								<button

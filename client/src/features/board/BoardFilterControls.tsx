@@ -14,9 +14,9 @@ import {
 } from "./useBoardFilterOptions";
 
 const control =
-	"h-8 pointer-coarse:h-11 min-w-0 cursor-pointer rounded-sm border text-sm font-medium hover:border-neutral-800 active:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50";
-const idle = "border-neutral-600 bg-white text-neutral-700";
-const selected = "border-primary-600 bg-primary-100 text-primary-800";
+	"h-9 pointer-coarse:h-11 min-w-0 cursor-pointer rounded-md border text-sm font-medium hover:border-neutral-500 active:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50";
+const idle = "border-neutral-300 bg-white text-neutral-700";
+const selected = "border-primary-400 bg-primary-100 text-primary-800";
 
 type IdKey = "labelId" | "assigneeId" | "projectId";
 
@@ -95,7 +95,7 @@ export function BoardFilterControls({
 		<div
 			role="group"
 			aria-label="Filter cards"
-			className="grid w-full min-w-0 gap-2"
+			className="grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.75rem),1fr))] gap-2 rounded-lg bg-neutral-100 p-2"
 		>
 			<FilterSelect
 				icon={Tag}

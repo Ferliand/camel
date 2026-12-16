@@ -7,8 +7,7 @@ import {
 	useBoardFilterOptions,
 } from "./useBoardFilterOptions";
 
-// Brief "Filter Row": clickable status tags (primary -200/-800), lighter on hover.
-const BADGE_CLASS = `${tagClass} gap-1 bg-primary-200 text-primary-800 transition-colors hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 motion-reduce:transition-none`;
+const BADGE_CLASS = `${tagClass} gap-1 border border-primary-300 bg-primary-100 text-primary-800 transition-colors hover:bg-primary-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 motion-reduce:transition-none`;
 
 interface ActiveFilter {
 	text: string;
