@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "./apple.css";
+@import "./apple-dark.css";
 
 /* Camel design tokens — source of truth: docs/pocket/rule/creative-brief.md */
 @theme {
@@ -327,6 +329,7 @@
 
 /* Override roles on the document root. Unset themes inherit Pastel. */
 :root {
+	color-scheme: only light;
 	--ui-focus-ring: oklch(55% 0.171 290 / 0.18);
 	--ui-invalid-ring: oklch(55% 0.14 25 / 0.15);
 	--ui-surface: var(--color-white);

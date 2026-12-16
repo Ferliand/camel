@@ -1,17 +1,19 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
+import { AppearancePanel } from "./AppearancePanel";
 import { focusableIn } from "./ConfirmActionDialog";
 import { ProfileSettingsPanel, WorkspaceSettingsPanel } from "./SettingsPanels";
 
-export type SettingsSectionId = "profile" | "workspace";
+export type SettingsSectionId = "profile" | "appearance" | "workspace";
 
 const SECTIONS: { id: SettingsSectionId; label: string }[] = [
 	{ id: "profile", label: "Profile" },
+	{ id: "appearance", label: "Appearance" },
 	{ id: "workspace", label: "Workspace" },
 ];
 
 const navBase =
-	"flex w-full items-center rounded-md px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+	"flex flex-1 items-center justify-center md:justify-start md:flex-none md:w-full rounded-md px-1 md:px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const navActive = `${navBase} bg-selected font-medium text-selected-text`;
 const navIdle = `${navBase} text-label hover:bg-body/5 hover:text-body`;
 
@@ -69,7 +71,13 @@ export function SettingsModal({
 				onCloseRef.current();
 				return;
 			}
-			const items = focusableIn(panel);
+			// Only the selected option is a Tab stop in a native radio group.
+			const items = focusableIn(panel).filter(
+				(item) =>
+					!item.matches(
+						'input:is([name="color-mode"],[name="appearance-theme"]):not(:checked)',
+					),
+			);
 			const first = items[0];
 			const last = items[items.length - 1];
 			if (!first || !last) return;
@@ -125,7 +133,7 @@ export function SettingsModal({
 				<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 					<nav
 						aria-label="Settings sections"
-						className="flex shrink-0 gap-1 border-b border-line p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
+						className="flex shrink-0 flex-wrap gap-1 border-b border-line p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
 					>
 						{SECTIONS.map(({ id, label }) => (
 							<button
@@ -142,6 +150,8 @@ export function SettingsModal({
 					<div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
 						{section === "profile" ? (
 							<ProfileSettingsPanel />
+						) : section === "appearance" ? (
+							<AppearancePanel />
 						) : (
 							<WorkspaceSettingsPanel focusInvite={focusInvite} />
 						)}
