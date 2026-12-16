@@ -35,24 +35,29 @@ export function TrackerPropertyPickerPanel({
 	const activeOption = options[active];
 	return (
 		<>
-			<input
-				ref={inputRef}
-				autoFocus
-				type="text"
-				value={query}
-				role="combobox"
-				aria-label={searchLabel}
-				aria-expanded
-				aria-controls={listboxId}
-				aria-autocomplete="list"
-				aria-activedescendant={
-					activeOption ? `${listboxId}-${activeOption.id}` : undefined
-				}
-				placeholder={searchLabel}
-				onChange={(event) => onQueryChange(event.target.value)}
-				onKeyDown={onKeyDown}
-				className="w-full shrink-0 border-neutral-200 border-b px-3 py-2.5 text-neutral-900 text-sm placeholder:text-neutral-600 focus:outline-none"
-			/>
+			<label className="block shrink-0">
+				<span className="block px-3 pt-2 font-medium text-label text-xs">
+					{searchLabel.replace(/…$/, "")}
+				</span>
+				<input
+					ref={inputRef}
+					autoFocus
+					type="text"
+					value={query}
+					role="combobox"
+					aria-label={searchLabel}
+					aria-expanded
+					aria-controls={listboxId}
+					aria-autocomplete="list"
+					aria-activedescendant={
+						activeOption ? `${listboxId}-${activeOption.id}` : undefined
+					}
+					placeholder={searchLabel}
+					onChange={(event) => onQueryChange(event.target.value)}
+					onKeyDown={onKeyDown}
+					className="w-full shrink-0 border-neutral-200 border-b px-3 py-2.5 text-neutral-900 text-sm placeholder:text-neutral-600 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+				/>
+			</label>
 			<ul
 				id={listboxId}
 				role="listbox"

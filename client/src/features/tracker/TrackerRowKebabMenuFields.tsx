@@ -204,7 +204,7 @@ export function TrackerRowKebabMenuFields({
 							size="compact"
 						/>
 					) : (
-						<p className="px-1 text-neutral-500 text-xs">
+						<p role="status" className="px-1 text-muted text-xs">
 							{trackerAuxiliaryMessage("members", effectiveMembersLoadState)}
 						</p>
 					)}
@@ -242,7 +242,7 @@ export function TrackerRowKebabMenuFields({
 							size="compact"
 						/>
 					) : (
-						<p className="px-1 text-neutral-500 text-xs">
+						<p role="status" className="px-1 text-muted text-xs">
 							{trackerAuxiliaryMessage("labels", effectiveLabelsLoadState)}
 						</p>
 					)}

@@ -127,6 +127,12 @@ function KebabHarness({
 				priorities={priorities}
 				labels={props.labels ?? labels}
 				members={props.members ?? members}
+				{...(props.labelsLoadState
+					? { labelsLoadState: props.labelsLoadState }
+					: {})}
+				{...(props.membersLoadState
+					? { membersLoadState: props.membersLoadState }
+					: {})}
 				open={props.open ?? true}
 				onOpenChange={onOpenChange}
 				{...handlers}
@@ -194,6 +200,14 @@ describe("TrackerRowKebabMenu", () => {
 			expect(top + maxHeight).toBeLessThanOrEqual(342);
 			expect(panel.className).toContain("overflow-y-auto");
 			expect(panel.hasAttribute("data-app-ui")).toBe(true);
+		});
+
+		it("announces member loading text in an accessible colour", () => {
+			renderKebab({ membersLoadState: "loading" });
+			const text = within(getPanel()).getByText("Loading members…");
+			expect(text.getAttribute("role")).toBe("status");
+			expect(text.className).toContain("text-muted");
+			expect(text.className).not.toContain("text-neutral-500");
 		});
 
 		it("gives the Close button a 44px touch target and a focus cue", () => {

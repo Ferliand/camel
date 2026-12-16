@@ -71,3 +71,19 @@ describe("TrackerPropertyPicker fitViewport (#253)", () => {
 		expect(panel.style.maxHeight).toBe("");
 	});
 });
+
+describe("TrackerPropertyPicker search field (#253)", () => {
+	it("keeps a visible label while typing and shows a focus outline", () => {
+		renderPicker();
+
+		const visibleLabel = screen.getByText("Group by", {
+			selector: "label span",
+		});
+		const input = screen.getByRole("combobox", { name: "Group by…" });
+		expect(visibleLabel.closest("label")?.contains(input)).toBe(true);
+		expect(input.className).toContain("focus-visible:outline-2");
+		expect(input.className).not.toMatch(
+			/(^|\s)(focus:)?outline-(none|hidden)(\s|$)/,
+		);
+	});
+});
