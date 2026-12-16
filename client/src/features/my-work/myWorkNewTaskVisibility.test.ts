@@ -60,6 +60,16 @@ describe("isCreatedTaskHiddenByView", () => {
 		expect(isCreatedTaskHiddenByView(all("REDIRECT"), task)).toBe(false);
 		expect(isCreatedTaskHiddenByView(all("Fix logn"), task)).toBe(true);
 	});
+	it("matches an All-scope digit prefix without help from the title", () => {
+		const task = created({
+			key: "T2-1",
+			title: "Rename the board",
+			description: "No digits in this copy",
+		});
+		expect(
+			isCreatedTaskHiddenByView(view({ scope: "all", q: "t2-1" }), task),
+		).toBe(false);
+	});
 	it("mirrors the server key predicate in All scope", () => {
 		const task = created({ key: "B-12" });
 		const all = (q: string) => view({ scope: "all", q });

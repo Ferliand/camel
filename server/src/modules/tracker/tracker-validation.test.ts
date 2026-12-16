@@ -86,6 +86,14 @@ describe("tracker 400 bodies", () => {
 			expect(res.status).toBe(400);
 			expect(res.body).toEqual({ error: "invalid tracker key" });
 		});
+
+		it("accepts a digit prefix and reports a missing item", async () => {
+			const res = await request(createApp())
+				.patch(`${T}/items/T2-1`)
+				.send({ title: "x" });
+			expect(res.status).toBe(404);
+			expect(res.body).toEqual({ error: "Not found" });
+		});
 	});
 
 	describe("create", () => {

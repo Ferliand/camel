@@ -71,7 +71,7 @@ function compareDueDates(a: MyWorkItem, b: MyWorkItem): number {
 	return compareStrings(dueA, dueB);
 }
 
-const CANONICAL_KEY_PATTERN = /^[A-Z?]{1,2}-(\d+)$/;
+const CANONICAL_KEY_PATTERN = /^[A-Z0-9?]{1,2}-(\d+)$/;
 
 function keyNumberForComparison(item: MyWorkItem): number {
 	const match = CANONICAL_KEY_PATTERN.exec(item.key.trim().toUpperCase());
