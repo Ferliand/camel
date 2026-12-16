@@ -32,7 +32,10 @@ The label set is fixed. Use only the labels below. If an issue needs a label tha
 
 | Label | Meaning |
 |---|---|
+| `ready` | Status `ready`: every applicable check passes; size and route are known |
 | `question` | Status `needs-info`: the issue cannot proceed until someone answers the triage comment |
+| `needs-decision` | Status `needs-decision`: waits on a product or architecture decision named in the triage comment |
+| `blocked` | Status `blocked`: waits on another issue, PR or external change named in the triage comment |
 | `epic` | Multi-item initiative; split into sub-issues |
 | `pocket-plan` | Tracked through the Pocket pipeline (pitching, grinding, planning). Add when the route is L |
 | `good first issue` | Size S, ready, no `schema`, `seam` or `realtime` flag |

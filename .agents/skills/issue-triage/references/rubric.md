@@ -41,10 +41,12 @@ These are not pass/fail. Record them because they change how the work runs.
 
 | Status | Meaning | Label |
 |---|---|---|
-| `ready` | All applicable checks pass, size and route known | none (remove `question` if present) |
+| `ready` | All applicable checks pass, size and route known | `ready` (remove `question` if present) |
 | `needs-info` | One or more checks missing and the reporter or user must supply it | `question` |
-| `needs-decision` | A product or architecture choice is open | none; say what decision and who owns it |
-| `blocked` | Waits on another issue, PR or external change | none; name the blocker as `#M` |
+| `needs-decision` | A product or architecture choice is open | `needs-decision`; say in the comment what decision and who owns it |
+| `blocked` | Waits on another issue, PR or external change | `blocked`; name the blocker as `#M` in the comment |
+
+Every triaged issue carries exactly one status label, except that `blocked` may sit next to `question` when the issue is also missing information. When a later pass changes the status, remove the old status label in the same `gh issue edit`. Umbrella issues carry no status label.
 
 When R3 is missing but the rest is clear, draft the AC yourself in the triage comment and keep the status `needs-info` until the user accepts it.
 

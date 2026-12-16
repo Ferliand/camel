@@ -48,7 +48,7 @@ Load [`references/rubric.md`](references/rubric.md) and score each readiness che
 - **Type and area labels** from [`references/labels.md`](references/labels.md).
 - **Priority** `P1`, `P2` or `P3` from the priority rules in the rubric.
 - **Size** S, M or L, and the **route** that size implies.
-- **Status**: `ready`, `needs-info`, `needs-decision` or `blocked`. Status is written in the triage comment; only `needs-info` also maps to a label (`question`).
+- **Status**: `ready`, `needs-info`, `needs-decision` or `blocked`. Each status maps to a label (`ready`, `question`, `needs-decision`, `blocked`) so it shows in the issue list; the comment says why.
 
 An issue is `ready` only when every applicable check passes and no product decision is open. A missing acceptance criterion is never `ready`, however small the issue looks.
 
@@ -77,7 +77,7 @@ For `stale`, give each issue a verdict (close, merge into #M, refresh, keep) wit
 Ask once per batch, naming each action, for example: "Apply labels and post the triage comment on #349 and #347?" Then:
 
 ```sh
-gh issue edit N --add-label "P2,architecture" --remove-label "question"
+gh issue edit N --add-label "P2,architecture,ready" --remove-label "question"
 gh issue comment N --body-file "$BODY"
 ```
 
