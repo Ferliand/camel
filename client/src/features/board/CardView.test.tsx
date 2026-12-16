@@ -420,6 +420,36 @@ describe("CardView inline due date", () => {
 		return { onOpen, onSaveCard };
 	}
 
+	it("saves a trimmed title with the version at edit time", async () => {
+		const { onOpen, onSaveCard } = renderCard({ id: 123, title: "Original" });
+		fireEvent.click(
+			screen.getByRole("button", { name: "Edit title for Original" }),
+		);
+		const input = screen.getByLabelText("Card title");
+		fireEvent.change(input, { target: { value: "  Revised  " } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(onSaveCard).toHaveBeenCalledWith(123, {
+			title: "Revised",
+			version: 3,
+		});
+		expect(onOpen).not.toHaveBeenCalled();
+		await screen.findByRole("button", { name: "Edit title for Original" });
+	});
+	it("keeps the draft after a stale save and lets Escape cancel it", async () => {
+		const { onSaveCard } = renderCard({ title: "Original" });
+		onSaveCard.mockResolvedValueOnce("conflict");
+		fireEvent.click(
+			screen.getByRole("button", { name: "Edit title for Original" }),
+		);
+		const input = screen.getByLabelText("Card title") as HTMLInputElement;
+		fireEvent.change(input, { target: { value: "Draft" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save title" }));
+		await screen.findByRole("alert");
+		expect(input.value).toBe("Draft");
+		fireEvent.keyDown(input, { key: "Escape" });
+		expect(screen.queryByLabelText("Card title")).toBeNull();
+		expect(onSaveCard).toHaveBeenCalledTimes(1);
+	});
 	it("shows the empty due-date chip on a card without a date", () => {
 		renderCard();
 		expect(

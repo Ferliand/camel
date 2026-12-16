@@ -17,6 +17,7 @@ import { CardPhaseChip } from "./CardPhaseChip";
 import { CardPriorityChip } from "./CardPriorityChip";
 import { CardProjectChip } from "./CardProjectChip";
 import { orderCardAttachments } from "./cardAttachmentUtils";
+import { QuickCardTitle } from "./QuickCardTitle";
 
 export type CardSaveHandler = BoardContextValue["saveCard"];
 
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export function CardBody({
+	onSaveTitle,
 	card,
 	onDueDateChange,
 	onAssigneesChange,
@@ -39,6 +41,7 @@ export function CardBody({
 	commentsInteractive = false,
 }: {
 	card: Card;
+	onSaveTitle?: CardSaveHandler;
 	onDueDateChange?: (dueDate: string | null) => Promise<unknown> | undefined;
 	onAssigneesChange?: (assigneeIds: number[]) => Promise<unknown>;
 	onPriorityChange?: (
@@ -85,11 +88,7 @@ export function CardBody({
 			<div
 				className={`flex items-start gap-1 ${labelShortcut ? "pr-7 pointer-coarse:pr-11" : ""}`}
 			>
-				<p
-					className={`min-w-0 flex-1 break-words text-[14px] font-semibold leading-5 ${done ? "text-neutral-600" : "text-ink"}`}
-				>
-					{card.title}
-				</p>
+				<QuickCardTitle card={card} done={done} save={onSaveTitle} />
 				{done && (
 					<span
 						className="mt-px flex size-4 shrink-0 items-center justify-center rounded-full bg-success-100 text-success-900"
@@ -224,6 +223,7 @@ function CardView({ card, onOpen, onSaveCard }: Props) {
 			}`}
 		>
 			<CardBody
+				onSaveTitle={onSaveCard}
 				card={card}
 				onDueDateChange={
 					onSaveCard
