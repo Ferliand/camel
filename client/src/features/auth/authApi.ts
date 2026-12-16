@@ -20,6 +20,14 @@ export function createAuthApi(request: ApiRequest) {
 
 		getConnections: () =>
 			request<{ google: boolean; github: boolean }>("/auth/connections"),
+		connectAccount: (provider: "google" | "github") =>
+			request<{ url: string }>("/auth/connections/" + provider, {
+				method: "POST",
+			}),
+		disconnectAccount: (provider: "google" | "github") =>
+			request<{ ok: true }>("/auth/connections/" + provider, {
+				method: "DELETE",
+			}),
 		updateProfile: (displayName: string) =>
 			request<{ displayName: string }>("/auth/profile", {
 				method: "PATCH",

@@ -6,6 +6,30 @@ export function ConnectedAccounts() {
 	const [data, setData] = useState<Awaited<
 		ReturnType<typeof api.getConnections>
 	> | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	async function change(provider: keyof typeof labels) {
+		if (!data || busy) return;
+		setBusy(true);
+		setError("");
+		try {
+			if (data[provider]) {
+				await api.disconnectAccount(provider);
+				setData(await api.getConnections());
+			} else {
+				const { url } = await api.connectAccount(provider);
+				window.location.assign(url);
+			}
+		} catch (err) {
+			setError(
+				err instanceof Error && err.message
+					? err.message
+					: "Could not update account. Please retry.",
+			);
+		} finally {
+			setBusy(false);
+		}
+	}
 	const [failed, setFailed] = useState(false);
 
 	useEffect(() => {
@@ -30,6 +54,7 @@ export function ConnectedAccounts() {
 				These accounts let you sign in to Camel. Manage GitHub issue sync in
 				your workspace.
 			</p>
+			{error && <p role="alert">{error}</p>}
 			{failed ? (
 				<p role="alert">
 					Could not load accounts.{" "}
@@ -48,13 +73,24 @@ export function ConnectedAccounts() {
 			) : (
 				(["google", "github"] as const).map((provider) => (
 					<div
-						className="flex items-center justify-between gap-3 border-b border-line py-3"
+						className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3"
 						key={provider}
 					>
 						<strong>{labels[provider]}</strong>
 						<span className="text-muted">
 							{data[provider] ? "Connected" : "Not connected"}
 						</span>
+						<button
+							type="button"
+							className="rounded-md border border-line px-3 py-2 disabled:opacity-50"
+							disabled={busy}
+							aria-label={
+								(data[provider] ? "Disconnect " : "Connect ") + labels[provider]
+							}
+							onClick={() => void change(provider)}
+						>
+							{data[provider] ? "Disconnect" : "Connect"}
+						</button>
 					</div>
 				))
 			)}

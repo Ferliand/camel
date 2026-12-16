@@ -1,6 +1,7 @@
 import type { Request, Router } from "express";
 import { requireAuth, SESSION_COOKIE } from "../../auth.js";
 import { db } from "../../db/kysely.js";
+import { connectAccount, disconnectAccount } from "./connection-actions.js";
 import { listConnections } from "./connections.js";
 import { updateProfile } from "./profile.js";
 /**
@@ -22,6 +23,8 @@ export async function killPresentedSession(
 }
 
 export function registerAccountRoutes(auth: Router) {
+	auth.post("/connections/:provider", requireAuth, connectAccount);
+	auth.delete("/connections/:provider", requireAuth, disconnectAccount);
 	auth.get("/connections", requireAuth, listConnections);
 	auth.patch("/profile", requireAuth, updateProfile);
 	auth.get("/me", requireAuth, (req, res) => {
