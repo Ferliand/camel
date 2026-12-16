@@ -1,11 +1,9 @@
 import { Folder } from "lucide-react";
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { Suspense, useId, useRef, useState } from "react";
 import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
 import { ProjectIcon } from "../../shared/ProjectIcon";
+import { LazyProjectIconPicker } from "./lazyProjectIconPicker";
 import { iconLabel } from "./projectIconSearch";
-
-// The picker carries the full Lucide name map; load it only when opened.
-const ProjectIconPicker = lazy(() => import("./ProjectIconPicker"));
 
 export interface ProjectIconFieldProps {
 	value: string | null;
@@ -64,7 +62,7 @@ export default function ProjectIconField({
 						<p className="mt-2 text-neutral-600 text-sm">Loading icons…</p>
 					}
 				>
-					<ProjectIconPicker
+					<LazyProjectIconPicker
 						id={panelId}
 						value={value}
 						onSelect={(name) => {

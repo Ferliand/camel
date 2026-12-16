@@ -6,11 +6,13 @@ import {
 	TrackerConfirmDialog,
 	TrackerCreateModal,
 	TrackerProjectHeader,
+	TrackerProjectIconDialog,
 	TrackerProjectNotice,
 	TrackerProjectPhaseList,
 	TrackerTimelinePanel,
 	useTrackerProjectActions,
 	useTrackerProjectData,
+	useTrackerProjectIcon,
 	writeCollapsedPhases,
 } from "../features/tracker";
 import { SegmentedControl } from "../shared/SegmentedControl";
@@ -72,6 +74,14 @@ export default function TrackerProjectPage() {
 		updateProjectInState: data.updateProjectInState,
 		updatePhaseInState: data.updatePhaseInState,
 		appendPhaseInState: data.appendPhaseInState,
+	});
+
+	const iconActions = useTrackerProjectIcon({
+		workspaceId: activeWorkspaceId,
+		project,
+		showToast,
+		loadData,
+		updateProjectInState: data.updateProjectInState,
 	});
 
 	const togglePhase = (key: string) => {
@@ -146,6 +156,7 @@ export default function TrackerProjectPage() {
 				onNameDraftChange={actions.setProjectNameDraft}
 				onMenuOpenChange={actions.setProjectMenuOpen}
 				onOpenDelete={() => actions.setProjectDeleteOpen(true)}
+				onOpenIcon={iconActions.openIconDialog}
 			/>
 
 			<div className="@container/project">
@@ -206,6 +217,15 @@ export default function TrackerProjectPage() {
 					description={releasedTaskMessage(projectItems.length)}
 					onCancel={() => actions.setProjectDeleteOpen(false)}
 					onConfirm={actions.confirmDeleteProject}
+				/>
+			)}
+
+			{iconActions.iconDialogOpen && (
+				<TrackerProjectIconDialog
+					icon={project.icon}
+					saving={iconActions.savingIcon}
+					onSave={iconActions.saveIcon}
+					onClose={iconActions.closeIconDialog}
 				/>
 			)}
 

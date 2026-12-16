@@ -1436,3 +1436,138 @@ describe("TrackerProjectPage timeline view (#237)", () => {
 		expect(navigation.getByText("Jan 4 to Jan 31")).toBeTruthy();
 	});
 });
+
+describe("TrackerProjectPage project icon", () => {
+	async function openIconDialog() {
+		await screen.findByRole("heading", { name: "Rilis v2" });
+		fireEvent.click(screen.getByRole("button", { name: "Project menu" }));
+		fireEvent.click(screen.getByRole("menuitem", { name: "Change icon" }));
+		const dialog = await screen.findByRole("dialog", { name: "Project icon" });
+		expect(screen.queryByRole("menu")).toBeNull();
+		return dialog;
+	}
+
+	it("sets an icon with the current version and keeps the phases on screen", async () => {
+		mockUpdateTrackerProject.mockResolvedValue({
+			...project,
+			icon: "rocket",
+			version: 2,
+			phases: [],
+		});
+		render(<TrackerProjectPage />);
+		const dialog = await openIconDialog();
+		expect(within(dialog).getByText("No icon")).toBeTruthy();
+		expect(
+			within(dialog).queryByRole("button", { name: "Remove icon" }),
+		).toBeNull();
+		fireEvent.click(
+			await within(dialog).findByRole("button", { name: "rocket" }),
+		);
+
+		await waitFor(() =>
+			expect(mockUpdateTrackerProject).toHaveBeenCalledWith(7, 1, {
+				name: "Rilis v2",
+				version: 1,
+				icon: "rocket",
+			}),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(screen.getByTestId("phase-Persiapan")).toBeTruthy();
+
+		const reopened = await openIconDialog();
+		expect(within(reopened).getByText("rocket")).toBeTruthy();
+	});
+
+	it("changes an existing icon", async () => {
+		mockListTrackerProjects.mockResolvedValue([{ ...project, icon: "rocket" }]);
+		mockUpdateTrackerProject.mockResolvedValue({
+			...project,
+			icon: "calendar-days",
+			version: 2,
+			phases: [],
+		});
+		render(<TrackerProjectPage />);
+		const dialog = await openIconDialog();
+		fireEvent.change(within(dialog).getByLabelText("Search icons"), {
+			target: { value: "calendar days" },
+		});
+		fireEvent.click(
+			await within(dialog).findByRole("button", { name: "calendar days" }),
+		);
+		await waitFor(() =>
+			expect(mockUpdateTrackerProject).toHaveBeenCalledWith(7, 1, {
+				name: "Rilis v2",
+				version: 1,
+				icon: "calendar-days",
+			}),
+		);
+	});
+
+	it("clears the icon with an explicit null", async () => {
+		mockListTrackerProjects.mockResolvedValue([{ ...project, icon: "rocket" }]);
+		mockUpdateTrackerProject.mockResolvedValue({
+			...project,
+			icon: null,
+			version: 2,
+			phases: [],
+		});
+		render(<TrackerProjectPage />);
+		const dialog = await openIconDialog();
+		fireEvent.click(
+			await within(dialog).findByRole("button", { name: "Remove icon" }),
+		);
+		await waitFor(() =>
+			expect(mockUpdateTrackerProject).toHaveBeenCalledWith(7, 1, {
+				name: "Rilis v2",
+				version: 1,
+				icon: null,
+			}),
+		);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("shows the conflict toast and reloads when the version is stale", async () => {
+		mockUpdateTrackerProject.mockRejectedValueOnce(
+			new ApiError("conflict", 409, "version_conflict"),
+		);
+		render(<TrackerProjectPage />);
+		const dialog = await openIconDialog();
+		fireEvent.click(
+			await within(dialog).findByRole("button", { name: "rocket" }),
+		);
+		await waitFor(() =>
+			expect(mockShowToast).toHaveBeenCalledWith(
+				"Someone else updated this project first — refreshed.",
+				"warning",
+			),
+		);
+		expect(mockListTrackerProjects).toHaveBeenCalledTimes(2);
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("keeps the dialog open with an error toast when the save fails", async () => {
+		mockUpdateTrackerProject.mockRejectedValueOnce(new Error("offline"));
+		render(<TrackerProjectPage />);
+		const dialog = await openIconDialog();
+		fireEvent.click(
+			await within(dialog).findByRole("button", { name: "rocket" }),
+		);
+		await waitFor(() =>
+			expect(mockShowToast).toHaveBeenCalledWith(
+				"Couldn't update the project icon. Check your connection and try again.",
+				"error",
+			),
+		);
+		expect(screen.getByRole("dialog", { name: "Project icon" })).toBeTruthy();
+	});
+
+	it("closes the dialog once on Escape from the icon search", async () => {
+		render(<TrackerProjectPage />);
+		const dialog = await openIconDialog();
+		fireEvent.keyDown(await within(dialog).findByLabelText("Search icons"), {
+			key: "Escape",
+		});
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(mockUpdateTrackerProject).not.toHaveBeenCalled();
+	});
+});

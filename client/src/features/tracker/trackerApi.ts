@@ -134,7 +134,7 @@ export function createTrackerApi(request: ApiRequest) {
 		updateTrackerProject: (
 			workspaceId: number,
 			id: number,
-			patch: { name: string; version: number },
+			patch: { name: string; version: number; icon?: string | null },
 		) =>
 			request<TrackerProject>(
 				`/workspaces/${workspaceId}/tracker/projects/${id}`,
