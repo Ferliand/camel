@@ -57,17 +57,58 @@
 }
 
 .board-scroll {
+	--board-scroll-thumb: color-mix(
+		in oklch,
+		var(--color-primary-500) 38%,
+		var(--color-neutral-500)
+	);
+	--board-scroll-thumb-hover: color-mix(
+		in oklch,
+		var(--color-primary-600) 42%,
+		var(--color-neutral-600)
+	);
+	--board-scroll-track: color-mix(
+		in oklch,
+		var(--color-primary-100) 50%,
+		var(--color-neutral-100)
+	);
 	scrollbar-width: thin;
-	scrollbar-color: var(--color-neutral-500) transparent;
+	scrollbar-color: var(--board-scroll-thumb) var(--board-scroll-track);
 }
-.board-scroll::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
+
+@supports selector(::-webkit-scrollbar) {
+	.board-scroll {
+		scrollbar-width: auto;
+		scrollbar-color: auto;
+	}
+	.board-scroll::-webkit-scrollbar {
+		width: 12px;
+		height: 12px;
+	}
+	.board-scroll::-webkit-scrollbar-track {
+		background: var(--board-scroll-track);
+		border-radius: var(--radius-pill);
+	}
+	.board-scroll::-webkit-scrollbar-thumb {
+		background: var(--board-scroll-thumb);
+		border: 2px solid var(--board-scroll-track);
+		border-radius: var(--radius-pill);
+	}
+	.board-scroll::-webkit-scrollbar-thumb:hover {
+		background: var(--board-scroll-thumb-hover);
+	}
 }
-.board-scroll::-webkit-scrollbar-thumb {
-	background: var(--color-neutral-500);
-	border-radius: var(--radius-sm);
-}
-.board-scroll::-webkit-scrollbar-thumb:hover {
-	background: var(--color-neutral-700);
+
+@media (any-pointer: fine) {
+	.board-task.cursor-grab {
+		cursor:
+			url("./cursor-grab.png") 15 16,
+			grab;
+	}
+	.board-task.cursor-grab:active,
+	.board-task.cursor-grabbing {
+		cursor:
+			url("./cursor-grabbing.png") 15 16,
+			grabbing;
+	}
 }
