@@ -1,5 +1,5 @@
-import { Check, ChevronDown, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import {
 	getInvitePopoverState,
@@ -8,6 +8,10 @@ import {
 } from "../../shared/workspaceSwitcher";
 import type { Workspace, WorkspaceInvite } from "../../types";
 import { PopoverShell } from "./shared";
+import {
+	focusSelectedWorkspaceOption,
+	WorkspacePickerMenu,
+} from "./WorkspacePickerMenu";
 import { WorkspaceSwitchConfirmation } from "./WorkspaceSwitchConfirmation";
 
 /* ------------------------------------------------------------------ */
@@ -79,6 +83,8 @@ export function WorkspaceSwitcher({
 		if (!renderConfirmation && switchConfirm.open) setOpen(false);
 	}, [renderConfirmation, switchConfirm.open]);
 	const rootRef = useRef<HTMLDivElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const listboxId = useId();
 
 	const handleAcceptInvite = async (invite: WorkspaceInvite) => {
 		if (busyInviteId !== null) return;
@@ -127,7 +133,28 @@ export function WorkspaceSwitcher({
 			focusSessionHydrated,
 		});
 		attemptSwitchWorkspace(id);
-		if (state.status !== "confirm-required") setOpen(false);
+		if (state.status !== "confirm-required") {
+			setOpen(false);
+			triggerRef.current?.focus();
+		}
+	};
+
+	const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+		event.preventDefault();
+		if (open) focusSelectedWorkspaceOption(listboxId);
+		else setOpen(true);
+	};
+
+	// Escape stays here: the mobile drawer <dialog> and the card panel would
+	// otherwise close on the same key.
+	const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (!open || event.key !== "Escape") return;
+		event.preventDefault();
+		event.stopPropagation();
+		setOpen(false);
+		cancelPendingSwitch();
+		triggerRef.current?.focus();
 	};
 
 	const labelHidden = collapsed ? "hidden" : "hidden lg:inline";
@@ -146,12 +173,20 @@ export function WorkspaceSwitcher({
 	}
 
 	return (
-		<div ref={rootRef} className="relative min-w-0 flex-1">
+		<div
+			ref={rootRef}
+			className="relative min-w-0 flex-1"
+			onKeyDown={onRootKeyDown}
+		>
 			<button
+				ref={triggerRef}
 				type="button"
 				onClick={() => setOpen((prev) => !prev)}
+				onKeyDown={onTriggerKeyDown}
+				aria-label={`Workspace: ${activeWorkspace.name}`}
 				aria-expanded={open}
 				aria-haspopup="listbox"
+				aria-controls={open ? listboxId : undefined}
 				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				<WorkspaceAvatar
@@ -171,50 +206,25 @@ export function WorkspaceSwitcher({
 			</button>
 
 			{open && (
-				<div
-					className="absolute left-0 bottom-full z-50 mb-1 w-56 rounded-md border border-line bg-elevated py-1 shadow-lg"
-					role="listbox"
-					aria-label="Workspaces"
-				>
-					{workspaces.map((ws) => (
-						<button
-							key={ws.id}
-							type="button"
-							role="option"
-							aria-selected={ws.id === activeWorkspaceId}
-							onClick={() => selectWorkspace(ws.id)}
-							className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${
-								ws.id === activeWorkspaceId
-									? "bg-selected font-medium text-selected-text"
-									: "text-label hover:bg-subtle"
-							}`}
-						>
-							<WorkspaceAvatar workspace={ws} />
-							<span className="min-w-0 truncate">{ws.name}</span>
-							{ws.id === activeWorkspaceId && (
-								<Check size={14} className="ml-auto shrink-0" aria-hidden />
-							)}
-						</button>
-					))}
-					<div className="my-1 border-t border-line" />
-					<button
-						type="button"
-						onClick={() => {
-							setOpen(false);
-							openCreateWorkspace();
-						}}
-						className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-link hover:bg-selected hover:text-link-hover"
-					>
-						<Plus size={16} aria-hidden />
-						Create workspace
-					</button>
-				</div>
+				<WorkspacePickerMenu
+					listboxId={listboxId}
+					workspaces={workspaces}
+					activeWorkspaceId={activeWorkspaceId}
+					onSelect={selectWorkspace}
+					onCreate={() => {
+						setOpen(false);
+						openCreateWorkspace();
+					}}
+				/>
 			)}
 
 			{renderConfirmation && (
 				<WorkspaceSwitchConfirmation
 					placement={placement}
-					onConfirm={() => setOpen(false)}
+					onConfirm={() => {
+						setOpen(false);
+						triggerRef.current?.focus();
+					}}
 				/>
 			)}
 

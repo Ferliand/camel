@@ -271,6 +271,9 @@ it("stars a project from the project row without navigating", async () => {
 	expect(button.className).toContain("group-hover:opacity-100");
 	expect(button.className).toContain("group-focus-within:opacity-100");
 	expect(button.closest("li")?.className).toContain("group");
+	const projectName = screen.getByText("Launch", { selector: "span" });
+	expect(projectName.className).toContain("break-words");
+	expect(projectName.className).not.toContain("truncate");
 	state.list.mockResolvedValue([
 		{
 			kind: "project",
