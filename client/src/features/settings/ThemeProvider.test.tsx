@@ -7,6 +7,9 @@ function Editor({ workspace }: { workspace: string }) {
 	return (
 		<>
 			<input aria-label="Draft" />
+			<button type="button" onClick={() => setTheme("pastel")}>
+				Pastel
+			</button>
 			<button type="button" onClick={() => setMode("system")}>
 				Auto
 			</button>
@@ -47,9 +50,10 @@ afterEach(() => {
 it("switches in place and restores each account across workspaces and reloads", () => {
 	localStorage.setItem("camel:theme:1", "dark");
 	const view = render(app(1));
-	expect(root.dataset.theme).toBe("pastel");
+	expect(root.dataset.theme).toBe("apple");
+	expect(root.dataset.colorMode).toBe("dark");
 	expect(JSON.parse(localStorage.getItem("camel:theme:1")!)).toEqual({
-		theme: "pastel",
+		theme: "apple",
 		mode: "dark",
 	});
 	fireEvent.click(screen.getByText("dark"));
@@ -99,10 +103,10 @@ it("follows OS changes only in System and keeps independent choices", () => {
 	const view = render(app(1));
 	expect(root.dataset.colorMode).toBe("light");
 	fireEvent.click(screen.getByText("Auto"));
-	expect(match).toHaveBeenCalledWith("(prefers-color-scheme: dark)");
-	expect(root.dataset.colorMode).toBe("dark");
-	expect(root.dataset.theme).toBe("pastel");
+	expect(match).not.toHaveBeenCalled();
+	expect(root.dataset.colorMode).toBe("light");
 	fireEvent.click(screen.getByText("A-pastel"));
+	expect(match).toHaveBeenCalledWith("(prefers-color-scheme: dark)");
 	expect(root.dataset.colorMode).toBe("dark");
 	query.matches = false;
 	query.dispatchEvent(new Event("change"));
@@ -127,6 +131,35 @@ it("follows OS changes only in System and keeps independent choices", () => {
 it("falls back to light without matchMedia", () => {
 	vi.stubGlobal("matchMedia", undefined);
 	render(app(1));
+	fireEvent.click(screen.getByText("A-pastel"));
 	fireEvent.click(screen.getByText("Auto"));
 	expect(root.dataset.colorMode).toBe("light");
+});
+
+it.each([
+	"dark",
+	"system",
+])("keeps Apple %s through Pastel and reload", (mode) => {
+	const query = Object.assign(new EventTarget(), { matches: true });
+	const remove = vi.spyOn(query, "removeEventListener");
+	vi.stubGlobal("matchMedia", () => query);
+	localStorage.setItem(
+		"camel:theme:1",
+		JSON.stringify({ theme: "pastel", mode }),
+	);
+	const view = render(app(1));
+	expect(root.dataset.theme).toBe("pastel");
+	expect(root.dataset.colorMode).toBe("light");
+	fireEvent.click(screen.getByText("A-pastel"));
+	expect(root.dataset.colorMode).toBe("dark");
+	fireEvent.click(screen.getByText("Pastel"));
+	expect(root.dataset.colorMode).toBe("light");
+	if (mode === "system") expect(remove).toHaveBeenCalledOnce();
+	view.unmount();
+	query.matches = false;
+	render(app(1));
+	expect(root.dataset.colorMode).toBe("light");
+	fireEvent.click(screen.getByText("A-pastel"));
+	expect(screen.getByText(mode)).toBeTruthy();
+	expect(root.dataset.colorMode).toBe(mode === "dark" ? "dark" : "light");
 });

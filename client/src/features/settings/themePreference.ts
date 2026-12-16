@@ -14,7 +14,7 @@ export function readTheme(userId: number): Appearance {
 	try {
 		const raw = window.localStorage.getItem(themeKey(userId));
 		if (!raw || raw === "pastel") return fallback;
-		if (raw === "dark") return { theme: "pastel", mode: "dark" };
+		if (raw === "dark") return { theme: "apple", mode: "dark" };
 		if (raw === "apple") return { theme: "apple", mode: "light" };
 		const value = JSON.parse(raw);
 		if (

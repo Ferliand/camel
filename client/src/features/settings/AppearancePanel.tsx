@@ -8,7 +8,9 @@ const modes = [
 ] as const;
 
 export function AppearancePanel() {
-	const { mode, setMode } = useTheme();
+	const { theme, mode, setMode } = useTheme();
+	if (theme === "pastel")
+		return <p className="text-sm text-muted">Pastel uses light mode.</p>;
 	return (
 		<fieldset className="min-w-0">
 			<legend className="text-md font-semibold text-content">Color mode</legend>

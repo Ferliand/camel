@@ -40,13 +40,18 @@ export function ThemeProvider({
 	useLayoutEffect(() => {
 		const root = document.documentElement;
 		root.dataset.theme = theme;
+		const effectiveMode = theme === "apple" ? mode : "light";
 		const query =
-			mode === "system"
+			effectiveMode === "system"
 				? window.matchMedia?.("(prefers-color-scheme: dark)")
 				: undefined;
 		function applyMode() {
 			root.dataset.colorMode =
-				mode === "system" ? (query?.matches ? "dark" : "light") : mode;
+				effectiveMode === "system"
+					? query?.matches
+						? "dark"
+						: "light"
+					: effectiveMode;
 		}
 		applyMode();
 		query?.addEventListener("change", applyMode);

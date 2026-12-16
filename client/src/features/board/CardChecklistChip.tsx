@@ -64,7 +64,7 @@ function ChecklistBar({ done, total }: ChecklistSummary) {
 
 function ChecklistFace(summary: ChecklistSummary) {
 	return (
-		<span className="checklist-progress flex w-full items-center gap-2 text-sm tabular-nums text-neutral-600">
+		<span className="flex w-full items-center gap-2 text-sm tabular-nums text-neutral-600">
 			<ListChecks size={11} aria-hidden />
 			<ChecklistBar {...summary} />
 			<span>

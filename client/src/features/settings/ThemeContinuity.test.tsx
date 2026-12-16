@@ -121,12 +121,13 @@ it("retains the route, workspace, running session and focused draft on a theme c
 	const draft = screen.getByLabelText<HTMLInputElement>("Draft");
 	draft.focus();
 	fireEvent.input(draft, { target: { value: "Keep this edit" } });
+	fireEvent.click(screen.getByText("Switch"));
+	expect(document.documentElement.dataset.colorMode).toBe("light");
+	expect(
+		screen.getByText("apple|/board/card/481|7|list|1|running"),
+	).toBeTruthy();
 	fireEvent.click(screen.getByText("Dark"));
 	expect(document.documentElement.dataset.colorMode).toBe("dark");
-	expect(
-		screen.getByText("pastel|/board/card/481|7|list|1|running"),
-	).toBeTruthy();
-	fireEvent.click(screen.getByText("Switch"));
 	expect(document.documentElement.dataset.theme).toBe("apple");
 	expect(screen.getByLabelText("Draft")).toBe(draft);
 	expect(document.activeElement).toBe(draft);

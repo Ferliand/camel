@@ -12,7 +12,7 @@ it("defaults to Pastel Light", () => expect(readTheme(1)).toEqual(fallback));
 it.each(["pastel", "apple", "dark"])("reads legacy %s", (value) => {
 	localStorage.setItem("camel:theme:1", value);
 	expect(readTheme(1)).toEqual({
-		theme: value === "apple" ? "apple" : "pastel",
+		theme: value === "pastel" ? "pastel" : "apple",
 		mode: value === "dark" ? "dark" : "light",
 	});
 });

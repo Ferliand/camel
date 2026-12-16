@@ -35,7 +35,7 @@ export function BoardHeaderStats({ columns }: { columns: Column[] | null }) {
 					aria-label={`${percentage}% complete`}
 					className="grid size-11 shrink-0 place-items-center rounded-pill"
 					style={{
-						background: `conic-gradient(var(--board-progress, var(--color-accent-400)) ${percentage}%, var(--ui-line) 0)`,
+						background: `conic-gradient(var(--color-accent-400) ${percentage}%, var(--ui-line) 0)`,
 					}}
 				>
 					<span
@@ -176,7 +176,7 @@ export function BoardToolbar({
 	).length;
 
 	return (
-		<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-surface px-4 py-2.5 md:px-6">
+		<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:px-6">
 			<ViewSwitcher value={boardViewMode} onChange={setBoardViewMode} />
 			{filters && (
 				// One unit, so the divider never wraps away from the trigger.

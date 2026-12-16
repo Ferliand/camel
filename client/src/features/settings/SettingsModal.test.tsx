@@ -307,6 +307,7 @@ describe("SettingsModal", () => {
 });
 
 it("switches personal color mode in place and wraps focus at the selected radio", () => {
+	localStorage.setItem("camel:theme:811", "apple");
 	const { dialog } = open();
 	fireEvent.click(navItem("Appearance"));
 	const radio = (name: string) =>
@@ -329,4 +330,9 @@ it("switches personal color mode in place and wraps focus at the selected radio"
 	expect(radio("System").checked).toBe(true);
 	fireEvent.click(radio("Light"));
 	expect(document.documentElement.dataset.colorMode).toBe("light");
+});
+it("hides mode controls for Pastel", () => {
+	open();
+	fireEvent.click(navItem("Appearance"));
+	expect(screen.queryByText("Color mode")).toBeNull();
 });
