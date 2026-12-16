@@ -8,6 +8,7 @@ import { InviteMemberSection } from "./InviteMemberSection";
 import LeaveWorkspaceSection from "./LeaveWorkspaceSection";
 import ManageMembersSection from "./ManageMembersSection";
 import { PasswordSettings } from "./PasswordSettings";
+import { ProfileDetails } from "./ProfileDetails";
 import { SettingsSection } from "./SettingsSection";
 import { canEditWorkspaceSettings } from "./settingsValidation";
 import { WorkloadLimitSection } from "./WorkloadLimitSection";
@@ -15,8 +16,10 @@ import { WorkspaceIdentitySection } from "./WorkspaceIdentitySection";
 
 /** Controls that change only the signed-in user's own account. */
 export function ProfileSettingsPanel() {
+	const { user } = useWorkspace();
 	return (
 		<>
+			{user && <ProfileDetails />}
 			<AvatarSection />
 			<PasswordSettings />
 		</>

@@ -19,6 +19,9 @@ vi.mock("../../shared/ToastContext", () => ({ useShowToast: () => vi.fn() }));
 function stub(testId: string) {
 	return () => <div data-testid={testId} />;
 }
+vi.mock("./ProfileDetails", () => ({
+	ProfileDetails: stub("profile-details"),
+}));
 vi.mock("./AvatarSection", () => ({ AvatarSection: stub("avatar") }));
 vi.mock("./PasswordSettings", () => ({ PasswordSettings: stub("password") }));
 vi.mock("./InviteMemberSection", () => ({

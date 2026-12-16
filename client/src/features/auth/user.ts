@@ -2,6 +2,7 @@ export interface User {
 	id: number;
 	username: string | null;
 	displayName: string;
+	email?: string | null;
 	emailVerified: boolean;
 	needsUsername: boolean;
 	/** Present on /auth/me — whether the account has a local password to change. */

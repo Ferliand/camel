@@ -27,6 +27,7 @@ import {
 	clearPasswordChangeFailures,
 	isPasswordChangeLockedOut,
 } from "./login-limiter.js";
+import { updateProfile } from "./profile.js";
 
 /**
  * Delete the session presented on the request. Used when change-password hits
@@ -304,6 +305,7 @@ export function createAuthRouter(rateLimiter?: RequestHandler): Router {
 		res.json({ ok: true });
 	});
 
+	auth.patch("/profile", requireAuth, updateProfile);
 	auth.get("/me", requireAuth, (req, res) => {
 		res.json({ user: req.user });
 	});

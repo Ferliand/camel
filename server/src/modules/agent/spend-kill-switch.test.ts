@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+	AgentSpendKillSwitchError,
+	assertAgentSpendAllowed,
+} from "./spend-kill-switch.js";
+
 const { mockSpendKillSwitch } = vi.hoisted(() => ({
 	mockSpendKillSwitch: { value: undefined as string | undefined },
 }));
@@ -16,7 +21,6 @@ describe("agent spend kill switch", () => {
 	const originalValue = process.env.AGENT_SPEND_KILL_SWITCH;
 
 	beforeEach(() => {
-		vi.resetModules();
 		mockSpendKillSwitch.value = undefined;
 		delete process.env.AGENT_SPEND_KILL_SWITCH;
 	});
@@ -32,19 +36,14 @@ describe("agent spend kill switch", () => {
 	it.each([
 		undefined,
 		"false",
-	])("allows spend when the switch is %s", async (value) => {
+	])("allows spend when the switch is %s", (value) => {
 		mockSpendKillSwitch.value = value;
-		const { assertAgentSpendAllowed } = await import("./index.js");
 		expect(assertAgentSpendAllowed).toBeTypeOf("function");
 		expect(assertAgentSpendAllowed()).toBeUndefined();
 	});
 
-	it("throws the stable typed error when the switch is true", async () => {
+	it("throws the stable typed error when the switch is true", () => {
 		mockSpendKillSwitch.value = "true";
-		const { AgentSpendKillSwitchError, assertAgentSpendAllowed } = await import(
-			"./index.js"
-		);
-
 		expect(AgentSpendKillSwitchError).toBeTypeOf("function");
 		let thrown: unknown;
 		try {

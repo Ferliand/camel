@@ -37,11 +37,17 @@ export function useWorkspace(): WorkspaceContextValue {
 
 interface Props {
 	user: User;
+	onDisplayNameChange?: (name: string) => void;
 	onSignedOut: () => void;
 	children: ReactNode;
 }
 
-export function WorkspaceProvider({ user, onSignedOut, children }: Props) {
+export function WorkspaceProvider({
+	user,
+	onDisplayNameChange,
+	onSignedOut,
+	children,
+}: Props) {
 	const showToast = useShowToast();
 	const [activeWorkspaceId, setActiveWorkspaceId] = useState<number | null>(
 		null,
@@ -240,6 +246,7 @@ export function WorkspaceProvider({ user, onSignedOut, children }: Props) {
 		<WorkspaceContext.Provider
 			value={{
 				user,
+				onDisplayNameChange,
 				activeWorkspaceId,
 				activeWorkspace,
 				workspaces,
