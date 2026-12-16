@@ -1,6 +1,7 @@
 import type { Request, Router } from "express";
 import { requireAuth, SESSION_COOKIE } from "../../auth.js";
 import { db } from "../../db/kysely.js";
+import { listConnections } from "./connections.js";
 import { updateProfile } from "./profile.js";
 /**
  * Delete the session presented on the request. Used when change-password hits
@@ -21,6 +22,7 @@ export async function killPresentedSession(
 }
 
 export function registerAccountRoutes(auth: Router) {
+	auth.get("/connections", requireAuth, listConnections);
 	auth.patch("/profile", requireAuth, updateProfile);
 	auth.get("/me", requireAuth, (req, res) => {
 		res.json({ user: req.user });

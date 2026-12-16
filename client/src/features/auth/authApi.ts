@@ -18,6 +18,8 @@ export function createAuthApi(request: ApiRequest) {
 
 		logout: () => request<void>("/auth/logout", { method: "POST" }),
 
+		getConnections: () =>
+			request<{ google: boolean; github: boolean }>("/auth/connections"),
 		updateProfile: (displayName: string) =>
 			request<{ displayName: string }>("/auth/profile", {
 				method: "PATCH",
