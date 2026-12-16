@@ -189,7 +189,7 @@ describe("WorkloadSection", () => {
 		const dialog = screen.getByRole("dialog", { name: "Settings" });
 		expect(
 			within(dialog)
-				.getByRole("button", { name: "Workspace" })
+				.getByRole("button", { name: "General" })
 				.getAttribute("aria-current"),
 		).toBe("page");
 		expect(within(dialog).getByText("Workspace panel")).toBeTruthy();

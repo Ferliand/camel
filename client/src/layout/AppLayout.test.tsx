@@ -441,7 +441,7 @@ describe("AppLayout My Work detail overlay", () => {
 		const dialog = screen.getByRole("dialog", { name: "Settings" });
 		expect(
 			within(dialog)
-				.getByRole("button", { name: "Workspace" })
+				.getByRole("button", { name: "General" })
 				.getAttribute("aria-current"),
 		).toBe("page");
 		expect(outlet.dataset.path).toBe("/my-work");
@@ -690,7 +690,7 @@ describe("AppLayout Settings modal", () => {
 		const dialog = screen.getByRole("dialog", { name: "Settings" });
 		expect(
 			within(dialog)
-				.getByRole("button", { name: "Workspace" })
+				.getByRole("button", { name: "General" })
 				.getAttribute("aria-current"),
 		).toBe("page");
 		expect(document.activeElement).toBe(
