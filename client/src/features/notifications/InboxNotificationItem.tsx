@@ -92,6 +92,7 @@ export default function InboxNotificationItem({
 	const isDeleted = n.sourceDeleted;
 	const { icon: TypeIcon, chip, label } = notificationTypeMeta(n.type);
 	const labelId = useId();
+	const statusId = useId();
 	const title = inboxTitle(n);
 
 	return (
@@ -107,10 +108,13 @@ export default function InboxNotificationItem({
 				}`}
 				onClick={() => onClick(n)}
 				aria-label={title}
-				aria-describedby={labelId}
+				aria-describedby={`${statusId} ${labelId}`}
 				aria-current={selected ? "true" : undefined}
 				data-id={n.id}
 			>
+				<span id={statusId} className="sr-only">
+					{isUnread ? "Belum dibaca," : "Dibaca,"}
+				</span>
 				{/* Unread accent rail */}
 				{isUnread && !isDeleted && (
 					<span

@@ -147,6 +147,7 @@ function BellDialog({
 			ref={dialogRef}
 			role="dialog"
 			aria-label="Notifikasi"
+			lang="id"
 			tabIndex={-1}
 			style={{
 				...position,
