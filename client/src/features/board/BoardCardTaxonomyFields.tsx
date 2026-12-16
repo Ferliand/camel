@@ -1,5 +1,5 @@
 import { Folder, Plus, Signpost, Tag } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { api } from "../../api";
 import {
 	LabelDot,
@@ -29,6 +29,7 @@ const NO_PROJECT = "no-project";
 const NO_PHASE = "no-phase";
 
 export interface BoardCardTaxonomyFieldsProps {
+	children?: ReactNode;
 	workspaceId: number;
 	priorityId: number | null;
 	labelIds: number[];
@@ -81,6 +82,7 @@ function mergeLabels(
  * No status control; selections survive empty/loading/error option lists.
  */
 export default function BoardCardTaxonomyFields({
+	children,
 	workspaceId,
 	priorityId,
 	labelIds,
@@ -268,18 +270,45 @@ export default function BoardCardTaxonomyFields({
 	return (
 		<div
 			aria-label="Properties"
-			className="space-y-3 rounded-md bg-neutral-100 px-3 py-3"
+			className="space-y-2.5 rounded-md bg-neutral-100 px-3 py-3"
 		>
-			{/* Eyebrow: smaller and lighter than the field labels it governs, so
-			    the group header reads as structure rather than as content. */}
-			<h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-neutral-500">
-				Properties
-			</h4>
+			<h3 className="text-sm font-semibold text-ink">Properties</h3>
 			{listHint && (
 				<p className="text-xs text-neutral-500" role="status">
 					{listHint}
 				</p>
 			)}
+
+			<div className="flex flex-wrap items-start gap-x-3 gap-y-2 empty:hidden">
+				{children && <div className="min-w-0 flex-[1_1_12rem]">{children}</div>}
+				{showPriorityPicker && (
+					<div className="max-w-full min-w-0">
+						<span className="mb-1 block text-sm font-medium text-neutral-700">
+							Priority
+						</span>
+						<TrackerPropertyPicker
+							placeholder="Priority"
+							value={selectedPriority?.name}
+							icon={
+								<PriorityGlyph
+									bars={
+										selectedPriority
+											? priorityBars(orderedPriorities, selectedPriority.id)
+											: 0
+									}
+								/>
+							}
+							searchPlaceholder="Set priority to…"
+							options={priorityOptions}
+							open={openPicker === "priority"}
+							onOpenChange={(open) => setOpenPicker(open ? "priority" : null)}
+							onSelect={(id) =>
+								onPriorityChange(id === NO_PRIORITY ? null : Number(id))
+							}
+						/>
+					</div>
+				)}
+			</div>
 
 			{onDueDateChange && (
 				<CardDateFields
@@ -290,77 +319,56 @@ export default function BoardCardTaxonomyFields({
 				/>
 			)}
 
-			<div className="flex flex-wrap items-center gap-1.5">
-				{showPriorityPicker && (
-					<TrackerPropertyPicker
-						placeholder="Priority"
-						value={selectedPriority?.name}
-						icon={
-							<PriorityGlyph
-								bars={
-									selectedPriority
-										? priorityBars(orderedPriorities, selectedPriority.id)
-										: 0
-								}
-							/>
-						}
-						searchPlaceholder="Set priority to…"
-						options={priorityOptions}
-						open={openPicker === "priority"}
-						onOpenChange={(open) => setOpenPicker(open ? "priority" : null)}
-						onSelect={(id) =>
-							onPriorityChange(id === NO_PRIORITY ? null : Number(id))
-						}
-					/>
-				)}
+			{(showProjectPicker || showPhasePicker) && (
+				<div className="flex flex-wrap items-center gap-1.5">
+					{showProjectPicker && (
+						<TrackerPropertyPicker
+							placeholder="Project"
+							value={selectedProject?.name}
+							icon={
+								<Folder
+									size={14}
+									className="shrink-0 text-neutral-500"
+									aria-hidden
+								/>
+							}
+							searchPlaceholder="Set project to…"
+							options={projectOptions}
+							open={openPicker === "project"}
+							onOpenChange={(open) => setOpenPicker(open ? "project" : null)}
+							onSelect={(id) =>
+								onProjectChange(id === NO_PROJECT ? null : Number(id), null)
+							}
+						/>
+					)}
 
-				{showProjectPicker && (
-					<TrackerPropertyPicker
-						placeholder="Project"
-						value={selectedProject?.name}
-						icon={
-							<Folder
-								size={14}
-								className="shrink-0 text-neutral-500"
-								aria-hidden
-							/>
-						}
-						searchPlaceholder="Set project to…"
-						options={projectOptions}
-						open={openPicker === "project"}
-						onOpenChange={(open) => setOpenPicker(open ? "project" : null)}
-						onSelect={(id) =>
-							onProjectChange(id === NO_PROJECT ? null : Number(id), null)
-						}
-					/>
-				)}
-
-				{showPhasePicker && (
-					<TrackerPropertyPicker
-						placeholder="Phase"
-						value={selectedPhase?.name}
-						icon={
-							<Signpost
-								size={14}
-								className="shrink-0 text-neutral-500"
-								aria-hidden
-							/>
-						}
-						searchPlaceholder="Set phase to…"
-						options={phaseOptions}
-						open={openPicker === "phase"}
-						onOpenChange={(open) => setOpenPicker(open ? "phase" : null)}
-						onSelect={(id) =>
-							onPhaseChange(id === NO_PHASE ? null : Number(id))
-						}
-					/>
-				)}
-			</div>
+					{showPhasePicker && (
+						<TrackerPropertyPicker
+							placeholder="Phase"
+							value={selectedPhase?.name}
+							icon={
+								<Signpost
+									size={14}
+									className="shrink-0 text-neutral-500"
+									aria-hidden
+								/>
+							}
+							searchPlaceholder="Set phase to…"
+							options={phaseOptions}
+							open={openPicker === "phase"}
+							onOpenChange={(open) => setOpenPicker(open ? "phase" : null)}
+							onSelect={(id) =>
+								onPhaseChange(id === NO_PHASE ? null : Number(id))
+							}
+						/>
+					)}
+				</div>
+			)}
 
 			{showLabelPicker && (
-				<div>
+				<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
 					<span className="text-sm font-medium text-neutral-700">Labels</span>
-					<div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+					<div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
 						{visibleLabels.map((label) => (
 							<span
 								key={label.id}

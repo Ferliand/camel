@@ -10,11 +10,11 @@ function DateRow({
 	onChange: (value: string | null) => void;
 }) {
 	return (
-		<label className="flex flex-wrap items-center gap-2">
+		<label className="flex min-w-0 flex-col gap-1">
 			<span className="text-sm font-medium text-neutral-700">{label}</span>
 			<input
 				type="date"
-				className={`px-2 py-1 text-sm ${inputBaseClass} ${inputOkClass}`}
+				className={`min-h-9 min-w-0 w-full px-2 py-1 text-sm ${inputBaseClass} ${inputOkClass}`}
 				value={value ?? ""}
 				onChange={(e) =>
 					onChange(e.target.value === "" ? null : e.target.value)
@@ -40,7 +40,7 @@ export default function CardDateFields({
 	onDueDateChange: (dueDate: string | null) => void;
 }) {
 	return (
-		<>
+		<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-x-3 gap-y-2">
 			{onStartDateChange && (
 				<DateRow
 					label="Start date"
@@ -49,6 +49,6 @@ export default function CardDateFields({
 				/>
 			)}
 			<DateRow label="Due date" value={dueDate} onChange={onDueDateChange} />
-		</>
+		</div>
 	);
 }

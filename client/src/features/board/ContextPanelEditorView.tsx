@@ -1,4 +1,11 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { MessageSquare, Paperclip, X } from "lucide-react";
+import {
+	type Dispatch,
+	type ReactNode,
+	type SetStateAction,
+	useId,
+	useRef,
+} from "react";
 import type { CardAttachmentUploadResponse } from "../../api";
 import type { PreparedImagePair } from "../../shared/imageAttachments";
 import { TicketIntakeChatOverlay } from "../../shared/TicketIntakeChatOverlay";
@@ -8,7 +15,7 @@ import { AssigneePicker } from "./AssigneePicker";
 import BoardCardTaxonomyFields from "./BoardCardTaxonomyFields";
 import CardAttachments from "./CardAttachments";
 import type { FocusEntryButtonRenderer } from "./contextPanelPrimitives";
-import { inputClass, MetaRow } from "./contextPanelPrimitives";
+import { inputClass } from "./contextPanelPrimitives";
 
 export interface ContextPanelEditorViewProps {
 	activeWorkspaceId: number | null;
@@ -16,6 +23,9 @@ export interface ContextPanelEditorViewProps {
 	assigneeOptions: WorkspaceMember[];
 	card: Card;
 	children?: ReactNode;
+	columnTitle: string | null;
+	comments: ReactNode;
+	headerActions: ReactNode;
 	deleteAttachment: (attachmentId: number) => Promise<void>;
 	description: string;
 	dueDate: string | null;
@@ -55,6 +65,9 @@ export function ContextPanelEditorView({
 	assigneeOptions,
 	card,
 	children,
+	columnTitle,
+	comments,
+	headerActions,
 	deleteAttachment,
 	description,
 	dueDate,
@@ -85,8 +98,94 @@ export function ContextPanelEditorView({
 	setTitle,
 	uploadAttachments,
 }: ContextPanelEditorViewProps) {
+	const commentsId = useId();
+	const attachmentsId = useId();
+	const commentsTarget = useRef<HTMLDivElement>(null);
+	const attachmentsTarget = useRef<HTMLDivElement>(null);
+	const shortcutClass =
+		"inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-primary-600 pointer-coarse:min-h-11";
+	const showAttachments = activeWorkspaceId !== null;
+	const assigneesField = (
+		<div className="min-w-0">
+			<span className="text-sm font-medium text-neutral-700">Assignees</span>
+			<AssigneePicker
+				members={assigneeOptions}
+				value={assigneeIds}
+				onChange={setAssigneeIds}
+			/>
+		</div>
+	);
+
+	function jumpTo(section: HTMLDivElement | null) {
+		section?.focus({ preventScroll: true });
+		section?.scrollIntoView?.({ block: "start" });
+	}
+
 	return (
 		<>
+			<header className="shrink-0 border-b border-neutral-200 px-4 pt-2 pb-2 md:px-5">
+				<div className="flex items-center gap-2">
+					<div className="flex min-w-0 flex-1 items-center gap-2 text-sm text-neutral-700">
+						{card.key && (
+							<span className="shrink-0 tabular-nums">{card.key}</span>
+						)}
+						<span className="truncate rounded-sm bg-neutral-100 px-1.5 py-0.5">
+							{columnTitle ?? "Card details"}
+						</span>
+					</div>
+					{headerActions}
+					<button
+						type="button"
+						onClick={onClose}
+						aria-label="Close panel"
+						className="grid size-8 shrink-0 place-items-center rounded-sm text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-primary-600 pointer-coarse:size-11"
+					>
+						<X size={18} aria-hidden />
+					</button>
+				</div>
+				<label className="mt-1 block">
+					<span className="sr-only">Title</span>
+					<textarea
+						className="field-sizing-content block max-h-28 w-full resize-none rounded-sm border border-transparent px-1 py-1 text-[19px] font-semibold leading-snug text-ink hover:border-neutral-200 focus-visible:outline-2 focus-visible:outline-primary-600"
+						rows={1}
+						value={title}
+						onFocus={onEditingStart}
+						onInput={onEditingInput}
+						onBlur={onEditingEnd}
+						onChange={(e) => setTitle(e.target.value.replace(/[\r\n]+/g, " "))}
+						onKeyDown={(e) => {
+							if (e.key === "Enter" && !e.nativeEvent.isComposing)
+								e.preventDefault();
+						}}
+						placeholder="Card title"
+					/>
+				</label>
+				<div className="mt-1 flex flex-wrap items-center gap-x-1">
+					{comments && (
+						<button
+							type="button"
+							aria-controls={commentsId}
+							onClick={() => jumpTo(commentsTarget.current)}
+							className={shortcutClass}
+						>
+							<MessageSquare size={15} aria-hidden />
+							Comments
+							{card.commentCount !== undefined && ` (${card.commentCount})`}
+						</button>
+					)}
+					{showAttachments && (
+						<button
+							type="button"
+							aria-controls={attachmentsId}
+							onClick={() => jumpTo(attachmentsTarget.current)}
+							className={shortcutClass}
+						>
+							<Paperclip size={15} aria-hidden />
+							Attachments ({card.attachments?.length ?? 0})
+						</button>
+					)}
+				</div>
+			</header>
 			{showTaskActions && (
 				<div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-neutral-200 px-4 py-2">
 					{renderFocusEntryButton({
@@ -124,18 +223,6 @@ export function ContextPanelEditorView({
 					aria-label="Details"
 					className="space-y-3 px-4 py-4"
 				>
-					<h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-neutral-500">
-						Details
-					</h3>
-					<label className="block">
-						<span className="text-sm font-medium text-neutral-700">Title</span>
-						<input
-							className={inputClass}
-							value={title}
-							onChange={(e) => setTitle(e.target.value)}
-							placeholder="Card title"
-						/>
-					</label>
 					<label className="block">
 						<span className="text-sm font-medium text-neutral-700">
 							Description
@@ -144,22 +231,11 @@ export function ContextPanelEditorView({
 							className={inputClass}
 							value={description}
 							onChange={(e) => setDescription(e.target.value)}
-							rows={4}
+							rows={3}
 							placeholder="Add details..."
 						/>
 					</label>
-					<div className="min-w-0">
-						<span className="text-sm font-medium text-neutral-700">
-							Assignees
-						</span>
-						<AssigneePicker
-							members={assigneeOptions}
-							value={assigneeIds}
-							onChange={setAssigneeIds}
-						/>
-					</div>
-
-					{activeWorkspaceId !== null && (
+					{activeWorkspaceId !== null ? (
 						<BoardCardTaxonomyFields
 							workspaceId={activeWorkspaceId}
 							priorityId={priorityId}
@@ -181,24 +257,37 @@ export function ContextPanelEditorView({
 								setPhaseId(nextPhaseId);
 							}}
 							onPhaseChange={setPhaseId}
-						/>
+						>
+							{assigneesField}
+						</BoardCardTaxonomyFields>
+					) : (
+						assigneesField
 					)}
-
-					{/* Passive timestamps — no surface of their own, so the Properties
-			    block stays the only filled container in the form. */}
-					<dl className="space-y-1 border-t border-neutral-200 pt-3">
-						<MetaRow label="Created" value={card.createdAt} />
-						<MetaRow label="Started" value={card.startedAt} />
-						<MetaRow label="Done" value={card.doneAt} />
-					</dl>
 				</section>
-				{activeWorkspaceId !== null && (
-					<CardAttachments
-						card={card}
-						workspaceId={activeWorkspaceId}
-						onUpload={uploadAttachments}
-						onDelete={deleteAttachment}
-					/>
+				{showAttachments && (
+					<div
+						id={attachmentsId}
+						ref={attachmentsTarget}
+						tabIndex={-1}
+						className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+					>
+						<CardAttachments
+							card={card}
+							workspaceId={activeWorkspaceId}
+							onUpload={uploadAttachments}
+							onDelete={deleteAttachment}
+						/>
+					</div>
+				)}
+				{comments && (
+					<div
+						id={commentsId}
+						ref={commentsTarget}
+						tabIndex={-1}
+						className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+					>
+						{comments}
+					</div>
 				)}
 				{children}
 			</div>

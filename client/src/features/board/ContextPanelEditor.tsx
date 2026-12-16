@@ -9,12 +9,18 @@ import {
 export function ContextPanelEditor({
 	board,
 	card,
+	columnTitle = null,
+	comments,
+	headerActions,
 	onClose,
 	renderFocusEntryButton,
 	saveCard,
 	children,
 }: ContextPanelEditorInput & {
 	onClose: () => void;
+	columnTitle?: string | null;
+	comments?: ReactNode;
+	headerActions?: ReactNode;
 	children?: ReactNode;
 }) {
 	const lease = useCardEditingLease(card.id);
@@ -27,6 +33,9 @@ export function ContextPanelEditor({
 	return (
 		<ContextPanelEditorView
 			{...viewProps}
+			columnTitle={columnTitle}
+			comments={comments}
+			headerActions={headerActions}
 			onClose={onClose}
 			onEditingStart={lease.focus}
 			onEditingInput={lease.begin}

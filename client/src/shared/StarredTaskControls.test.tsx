@@ -5,6 +5,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -24,7 +25,8 @@ vi.mock("../features/starred/starredApi", () => ({
 	starredApi: { list: mocks.list, set: mocks.set },
 }));
 vi.mock("../features/board/ContextPanelEditor", () => ({
-	ContextPanelEditor: () => null,
+	ContextPanelEditor: ({ headerActions }: { headerActions: ReactNode }) =>
+		headerActions,
 }));
 vi.mock("../features/focus", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../features/focus")>()),

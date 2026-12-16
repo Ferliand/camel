@@ -191,8 +191,8 @@ function setBoard(
 	});
 }
 
-function titleInput(): HTMLInputElement {
-	return screen.getByPlaceholderText("Card title") as HTMLInputElement;
+function titleInput(): HTMLTextAreaElement {
+	return screen.getByLabelText<HTMLTextAreaElement>("Title");
 }
 
 beforeEach(() => {
@@ -213,6 +213,36 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+});
+
+it("keeps the editable title and section shortcuts in the header", () => {
+	setBoard(makeCard({ commentCount: 2 }));
+	render(<ContextPanel />);
+	const header = titleInput().closest("header");
+	expect(header).toBeTruthy();
+	expect(titleInput().value).toBe("Original");
+	for (const [name, section] of [
+		["Comments (2)", "Comments"],
+		["Attachments (0)", "Images"],
+	]) {
+		const shortcut = screen.getByRole("button", { name });
+		expect(header?.contains(shortcut)).toBe(true);
+		fireEvent.click(shortcut);
+		expect(document.activeElement).toBe(
+			document.getElementById(shortcut.getAttribute("aria-controls") ?? ""),
+		);
+		expect(document.activeElement?.textContent).toContain(section);
+	}
+	expect(
+		within(screen.getByRole("region", { name: "Activity" })).getByText(
+			"Created",
+		),
+	).toBeTruthy();
+	expect(
+		within(screen.getByRole("region", { name: "Details" })).queryByText(
+			"Created",
+		),
+	).toBeNull();
 });
 
 describe("ContextPanel server→form sync", () => {

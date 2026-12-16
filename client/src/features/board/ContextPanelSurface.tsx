@@ -1,4 +1,3 @@
-import { X } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useShowToast } from "../../shared/ToastContext";
@@ -17,7 +16,10 @@ import {
 	getMissingCardRedirect,
 	parseCardId,
 } from "./cardPanel";
-import type { FocusEntryButtonRenderer } from "./contextPanelPrimitives";
+import {
+	type FocusEntryButtonRenderer,
+	MetaRow,
+} from "./contextPanelPrimitives";
 
 /**
  * Route-driven card context panel (/board/card/:id). Slides in from the right
@@ -106,42 +108,23 @@ export function ContextPanelSurface({
 			<aside
 				role="dialog"
 				aria-label={`Card details: ${card.title}`}
-				className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-neutral-200 bg-white shadow-lg animate-panel-in motion-reduce:animate-none md:w-104"
+				className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-neutral-200 bg-white shadow-lg animate-panel-in motion-reduce:animate-none md:w-[28rem] md:overflow-clip md:rounded-l-xl md:border-l lg:w-[32rem]"
 			>
-				<header className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3">
-					{/* Wayfinding, not identity: the title lives in the Title field a
-					    few rows down, so repeating it here said nothing twice. The
-					    dialog's accessible name still carries the title. */}
-					<h2 className="min-w-0 truncate text-sm font-medium text-neutral-600">
-						{card.key && (
-							<span className="font-mono tabular-nums text-neutral-900">
-								{card.key}
-							</span>
-						)}
-						{card.key && columnTitle && (
-							<span className="px-1.5 text-neutral-300" aria-hidden>
-								·
-							</span>
-						)}
-						{columnTitle ?? (card.key ? null : "Card details")}
-					</h2>
-					<StarButton
-						kind="task"
-						targetId={card.id}
-						label={`task ${card.title}`}
-					/>
-					<button
-						onClick={close}
-						aria-label="Close panel"
-						className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
-					>
-						<X size={18} aria-hidden />
-					</button>
-				</header>
 				<ContextPanelEditor
 					key={card.id}
 					board={board}
 					card={card}
+					columnTitle={columnTitle}
+					headerActions={
+						<StarButton
+							kind="task"
+							targetId={card.id}
+							label={`task ${card.title}`}
+						/>
+					}
+					comments={
+						<CommentsSection cardId={card.id} refreshTick={board.refreshTick} />
+					}
 					saveCard={saveCard}
 					onClose={close}
 					renderFocusEntryButton={renderFocusEntryButton}
@@ -151,8 +134,13 @@ export function ContextPanelSurface({
 						cardVersion={card.version}
 						refreshTick={board.refreshTick}
 					/>
-					<CommentsSection cardId={card.id} refreshTick={board.refreshTick} />
-					<ActivitySection board={board} cardId={card.id} />
+					<ActivitySection board={board} cardId={card.id}>
+						<dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+							<MetaRow label="Created" value={card.createdAt} />
+							<MetaRow label="Started" value={card.startedAt} />
+							<MetaRow label="Done" value={card.doneAt} />
+						</dl>
+					</ActivitySection>
 					<TicketHistorySection cardId={card.id} />
 					<DangerZone onDelete={onDelete} />
 				</ContextPanelEditor>

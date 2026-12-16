@@ -140,9 +140,11 @@ export function TicketHistorySection({ cardId }: { cardId: number }) {
 export function ActivitySection({
 	board,
 	cardId,
+	children,
 }: {
 	board: ReturnType<typeof useBoard>;
 	cardId: number;
+	children?: React.ReactNode;
 }) {
 	const { activeWorkspaceId } = useWorkspace();
 	const { refreshTick } = board;
@@ -181,9 +183,8 @@ export function ActivitySection({
 			aria-label="Activity"
 			className="border-t border-neutral-200 px-4 py-4"
 		>
-			<h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-neutral-600">
-				Activity
-			</h3>
+			<h3 className="text-sm font-semibold text-ink">Activity</h3>
+			{children}
 			{loadFailed && (
 				<LoadError
 					section="activity"
