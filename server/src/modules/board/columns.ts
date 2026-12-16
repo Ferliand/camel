@@ -5,12 +5,17 @@ import { db } from "../../db/kysely.js";
 import { recordActivity } from "../../lib/helpers.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { type BoardEvent, publishEvent } from "../../realtime.js";
+import {
+	COLUMN_STATUS_ROLE_MESSAGE,
+	type ColumnStatusRoleInput,
+	columnStatusRoleSchema,
+} from "../../validators/column.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
 import { validateColumnName } from "../../validators/input-length.js";
 import { columnIdParam } from "./board-schemas.js";
 import {
 	deleteColumnWithStatusRemap,
-	updateColumnWithIsDoneRemap,
+	updateColumnWithStatusRemap,
 } from "./column-is-done-remap.js";
 import { parseColumnPatch } from "./column-patch-parse.js";
 import { RETURNING_COLUMNS } from "./column-returning.js";
@@ -27,12 +32,22 @@ columnsRouter.post("/columns", requireWorkspaceMember, async (req, res) => {
 	if (!titleValidation.valid) {
 		return sendValidationError(res, { error: titleValidation.error as string });
 	}
+	// Omitted roles fall back to the insert trigger's default (#284).
+	let statusRole: ColumnStatusRoleInput | undefined;
+	if (req.body?.statusRole !== undefined) {
+		const parsedRole = parseWith(columnStatusRoleSchema, req.body.statusRole, {
+			message: COLUMN_STATUS_ROLE_MESSAGE,
+		});
+		if (!parsedRole.ok) return sendValidationError(res, parsedRole.body);
+		statusRole = parsedRole.data;
+	}
 	const created = await db
 		.insertInto("columns")
 		.values({
 			title: titleValidation.trimmed as string,
 			workspace_id: workspaceId,
 			position: sql<number>`COALESCE((SELECT MAX(position) FROM columns WHERE workspace_id = ${workspaceId}), 0) + ${POSITION_GAP}`,
+			status_role: statusRole,
 		})
 		.returning(RETURNING_COLUMNS)
 		.executeTakeFirstOrThrow();
@@ -41,7 +56,7 @@ columnsRouter.post("/columns", requireWorkspaceMember, async (req, res) => {
 		actor: req.user!,
 	});
 	await recordActivity(db, req.user!, workspaceId, "create", {
-		payload: { columnTitle: created.title },
+		payload: { columnTitle: created.title, statusRole: created.status_role },
 	});
 	res.status(201).json(created);
 });
@@ -60,12 +75,12 @@ columnsRouter.patch(
 		if ("error" in parsedPatch) {
 			return sendValidationError(res, { error: parsedPatch.error });
 		}
-		const { patchFields, isDone } = parsedPatch;
+		const { patchFields, isDone, statusRole } = parsedPatch;
 
-		// isDone changes must serialize on the workspace row and update the
-		// normalized card status in the same transaction as the column geometry.
-		if (isDone !== undefined) {
-			const result = await updateColumnWithIsDoneRemap({
+		// isDone and statusRole changes must serialize on the workspace row and
+		// update the normalized card status in the same transaction (#284).
+		if (isDone !== undefined || statusRole !== undefined) {
+			const result = await updateColumnWithStatusRemap({
 				workspaceId,
 				columnId: id,
 				isDone,
@@ -89,6 +104,7 @@ columnsRouter.patch(
 					isSignable: result.updated.is_signable,
 					signableAssigneeId: result.updated.signable_assignee_id,
 					color: result.updated.color,
+					statusRole: result.updated.status_role,
 				},
 			} as BoardEvent);
 			res.json(result.updated);

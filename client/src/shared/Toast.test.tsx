@@ -4,6 +4,11 @@ import Toast from "./Toast";
 
 describe("Toast", () => {
 	afterEach(cleanup);
+	it("stacks above modals such as Settings (z-50)", () => {
+		render(<Toast message="Saved" type="success" />);
+		expect(screen.getByRole("status").className).toContain("z-[60]");
+	});
+
 	it("success: polite aria-live + green bg class", () => {
 		render(<Toast message="Invite sent" type="success" />);
 		const el = screen.getByRole("status");

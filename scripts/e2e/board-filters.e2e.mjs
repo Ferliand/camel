@@ -66,9 +66,17 @@ async function createCard(data) {
 	cardIds.push((await res.json()).id);
 }
 
-const filters = () => page.getByRole("group", { name: "Filter cards" });
-const labelSelect = () =>
-	filters().getByRole("combobox", { name: "Filter by label" });
+const filterTrigger = () => page.getByRole("button", { name: /^Filters/ });
+// The filters sit behind the toolbar's Filters trigger; open it when closed.
+async function filters() {
+	if ((await filterTrigger().getAttribute("aria-expanded")) !== "true")
+		await filterTrigger().click();
+	return page.getByRole("group", { name: "Filter cards" });
+}
+const labelChip = async () =>
+	(await filters())
+		.getByRole("group", { name: "Label", exact: true })
+		.getByRole("button", { name: LABEL_NAME, exact: true });
 const activeFilters = () => page.getByRole("group", { name: "Active filters" });
 const labelBadge = () =>
 	activeFilters().getByRole("button", {
@@ -130,7 +138,7 @@ after(async () => {
 });
 
 test("a label filter shows only that label's cards and a removable badge", async () => {
-	await labelSelect().selectOption({ label: LABEL_NAME });
+	await (await labelChip()).click();
 	await hidden(DUE_TITLE);
 	await shown(LABELED_TITLE);
 	await labelBadge().waitFor();
@@ -142,11 +150,13 @@ test("Due this week, then no matches, then Clear all restores the board", async 
 	await labelBadge().waitFor({ state: "detached" });
 	await shown(DUE_TITLE);
 
-	await filters().getByRole("button", { name: "Due this week" }).click();
+	await (await filters())
+		.getByRole("button", { name: "Due this week" })
+		.click();
 	await hidden(LABELED_TITLE);
 	await shown(DUE_TITLE);
 
-	await labelSelect().selectOption({ label: LABEL_NAME });
+	await (await labelChip()).click();
 	await page
 		.getByText("No cards match these filters.")
 		.waitFor({ timeout: 15_000 });
@@ -157,7 +167,16 @@ test("Due this week, then no matches, then Clear all restores the board", async 
 		"columns with cards should say no cards match",
 	);
 
-	await activeFilters().getByRole("button", { name: "Clear all" }).click();
+	// The open Filters panel is a popover and covers Clear all; dismiss it first.
+	await page.keyboard.press("Escape");
+	await page
+		.getByRole("group", { name: "Filter cards" })
+		.waitFor({ state: "detached" });
+	// Escape focused the trigger; move focus away so the assertion below
+	// proves that Clear all itself returns focus to it.
+	const clearAll = activeFilters().getByRole("button", { name: "Clear all" });
+	await clearAll.focus();
+	await clearAll.click();
 	await shown(LABELED_TITLE);
 	await shown(DUE_TITLE);
 	assert.equal(
@@ -168,7 +187,7 @@ test("Due this week, then no matches, then Clear all restores the board", async 
 		await page.evaluate(() =>
 			document.activeElement?.getAttribute("aria-label"),
 		),
-		"Filter by label",
-		"focus should land on the label filter",
+		"Filters",
+		"focus should land on the Filters trigger",
 	);
 });

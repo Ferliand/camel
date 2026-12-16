@@ -114,3 +114,30 @@ describe("validateColumnBatch", () => {
 		expect(result.normalized?.filter((c) => c.isDone)).toHaveLength(1);
 	});
 });
+
+describe("validateColumnBatch — statusRole (#284)", () => {
+	it("keeps explicit roles, including on a Done column, and omits absent ones", () => {
+		const result = validateColumnBatch([
+			col({ title: "A", statusRole: "todo" }),
+			col({ title: "B" }),
+			col({ title: "C", isDone: true, statusRole: "backlog" }),
+		]);
+
+		expect(result.valid).toBe(true);
+		expect(result.normalized?.map((c) => c.statusRole)).toEqual([
+			"todo",
+			undefined,
+			"backlog",
+		]);
+		expect(result.normalized?.[1]).not.toHaveProperty("statusRole");
+	});
+
+	it.each(["done", "", 0, null])("rejects statusRole %j", (statusRole) => {
+		const result = validateColumnBatch([col({ statusRole })]);
+
+		expect(result).toEqual({
+			valid: false,
+			error: "columns[0].statusRole must be backlog, todo, or in_progress",
+		});
+	});
+});

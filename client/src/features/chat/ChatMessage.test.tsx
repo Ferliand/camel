@@ -120,12 +120,12 @@ describe("ChatMessage", () => {
 			</>,
 		);
 		const retry = screen.getByRole("button", { name: "Retry" });
-		expect(retry.className).toContain("border-neutral-200");
-		expect(retry.className).toContain("bg-white");
+		expect(retry.className).toContain("border-line");
+		expect(retry.className).toContain("bg-secondary");
 		fireEvent.click(retry);
 		expect(onRetry).toHaveBeenCalledTimes(1);
 		const chip = screen.getByRole("button", { name: /report\.md/ });
-		expect(chip.className).toContain("rounded-full");
+		expect(chip.className).toContain("rounded-pill");
 		expect(chip.className).not.toContain("bg-neutral-50");
 		expect(chip.getAttribute("title")).toBe("report.md");
 	});

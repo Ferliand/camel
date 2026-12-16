@@ -108,7 +108,7 @@ export function ContextPanelSurface({
 			<aside
 				role="dialog"
 				aria-label={`Card details: ${card.title}`}
-				className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-neutral-200 bg-white shadow-lg animate-panel-in motion-reduce:animate-none md:w-[28rem] md:overflow-clip md:rounded-l-xl md:border-l lg:w-[32rem]"
+				className="fixed inset-y-0 right-0 z-40 flex w-full flex-col border-line bg-surface shadow-lg animate-panel-in motion-reduce:animate-none md:w-[28rem] md:overflow-clip md:rounded-l-xl md:border-l lg:w-[32rem]"
 			>
 				<ContextPanelEditor
 					key={card.id}

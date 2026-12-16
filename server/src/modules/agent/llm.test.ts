@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Tool, ToolEvent } from "../../lib/llm/tool-types.js";
 import { UNKNOWN_TEMPLATE_EXPLANATION } from "./classify-intent.js";
 
@@ -865,6 +865,14 @@ describe("executeCard tool loop", () => {
 describe("executeCard extended thinking + live streaming", () => {
 	beforeEach(() => {
 		mockStream.mockReset();
+		// config parses env once per module load, so reload it after pinning the
+		// thinking default; a local .env with thinking off cannot flip these (#260).
+		vi.stubEnv("ANTHROPIC_THINKING_ENABLED", "true");
+		vi.resetModules();
+	});
+
+	afterEach(() => {
+		vi.unstubAllEnvs();
 	});
 
 	it("requests thinking enabled with budget_tokens=8192 and max_tokens=24576 (single-shot)", async () => {

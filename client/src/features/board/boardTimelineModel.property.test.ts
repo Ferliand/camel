@@ -45,6 +45,7 @@ function column(id: number, position: number, cards: Card[]): Column {
 		wipLimit: null,
 		policy: "",
 		isDone: false,
+		statusRole: "backlog" as const,
 		isSignable: false,
 		signableAssigneeId: null,
 		color: null,

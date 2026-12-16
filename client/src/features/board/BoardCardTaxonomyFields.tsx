@@ -270,11 +270,11 @@ export default function BoardCardTaxonomyFields({
 	return (
 		<div
 			aria-label="Properties"
-			className="space-y-2.5 rounded-md bg-neutral-100 px-3 py-3"
+			className="space-y-2.5 rounded-md bg-body/5 px-3 py-3"
 		>
-			<h3 className="text-sm font-semibold text-ink">Properties</h3>
+			<h3 className="text-sm font-semibold text-body">Properties</h3>
 			{listHint && (
-				<p className="text-xs text-neutral-500" role="status">
+				<p className="text-xs text-muted" role="status">
 					{listHint}
 				</p>
 			)}
@@ -283,7 +283,7 @@ export default function BoardCardTaxonomyFields({
 				{children && <div className="min-w-0 flex-[1_1_12rem]">{children}</div>}
 				{showPriorityPicker && (
 					<div className="w-28 max-w-full min-w-0">
-						<span className="mb-1 block text-sm font-medium text-neutral-700">
+						<span className="mb-1 block text-sm font-medium text-body">
 							Priority
 						</span>
 						<TrackerPropertyPicker
@@ -329,11 +329,7 @@ export default function BoardCardTaxonomyFields({
 							placeholder="Project"
 							value={selectedProject?.name}
 							icon={
-								<Folder
-									size={14}
-									className="shrink-0 text-neutral-500"
-									aria-hidden
-								/>
+								<Folder size={14} className="shrink-0 text-muted" aria-hidden />
 							}
 							searchPlaceholder="Set project to…"
 							options={projectOptions}
@@ -352,7 +348,7 @@ export default function BoardCardTaxonomyFields({
 							icon={
 								<Signpost
 									size={14}
-									className="shrink-0 text-neutral-500"
+									className="shrink-0 text-muted"
 									aria-hidden
 								/>
 							}
@@ -370,12 +366,12 @@ export default function BoardCardTaxonomyFields({
 
 			{showLabelPicker && (
 				<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-					<span className="text-sm font-medium text-neutral-700">Labels</span>
+					<span className="text-sm font-medium text-body">Labels</span>
 					<div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
 						{visibleLabels.map((label) => (
 							<span
 								key={label.id}
-								className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white py-0.5 pr-2 pl-1.5 text-xs text-neutral-600"
+								className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-0.5 pr-2 pl-1.5 text-xs text-neutral-600"
 							>
 								<LabelDot colour={label.colour} />
 								{label.name}
@@ -388,13 +384,9 @@ export default function BoardCardTaxonomyFields({
 							triggerLabel="Add label"
 							icon={
 								visibleLabels.length > 0 ? (
-									<Plus size={14} className="text-neutral-500" aria-hidden />
+									<Plus size={14} className="text-muted" aria-hidden />
 								) : (
-									<Tag
-										size={12}
-										className="shrink-0 text-neutral-500"
-										aria-hidden
-									/>
+									<Tag size={12} className="shrink-0 text-muted" aria-hidden />
 								)
 							}
 							searchPlaceholder="Change or add labels…"

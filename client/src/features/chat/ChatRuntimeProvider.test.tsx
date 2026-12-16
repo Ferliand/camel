@@ -78,11 +78,11 @@ describe("ChatRuntimeProvider", () => {
 		);
 		const input = screen.getByPlaceholderText("Message Camel…");
 		expect(input.className).toContain("rounded-md");
-		expect(input.className).toContain("border-neutral-500");
-		expect(input.className).toContain("bg-white");
+		expect(input.className).toContain("border-field");
+		expect(input.className).toContain("bg-surface");
 		const send = screen.getByRole("button", { name: "Send" });
-		expect(send.className).toContain("bg-ink");
-		expect(send.className).toContain("rounded-full");
+		expect(send.className).toContain("bg-action");
+		expect(send.className).toContain("rounded-pill");
 		expect(send.className).toContain("inline-flex");
 	});
 });

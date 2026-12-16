@@ -4,6 +4,7 @@ import { api } from "./api";
 import { BoardProvider, ContextPanel } from "./features/board";
 import { FocusSessionProvider } from "./features/focus";
 import { MyWorkCountProvider } from "./features/my-work";
+import { ThemeProvider } from "./features/settings";
 import { StarredProvider } from "./features/starred";
 import AppLayout from "./layout/AppLayout";
 import LandingPage from "./layout/LandingPage";
@@ -205,19 +206,21 @@ export default function App() {
 
 	return (
 		<ToastProvider>
-			<WorkspaceProvider user={user} onSignedOut={() => setUser(null)}>
-				<PresenceProvider>
-					<BoardProvider>
-						<FocusSessionProvider>
-							<MyWorkCountProvider>
-								<StarredProvider>
-									<AuthenticatedApp />
-								</StarredProvider>
-							</MyWorkCountProvider>
-						</FocusSessionProvider>
-					</BoardProvider>
-				</PresenceProvider>
-			</WorkspaceProvider>
+			<ThemeProvider key={user.id} userId={user.id}>
+				<WorkspaceProvider user={user} onSignedOut={() => setUser(null)}>
+					<PresenceProvider>
+						<BoardProvider>
+							<FocusSessionProvider>
+								<MyWorkCountProvider>
+									<StarredProvider>
+										<AuthenticatedApp />
+									</StarredProvider>
+								</MyWorkCountProvider>
+							</FocusSessionProvider>
+						</BoardProvider>
+					</PresenceProvider>
+				</WorkspaceProvider>
+			</ThemeProvider>
 		</ToastProvider>
 	);
 }

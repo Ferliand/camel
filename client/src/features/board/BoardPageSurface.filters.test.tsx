@@ -14,14 +14,17 @@ import { ToastProvider } from "../../shared/ToastContext";
 import type { Card, Column } from "../../types";
 import { BoardPageSurface } from "./BoardPageSurface";
 
-const workspace = vi.hoisted(() => ({ id: 7 }));
+const workspace = vi.hoisted(() => ({
+	id: 7,
+	viewMode: "board" as "board" | "list" | "timeline",
+}));
 
 vi.mock("../../shared/WorkspaceContext", () => ({
 	useWorkspace: () => ({
 		user: { id: 2 },
 		activeWorkspaceId: workspace.id,
 		activeWorkspace: { id: workspace.id, timezone: "UTC" },
-		boardViewMode: "board",
+		boardViewMode: workspace.viewMode,
 		setBoardViewMode: vi.fn(),
 	}),
 }));
@@ -66,6 +69,7 @@ function column(
 		wipLimit,
 		policy: "",
 		isDone: false,
+		statusRole: "backlog" as const,
 		isSignable: false,
 		signableAssigneeId: null,
 		color: null,
@@ -132,23 +136,25 @@ async function renderBoard(initial: Column[] = board) {
 	return result!;
 }
 
-function openFilters() {
-	fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+function filterPanel() {
+	const trigger = screen.getByRole("button", { name: /^Filters/ });
+	if (trigger.getAttribute("aria-expanded") !== "true")
+		fireEvent.click(trigger);
+	return screen.getByRole("group", { name: "Filter cards" });
 }
-function chooseLabel(value: string) {
-	openFilters();
-	fireEvent.change(
-		within(screen.getByRole("group", { name: "Filter cards" })).getByRole(
-			"combobox",
-			{ name: "Filter by label" },
-		),
-		{ target: { value } },
+
+function chooseLabel(name: string) {
+	fireEvent.click(
+		within(
+			within(filterPanel()).getByRole("group", { name: "Label" }),
+		).getByRole("button", { name }),
 	);
 }
 
 beforeEach(() => {
 	workspace.id = 7;
 	localStorage.clear();
+	workspace.viewMode = "board";
 	vi.spyOn(api, "getWorkspaceMembers").mockResolvedValue({ members: [] });
 	vi.spyOn(api, "listTrackerVocabularies").mockImplementation(
 		async (_workspaceId, kind) => (kind === "label" ? [BUG, DOCS] : []),
@@ -174,7 +180,7 @@ describe("BoardPageSurface filters", () => {
 		fireEvent.change(density(), { target: { value: "Compact" } });
 		click("Collapse Doing column");
 		expect(screen.queryByText("Polish header")).toBeNull();
-		chooseLabel("20");
+		chooseLabel("Bug");
 		expect(
 			screen.getByRole("button", { name: /^Filters/ }).textContent,
 		).toContain("1");
@@ -190,7 +196,7 @@ describe("BoardPageSurface filters", () => {
 		await renderBoard();
 		expect(density().value).toBe("Comfortable");
 		expect(screen.getByText("Write docs")).toBeTruthy();
-		openFilters();
+		filterPanel();
 		click("Bug triage");
 		expect(density().value).toBe("Compact");
 		expect(screen.queryByText("Write docs")).toBeNull();
@@ -200,18 +206,18 @@ describe("BoardPageSurface filters", () => {
 	});
 	it("keeps views in their workspace and confirms deletion", async () => {
 		const { rerender } = await renderBoard();
-		openFilters();
+		filterPanel();
 		fireEvent.change(screen.getByLabelText("View name"), {
 			target: { value: "Daily review" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Save view" }));
 		workspace.id = 8;
 		await act(async () => rerender(view()));
-		openFilters();
+		filterPanel();
 		expect(screen.queryByText("Daily review")).toBeNull();
 		workspace.id = 7;
 		await act(async () => rerender(view()));
-		openFilters();
+		filterPanel();
 		const remove = screen.getByRole("button", {
 			name: "Delete view Daily review",
 		});
@@ -230,7 +236,7 @@ describe("BoardPageSurface filters", () => {
 		await renderBoard();
 		expect(screen.getByText("WIP over in 1 column")).toBeTruthy();
 
-		chooseLabel("20");
+		chooseLabel("Bug");
 
 		expect(screen.getByText("Fix login")).toBeTruthy();
 		expect(screen.queryByText("Write docs")).toBeNull();
@@ -240,7 +246,7 @@ describe("BoardPageSurface filters", () => {
 
 	it("starts a switched workspace without the previous filters", async () => {
 		const { rerender } = await renderBoard();
-		chooseLabel("20");
+		chooseLabel("Bug");
 		expect(screen.queryByText("Write docs")).toBeNull();
 
 		workspace.id = 8;
@@ -249,25 +255,26 @@ describe("BoardPageSurface filters", () => {
 		});
 
 		expect(screen.getByText("Write docs")).toBeTruthy();
-		openFilters();
+		const labels = within(filterPanel()).getByRole("group", { name: "Label" });
 		expect(
-			(
-				screen.getByRole("combobox", {
-					name: "Filter by label",
-				}) as HTMLSelectElement
-			).value,
-		).toBe("");
+			within(labels)
+				.getAllByRole("button")
+				.some((chip) => chip.getAttribute("aria-pressed") === "true"),
+		).toBe(false);
 	});
 
 	it("says no cards match, then Clear all brings every card back", async () => {
 		await renderBoard();
-		chooseLabel("21");
+		chooseLabel("Docs");
 
 		expect(screen.getByText("No cards match these filters.")).toBeTruthy();
 		expect(screen.getByRole("heading", { name: "Ready" })).toBeTruthy();
 		expect(screen.getAllByText("No matching cards")).toHaveLength(2);
 
 		fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "Filters" }),
+		);
 
 		expect(screen.queryByText("No cards match these filters.")).toBeNull();
 		expect(screen.getByText("Fix login")).toBeTruthy();
@@ -277,8 +284,10 @@ describe("BoardPageSurface filters", () => {
 
 	it("removes one filter from its badge and keeps the others", async () => {
 		await renderBoard();
-		chooseLabel("20");
-		fireEvent.click(screen.getByRole("button", { name: "Due this week" }));
+		chooseLabel("Bug");
+		fireEvent.click(
+			within(filterPanel()).getByRole("button", { name: "Due this week" }),
+		);
 		expect(screen.queryByText("Fix login")).toBeNull();
 
 		fireEvent.click(
@@ -291,9 +300,64 @@ describe("BoardPageSurface filters", () => {
 
 	it("keeps the empty board message apart from a no-match one", async () => {
 		await renderBoard([column(1, "Ready", []), column(2, "Doing", [])]);
-		chooseLabel("20");
+		// No column is over its WIP limit, so the toolbar shows no status chip.
+		expect(screen.queryByText(/Flow healthy|WIP over/)).toBeNull();
+		chooseLabel("Bug");
 
 		expect(screen.queryByText("No cards match these filters.")).toBeNull();
 		expect(screen.getAllByText("Nothing here yet.")).toHaveLength(2);
+	});
+
+	it("keeps the filter when switching to List, and List shows only matches", async () => {
+		const { rerender } = await renderBoard();
+		chooseLabel("Bug");
+
+		workspace.viewMode = "list";
+		await act(async () => {
+			rerender(view());
+		});
+
+		expect(screen.getByTestId("list-view")).toBeTruthy();
+		expect(screen.getByText("Fix login")).toBeTruthy();
+		expect(screen.queryByText("Write docs")).toBeNull();
+		expect(screen.queryByText("Polish header")).toBeNull();
+		// Doing has no Bug card, so it says no match rather than empty.
+		expect(screen.getByText("No matching cards")).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: "Filters, 1 active" }),
+		).toBeTruthy();
+		// The catalog still loads here, so the label chips are offered.
+		expect(
+			within(
+				within(filterPanel()).getByRole("group", { name: "Label" }),
+			).getByRole("button", { name: "Bug" }),
+		).toBeTruthy();
+
+		workspace.viewMode = "board";
+		await act(async () => {
+			rerender(view());
+		});
+		expect(screen.queryByText("Write docs")).toBeNull();
+	});
+
+	it("says no cards match in List too", async () => {
+		workspace.viewMode = "list";
+		await renderBoard();
+		chooseLabel("Docs");
+
+		expect(screen.getByText("No cards match these filters.")).toBeTruthy();
+		expect(screen.getAllByText("No matching cards")).toHaveLength(2);
+	});
+
+	it("hides non-matching cards in Timeline", async () => {
+		workspace.viewMode = "timeline";
+		await renderBoard();
+		expect(screen.getByText("Write docs")).toBeTruthy();
+
+		chooseLabel("Bug");
+
+		expect(screen.getByText("Fix login")).toBeTruthy();
+		expect(screen.queryByText("Write docs")).toBeNull();
+		expect(screen.queryByText("Polish header")).toBeNull();
 	});
 });

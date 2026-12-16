@@ -27,33 +27,33 @@ export function BoardHeaderStats({ columns }: { columns: Column[] | null }) {
 		<div
 			role="group"
 			aria-label="Board statistics"
-			className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-white px-3 py-1.5 shadow-sm"
+			className="inline-flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-surface px-3 py-1.5 shadow-sm"
 		>
 			<div className="flex items-center gap-2.5">
 				<div
 					role="img"
 					aria-label={`${percentage}% complete`}
-					className="grid size-11 shrink-0 place-items-center rounded-full"
+					className="grid size-11 shrink-0 place-items-center rounded-pill"
 					style={{
-						background: `conic-gradient(var(--color-accent-400) ${percentage}%, var(--color-neutral-200) 0)`,
+						background: `conic-gradient(var(--color-accent-400) ${percentage}%, var(--ui-line) 0)`,
 					}}
 				>
 					<span
 						aria-hidden
-						className="grid size-9 place-items-center rounded-full bg-white text-xs font-bold tabular-nums text-ink"
+						className="grid size-9 place-items-center rounded-pill bg-surface text-xs font-bold tabular-nums text-content"
 					>
 						{percentage}%
 					</span>
 				</div>
 				<div className="flex flex-col leading-tight">
-					<span className="text-sm text-neutral-600">Board progress</span>
-					<span className="text-sm font-bold tabular-nums text-ink">
+					<span className="text-sm text-muted">Board progress</span>
+					<span className="text-sm font-bold tabular-nums text-content">
 						{done} / {total}{" "}
-						<span className="font-normal text-neutral-600">cards</span>
+						<span className="font-normal text-muted">cards</span>
 					</span>
 				</div>
 			</div>
-			<span className="whitespace-nowrap border-l border-neutral-200 pl-3 text-sm tabular-nums text-neutral-600">
+			<span className="whitespace-nowrap border-l border-line pl-3 text-sm tabular-nums text-muted">
 				{active} in progress
 			</span>
 		</div>
@@ -92,7 +92,7 @@ function NewTaskButton({
 			<dialog
 				ref={ref}
 				aria-labelledby={titleId}
-				className="m-auto w-11/12 max-w-sm rounded-lg border border-neutral-200 bg-white p-4 text-ink shadow-lg backdrop:bg-neutral-900/40"
+				className="m-auto w-11/12 max-w-sm rounded-lg border border-line bg-surface p-4 text-ink shadow-lg backdrop:bg-neutral-900/40"
 			>
 				<h2 id={titleId} className="mb-3 text-base font-semibold">
 					New task
@@ -167,7 +167,7 @@ export function BoardToolbar({
 	boardViewMode: BoardViewMode;
 	setBoardViewMode: (mode: BoardViewMode) => void;
 	onNewTask?: (columnId: number) => void;
-	/** Card filter controls, shown in the Kanban view only (#283). */
+	/** Card filter controls, shared by every Board view (#283). */
 	filters?: ReactNode;
 }) {
 	const hasColumns = columns.length > 0;
@@ -178,18 +178,24 @@ export function BoardToolbar({
 	return (
 		<div className="@container relative flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-200 bg-white px-3 py-2 md:px-4">
 			<ViewSwitcher value={boardViewMode} onChange={setBoardViewMode} />
-			{boardViewMode === "board" && filters}
+			{filters && (
+				// One unit, so the divider never wraps away from the trigger.
+				<div className="flex items-center gap-2">
+					<span aria-hidden className="h-5 w-px bg-line" />
+					{filters}
+				</div>
+			)}
 			<div className="ml-auto flex flex-wrap items-center gap-2">
-				{hasColumns &&
-					(over > 0 ? (
-						<span className="inline-flex items-center gap-1.5 rounded-sm bg-error-100 px-2 py-1 text-[12px] font-medium text-error-900">
-							WIP over in {over} column{over === 1 ? "" : "s"}
-						</span>
-					) : (
-						<span className="inline-flex items-center gap-1.5 text-[12px] text-neutral-600">
-							Flow healthy
-						</span>
-					))}
+				{/* Only a problem earns a chip; a calm board shows nothing. */}
+				{hasColumns && over > 0 && (
+					<span className="inline-flex items-center gap-1.5 rounded-md bg-error-100 px-2.5 py-1 text-xs font-medium text-error-900">
+						<span
+							className="h-1.5 w-1.5 rounded-full bg-error-500"
+							aria-hidden
+						/>
+						WIP over in {over} column{over === 1 ? "" : "s"}
+					</span>
+				)}
 				{onNewTask && <NewTaskButton columns={columns} onNewTask={onNewTask} />}
 			</div>
 		</div>

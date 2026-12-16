@@ -279,7 +279,7 @@ describe("NotificationBellPopover", () => {
 		const panel = screen.getByRole("dialog", { name: "Notifikasi" });
 		const classes = panel.className.split(" ");
 		for (const name of [
-			"bg-white",
+			"bg-elevated",
 			"rounded-xl",
 			"shadow-lg",
 			"overflow-y-auto",
@@ -288,7 +288,7 @@ describe("NotificationBellPopover", () => {
 		]) {
 			expect(classes).toContain(name);
 		}
-		expect(bell().className).toContain("focus-visible:outline-primary-600");
+		expect(bell().className).toContain("focus-visible:outline-focus");
 	});
 
 	it("load.failure shows the alert and retries into the list", async () => {

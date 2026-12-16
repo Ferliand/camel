@@ -14,6 +14,7 @@ function makeColumn(
 		is_signable: false,
 		signable_assignee_id: null,
 		color: null,
+		status_role: "backlog",
 		...overrides,
 	};
 }
@@ -38,6 +39,16 @@ function makeCard(overrides: {
 }
 
 describe("buildBoardResponse", () => {
+	it("returns each column's status role (#284)", () => {
+		const result = buildBoardResponse(
+			[makeColumn({ id: 1, status_role: "todo" })],
+			[],
+			new Map(),
+		);
+
+		expect(result.columns[0].statusRole).toBe("todo");
+	});
+
 	it("groups cards into the correct columns", () => {
 		const columns = [makeColumn({ id: 1 }), makeColumn({ id: 2 })];
 		const cards = [

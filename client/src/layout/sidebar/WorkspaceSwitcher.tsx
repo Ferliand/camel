@@ -32,7 +32,7 @@ export function WorkspaceAvatar({
 	}
 	return (
 		<span
-			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary-100 text-[10px] font-semibold text-primary-800"
+			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-selected text-[10px] font-semibold text-selected-text"
 			aria-hidden
 		>
 			{workspaceInitials(workspace.name)}
@@ -137,8 +137,10 @@ export function WorkspaceSwitcher({
 	if (!activeWorkspace) {
 		return (
 			<div className="flex min-w-0 flex-1 items-center gap-2 px-1">
-				<span className="h-6 w-6 shrink-0 rounded bg-neutral-200" />
-				<span className={`truncate text-sm text-primary-900 ${labelHidden}`}>
+				<span className="h-6 w-6 shrink-0 rounded bg-contrast" />
+				<span
+					className={`truncate text-sm text-selected-strong ${labelHidden}`}
+				>
 					Choose workspace
 				</span>
 			</div>
@@ -153,27 +155,27 @@ export function WorkspaceSwitcher({
 				aria-expanded={open}
 				aria-haspopup="listbox"
 				aria-label={`Switch workspace, current workspace: ${activeWorkspace.name}`}
-				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-neutral-900/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				<WorkspaceAvatar
 					workspace={activeWorkspace}
 					logoPath={settings.logoPath}
 				/>
 				<span
-					className={`min-w-0 truncate text-sm text-primary-900 ${labelHidden}`}
+					className={`min-w-0 truncate text-sm text-selected-strong ${labelHidden}`}
 				>
 					{activeWorkspace.name}
 				</span>
 				<ChevronDown
 					size={16}
-					className={`shrink-0 text-neutral-600 transition-transform ${open ? "rotate-180" : ""} ${collapsed ? "hidden" : ""}`}
+					className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""} ${collapsed ? "hidden" : ""}`}
 					aria-hidden
 				/>
 			</button>
 
 			{open && (
 				<div
-					className={`absolute left-0 z-50 max-h-[50dvh] w-56 overflow-y-auto rounded-md border border-neutral-200 bg-white py-1 shadow-lg ${menuDirection === "down" ? "top-full mt-1" : "bottom-full mb-1"}`}
+					className={`absolute left-0 z-50 max-h-[50dvh] w-56 overflow-y-auto rounded-md border border-line bg-elevated py-1 shadow-lg ${menuDirection === "down" ? "top-full mt-1" : "bottom-full mb-1"}`}
 					role="listbox"
 					aria-label="Workspaces"
 				>
@@ -186,8 +188,8 @@ export function WorkspaceSwitcher({
 							onClick={() => selectWorkspace(ws.id)}
 							className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${
 								ws.id === activeWorkspaceId
-									? "bg-primary-100 font-medium text-primary-800"
-									: "text-neutral-700 hover:bg-neutral-100"
+									? "bg-selected font-medium text-selected-text"
+									: "text-label hover:bg-subtle"
 							}`}
 						>
 							<WorkspaceAvatar workspace={ws} />
@@ -197,14 +199,14 @@ export function WorkspaceSwitcher({
 							)}
 						</button>
 					))}
-					<div className="my-1 border-t border-neutral-200" />
+					<div className="my-1 border-t border-line" />
 					<button
 						type="button"
 						onClick={() => {
 							setOpen(false);
 							openCreateWorkspace();
 						}}
-						className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-100 hover:text-primary-700"
+						className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-link hover:bg-selected hover:text-link-hover"
 					>
 						<Plus size={16} aria-hidden />
 						Create workspace
@@ -226,26 +228,24 @@ export function WorkspaceSwitcher({
 					placement={placement}
 					ariaLabel="Pending workspace invites"
 				>
-					<p className="text-sm font-medium text-neutral-700">
-						Pending invites
-					</p>
+					<p className="text-sm font-medium text-label">Pending invites</p>
 					<ul className="mt-2 space-y-3">
 						{invitePopover.invites.map((invite) => {
 							const busy = busyInviteId === invite.id;
 							return (
 								<li key={invite.id} className="space-y-1.5">
-									<p className="text-xs text-neutral-600">
-										<span className="font-medium text-neutral-800">
+									<p className="text-xs text-muted">
+										<span className="font-medium text-strong">
 											{invite.workspaceName}
 										</span>
-										<span className="text-neutral-500"> · {invite.role}</span>
+										<span className="text-disabled"> · {invite.role}</span>
 									</p>
 									<div className="flex gap-1.5">
 										<button
 											type="button"
 											disabled={busy}
 											onClick={() => void handleAcceptInvite(invite)}
-											className="flex-1 bg-ink px-2 py-1 text-xs text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
+											className="flex-1 bg-action px-2 py-1 text-xs text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
 										>
 											{busy ? "…" : "Accept"}
 										</button>
@@ -253,7 +253,7 @@ export function WorkspaceSwitcher({
 											type="button"
 											disabled={busy}
 											onClick={() => void handleDeclineInvite(invite)}
-											className="flex-1 rounded-full border border-neutral-300 bg-neutral-100 px-2 py-1 text-xs font-medium text-primary-700 hover:bg-neutral-200 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+											className="flex-1 rounded-pill border border-separator bg-subtle px-2 py-1 text-xs font-medium text-link-hover hover:bg-contrast disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 										>
 											Decline
 										</button>

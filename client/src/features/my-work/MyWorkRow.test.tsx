@@ -151,7 +151,7 @@ describe("MyWorkRow", () => {
 			expect(chip.textContent).toBe("Today");
 			expect(chip.className).toContain("bg-warning-100");
 			expect(chip.className).toContain("text-warning-900");
-			expect(chip.className).toContain("rounded-full");
+			expect(chip.className).toContain("rounded-pill");
 		});
 
 		it("marks an overdue item with an error chip and no forced accent bar", () => {

@@ -87,7 +87,11 @@ export function readRemindedInviteIds(): number[] {
 }
 
 export function persistRemindedInviteIds(ids: number[]): void {
-	localStorage.setItem(REMINDED_INVITES_KEY, JSON.stringify(ids));
+	try {
+		localStorage.setItem(REMINDED_INVITES_KEY, JSON.stringify(ids));
+	} catch {
+		// Storage failures must not interrupt workspace changes.
+	}
 }
 
 export const WORKSPACE_CREATED_TOAST = "Workspace created.";
@@ -130,9 +134,25 @@ export function applyCreatedWorkspaceSelection({
 	};
 }
 
+/**
+ * Select the source characters first, then uppercase. Uppercase can grow
+ * (`ß` → `SS`), so the result is clamped to the parser alphabet afterwards.
+ * Keep in sync with server `derivePrefix`.
+ */
+function clampPrefix(raw: string): string {
+	const cleaned = raw
+		.toUpperCase()
+		.replace(/[^A-Z0-9?]/g, "")
+		.slice(0, 2);
+	return cleaned.length > 0 ? cleaned : "?";
+}
+
 export function workspaceInitials(name: string): string {
 	const parts = name.trim().split(/\s+/).filter(Boolean);
 	if (parts.length === 0) return "?";
-	if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
-	return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+	const raw =
+		parts.length === 1
+			? parts[0]!.slice(0, 2)
+			: `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`;
+	return clampPrefix(raw);
 }

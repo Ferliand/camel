@@ -200,6 +200,95 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			});
 		});
 
+		it("stores explicit roles and fills omitted ones in order (#284)", async () => {
+			const res = await request(app)
+				.post(`/api/workspaces/${WORKSPACE_ID}/columns/batch`)
+				.send({
+					templateName: "Roles",
+					columns: [
+						{ title: "Ready", color: null, statusRole: "todo" },
+						{ title: "Inbox", color: null },
+						{ title: "Doing", color: null },
+						{
+							title: "Shipped",
+							color: null,
+							isDone: true,
+							statusRole: "backlog",
+						},
+					],
+				});
+
+			expect(res.status).toBe(201);
+			expect(
+				res.body.map((c: { status_role: string }) => c.status_role),
+			).toEqual(["todo", "backlog", "in_progress", "backlog"]);
+			const stored = await pool.query<{ status_role: string }>(
+				"SELECT status_role FROM columns WHERE workspace_id = $1 ORDER BY position",
+				[WORKSPACE_ID],
+			);
+			expect(stored.rows.map((row) => row.status_role)).toEqual([
+				"todo",
+				"backlog",
+				"in_progress",
+				"backlog",
+			]);
+		});
+
+		it("rejects an invalid batch statusRole with 400 and creates nothing", async () => {
+			const res = await request(app)
+				.post(`/api/workspaces/${WORKSPACE_ID}/columns/batch`)
+				.send({
+					templateName: "Roles",
+					columns: [{ title: "Ready", color: null, statusRole: "done" }],
+				});
+
+			expect(res.status).toBe(400);
+			expect(res.body.error).toBe(
+				"columns[0].statusRole must be backlog, todo, or in_progress",
+			);
+			const count = await pool.query(
+				"SELECT 1 FROM columns WHERE workspace_id = $1",
+				[WORKSPACE_ID],
+			);
+			expect(count.rows).toHaveLength(0);
+		});
+
+		it("lets POST /columns take an explicit role or the default (#284)", async () => {
+			const post = (body: Record<string, unknown>) =>
+				request(app).post(`/api/workspaces/${WORKSPACE_ID}/columns`).send(body);
+
+			const first = await post({ title: "Doing", statusRole: "in_progress" });
+			expect(first.status).toBe(201);
+			expect(first.body.status_role).toBe("in_progress");
+
+			const defaulted = await post({ title: "Inbox" });
+			expect(defaulted.status).toBe(201);
+			expect(defaulted.body.status_role).toBe("backlog");
+
+			for (const statusRole of ["done", null, 3]) {
+				const bad = await post({ title: "Bad", statusRole });
+				expect(bad.status, String(statusRole)).toBe(400);
+				expect(bad.body.error).toBe(
+					"statusRole must be backlog, todo, or in_progress",
+				);
+			}
+			const titles = await pool.query<{ title: string }>(
+				"SELECT title FROM columns WHERE workspace_id = $1 ORDER BY position",
+				[WORKSPACE_ID],
+			);
+			expect(titles.rows.map((row) => row.title)).toEqual(["Doing", "Inbox"]);
+
+			const activity = await pool.query<{ payload: Record<string, unknown> }>(
+				`SELECT payload FROM card_events
+				 WHERE workspace_id = $1 AND event_type = 'create' ORDER BY id`,
+				[WORKSPACE_ID],
+			);
+			expect(activity.rows[0]?.payload).toMatchObject({
+				columnTitle: "Doing",
+				statusRole: "in_progress",
+			});
+		});
+
 		it("rejects a non-empty workspace with 409 and writes nothing", async () => {
 			await pool.query(
 				"INSERT INTO columns (title, position, workspace_id) VALUES ('Existing', 1024, $1)",

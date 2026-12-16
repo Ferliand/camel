@@ -339,14 +339,14 @@ describe("AgentChatPanel brief skin", () => {
 	it("uses the primary and secondary button atoms", () => {
 		renderPanel({ board: BOARD, isPending: true });
 		const approve = screen.getByRole("button", { name: "Approve & run" });
-		expect(approve.className).toContain("bg-ink");
-		expect(approve.className).toContain("rounded-full");
+		expect(approve.className).toContain("bg-action");
+		expect(approve.className).toContain("rounded-pill");
 		cleanup();
 		renderPanel({ board: BOARD, pendingRegenerate: true });
 		const cancel = screen.getByRole("button", { name: "Cancel" });
-		expect(cancel.className).toContain("border-neutral-200");
-		expect(cancel.className).toContain("bg-white");
-		expect(cancel.className).toContain("text-ink");
+		expect(cancel.className).toContain("border-line");
+		expect(cancel.className).toContain("bg-secondary");
+		expect(cancel.className).toContain("text-content");
 		cleanup();
 		renderPanel({ error: "Boom" });
 		expect(screen.getByRole("button", { name: "Retry" }).className).toContain(

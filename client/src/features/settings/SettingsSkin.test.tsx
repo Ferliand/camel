@@ -30,16 +30,16 @@ import { SettingsSection } from "./SettingsSection";
 import { WorkspaceIdentitySection } from "./WorkspaceIdentitySection";
 
 function expectPrimary(el: HTMLElement) {
-	expect(el.className).toContain("bg-ink");
-	expect(el.className).toContain("rounded-full");
+	expect(el.className).toContain("bg-action");
+	expect(el.className).toContain("rounded-pill");
 	expect(el.className).toContain("inline-flex");
 }
 
 function expectSecondary(el: HTMLElement) {
-	expect(el.className).toContain("border-neutral-200");
-	expect(el.className).toContain("bg-white");
-	expect(el.className).toContain("text-ink");
-	expect(el.className).toContain("rounded-full");
+	expect(el.className).toContain("border-line");
+	expect(el.className).toContain("bg-secondary");
+	expect(el.className).toContain("text-content");
+	expect(el.className).toContain("rounded-pill");
 }
 
 beforeEach(() => {

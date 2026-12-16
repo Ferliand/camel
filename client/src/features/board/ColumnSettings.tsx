@@ -4,6 +4,10 @@ import { api } from "../../api";
 import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import type { Column, WorkspaceMember } from "../../types";
+import type { ColumnPatch } from "./boardTypes";
+import ColumnStatusRoleField, {
+	type ColumnStatusSlot,
+} from "./ColumnStatusRoleField";
 import {
 	columnColorPreviewStyle,
 	formatSelectedColorLabel,
@@ -13,18 +17,7 @@ import DeleteColumnConfirmDialog from "./DeleteColumnConfirmDialog";
 
 export interface ColumnSettingsProps {
 	column: Column;
-	onUpdateColumn: (
-		id: number,
-		patch: {
-			title?: string;
-			wipLimit?: number | null;
-			policy?: string;
-			isDone?: boolean;
-			isSignable?: boolean;
-			signableAssigneeId?: number | null;
-			color?: string | null;
-		},
-	) => Promise<void>;
+	onUpdateColumn: (id: number, patch: ColumnPatch) => Promise<void>;
 	onDeleteColumn: (id: number) => Promise<void>;
 	onClose: () => void;
 }
@@ -41,7 +34,9 @@ export default function ColumnSettings({
 		column.wipLimit === null ? "" : String(column.wipLimit),
 	);
 	const [policy, setPolicy] = useState(column.policy);
-	const [isDone, setIsDone] = useState(column.isDone);
+	const [slot, setSlot] = useState<ColumnStatusSlot>(
+		column.isDone ? "done" : column.statusRole,
+	);
 	const [isSignable, setIsSignable] = useState(column.isSignable);
 	const [signableAssigneeId, setSignableAssigneeId] = useState<number | null>(
 		column.signableAssigneeId,
@@ -106,7 +101,9 @@ export default function ColumnSettings({
 					? null
 					: limit,
 			policy,
-			isDone,
+			// Done keeps the stored fallback role, so only send a role otherwise.
+			isDone: slot === "done",
+			...(slot !== "done" && { statusRole: slot }),
 			isSignable,
 			signableAssigneeId: sanitizedSignableAssigneeId,
 			color,
@@ -198,21 +195,12 @@ export default function ColumnSettings({
 						: "Default neutral"}
 				</p>
 			</div>
-			<label className="flex items-center gap-2">
-				<input
-					type="checkbox"
-					checked={isDone}
-					onChange={(e) => setIsDone(e.target.checked)}
-					className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-600"
-				/>
-				<span className="text-xs font-medium text-neutral-700">
-					Mark as Done column
-				</span>
-			</label>
-			<p className="-mt-1 text-xs text-neutral-500">
-				Cards moved here will be marked as completed
-			</p>
-			{column.isDone && !isDone && (
+			<ColumnStatusRoleField
+				value={slot}
+				onChange={setSlot}
+				className={inputClass}
+			/>
+			{column.isDone && slot !== "done" && (
 				<p className="-mt-1 text-xs text-neutral-500">
 					Clearing the last Done column is allowed; saving remains available.
 				</p>

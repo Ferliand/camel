@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import { MyWorkCountBadge } from "../../features/my-work";
 import { SearchButton } from "../../features/search";
+import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
 import { SignOutPopover } from "./SignOutPopover";
-import { type Mode, navLinkClass } from "./shared";
+import { type Mode, navLinkClass, workspaceOverlayRequired } from "./shared";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 interface MobileNavProps {
@@ -24,25 +25,15 @@ export function MobileNav({
 	mode,
 	onModeChange,
 }: MobileNavProps) {
-	const {
-		activeWorkspaceId,
-		createWorkspaceOpen,
-		logout,
-		pendingInvites,
-		pickerRequired,
-		remindedInviteIds,
-		settings,
-		switchConfirm,
-	} = useWorkspace();
+	const workspace = useWorkspace();
+	const { logout, settings } = workspace;
+	const { isOpen: settingsOpen, openSettings } = useSettingsModal();
+	// The drawer's trigger, so Settings can hand focus back to it on close.
+	const drawerOpenerRef = useRef<HTMLElement | null>(null);
 	const [showSignOutPopover, setShowSignOutPopover] = useState(false);
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
-	const workspaceDialogOpen =
-		open &&
-		(createWorkspaceOpen ||
-			switchConfirm.open ||
-			(pickerRequired && activeWorkspaceId === null) ||
-			pendingInvites.some((invite) => !remindedInviteIds.includes(invite.id)));
+	const workspaceDialogOpen = open && workspaceOverlayRequired(workspace);
 
 	const close = useCallback(() => {
 		setShowSignOutPopover(false);
@@ -54,6 +45,7 @@ export function MobileNav({
 		const dialog = dialogRef.current;
 		if (!dialog) return;
 		const opener = document.activeElement;
+		drawerOpenerRef.current = opener instanceof HTMLElement ? opener : null;
 		dialog.showModal();
 		closeRef.current?.focus();
 		return () => {
@@ -104,20 +96,20 @@ export function MobileNav({
 			className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent backdrop:bg-transparent md:hidden"
 		>
 			<div
-				className="absolute inset-0 bg-neutral-900/40"
+				className="absolute inset-0 bg-body/40"
 				onClick={showSignOutPopover ? undefined : close}
 				aria-hidden
 			/>
-			<div className="absolute inset-y-0 left-0 flex w-64 flex-col bg-white shadow-lg">
+			<div className="absolute inset-y-0 left-0 flex w-64 flex-col bg-surface shadow-lg">
 				{/* Header */}
-				<div className="flex h-14 items-center justify-between gap-2 border-b border-neutral-200 px-4">
+				<div className="flex h-14 items-center justify-between gap-2 border-b border-line px-4">
 					<div className="flex min-w-0 flex-1 items-center gap-2">
 						<img
 							src={settings.logoPath}
 							alt={settings.boardName}
 							className="h-6 w-6 shrink-0"
 						/>
-						<span className="truncate text-sm font-medium text-primary-900">
+						<span className="truncate text-sm font-medium text-selected-strong">
 							{settings.boardName}
 						</span>
 					</div>
@@ -126,7 +118,7 @@ export function MobileNav({
 						type="button"
 						onClick={close}
 						aria-label="Close menu"
-						className="grid size-11 shrink-0 place-items-center rounded-md text-neutral-600 hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="grid size-11 shrink-0 place-items-center rounded-md text-muted hover:bg-contrast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<X size={18} aria-hidden />
 					</button>
@@ -141,7 +133,7 @@ export function MobileNav({
 					<SearchButton onOpen={close} />
 				</div>
 				{/* Mode switcher */}
-				<div className="shrink-0 border-b border-neutral-200 px-3 pb-2">
+				<div className="shrink-0 border-b border-line px-3 pb-2">
 					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
 				</div>
 
@@ -168,22 +160,25 @@ export function MobileNav({
 				</nav>
 
 				{/* Footer */}
-				<div className="shrink-0 border-t border-neutral-200 p-3 space-y-1">
-					<NavLink
-						to={SETTINGS_ITEM.to}
-						onClick={close}
-						className={({ isActive }) =>
-							`${navLinkClass({ isActive })} min-h-11 text-base`
-						}
+				<div className="shrink-0 border-t border-line p-3 space-y-1">
+					<button
+						type="button"
+						aria-haspopup="dialog"
+						onClick={() => {
+							const opener = drawerOpenerRef.current;
+							close();
+							openSettings("profile", { returnFocusTo: opener });
+						}}
+						className={`${navLinkClass({ isActive: settingsOpen })} w-full min-h-11 text-base`}
 					>
 						<SETTINGS_ITEM.icon size={20} className="shrink-0" aria-hidden />
 						{SETTINGS_ITEM.label}
-					</NavLink>
+					</button>
 
 					<div className="relative">
 						<button
 							onClick={() => setShowSignOutPopover((prev) => !prev)}
-							className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+							className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-label hover:bg-contrast hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 						>
 							<LogOut size={18} className="shrink-0" aria-hidden />
 							Sign out

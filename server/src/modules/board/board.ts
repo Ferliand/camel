@@ -54,6 +54,7 @@ export function buildBoardResponse(
 			isSignable: col.is_signable,
 			signableAssigneeId: col.signable_assignee_id,
 			color: col.color,
+			statusRole: col.status_role,
 			cards: (cardsByColumn.get(col.id) ?? []).map((c) => ({
 				...buildCardResponse(c, {
 					assignees: assigneesByCard.get(c.id) ?? [],

@@ -6,11 +6,11 @@ import type { ChartPoint, Delta, Tone } from "./dashboardMetrics";
 const TONE_CLASS: Record<Tone, string> = {
 	good: "bg-success-100 text-success-900",
 	bad: "bg-error-100 text-error-900",
-	flat: "bg-neutral-100 text-neutral-600",
+	flat: "bg-subtle text-muted",
 };
 
 /** On the hero the pill must stay opaque and legible, so tone tint is dropped. */
-const ON_HERO_CLASS = "bg-white text-primary-800";
+const ON_HERO_CLASS = "bg-surface text-selected-text";
 
 function DeltaPill({ delta, onHero }: { delta: Delta; onHero: boolean }) {
 	const Icon =
@@ -88,17 +88,17 @@ export default function KpiCard({
 	color: string;
 	featured?: boolean;
 }) {
-	const sparkColor = featured ? "#ffffff" : color;
+	const sparkColor = featured ? "var(--ui-on-action)" : color;
 	return (
 		<section
 			className={`relative flex flex-col overflow-hidden p-5 ${
 				featured
-					? "rounded-xl bg-hero text-white shadow-glow"
-					: "rounded-lg border border-neutral-200 bg-white shadow-md"
+					? "rounded-xl bg-hero text-on-action shadow-glow"
+					: "rounded-lg border border-line bg-surface shadow-md"
 			}`}
 		>
 			<h3
-				className={`font-medium text-[13px] ${featured ? "text-white" : "text-neutral-600"}`}
+				className={`font-medium text-[13px] ${featured ? "text-on-action" : "text-muted"}`}
 			>
 				{label}
 			</h3>
@@ -106,7 +106,7 @@ export default function KpiCard({
 				className={`mt-1.5 font-bold tabular-nums tracking-tight ${
 					featured
 						? "text-[31px] leading-[1.2]"
-						: "text-[25px] text-ink leading-[1.3]"
+						: "text-[25px] text-content leading-[1.3]"
 				}`}
 			>
 				{value}

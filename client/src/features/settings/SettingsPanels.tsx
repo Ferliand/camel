@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { useShowToast } from "../../shared/ToastContext";
+import { useWorkspace } from "../../shared/WorkspaceContext";
+import { AvatarSection } from "./AvatarSection";
+import { DangerZoneSection } from "./DangerZoneSection";
+import { GithubSyncSection } from "./GithubSyncSection";
+import { InviteMemberSection } from "./InviteMemberSection";
+import LeaveWorkspaceSection from "./LeaveWorkspaceSection";
+import ManageMembersSection from "./ManageMembersSection";
+import { PasswordSettings } from "./PasswordSettings";
+import { SettingsSection } from "./SettingsSection";
+import { canEditWorkspaceSettings } from "./settingsValidation";
+import { WorkloadLimitSection } from "./WorkloadLimitSection";
+import { WorkspaceIdentitySection } from "./WorkspaceIdentitySection";
+
+/** Controls that change only the signed-in user's own account. */
+export function ProfileSettingsPanel() {
+	return (
+		<>
+			<AvatarSection />
+			<PasswordSettings />
+		</>
+	);
+}
+
+/**
+ * Controls that change the active workspace for everyone in it. The header
+ * names the workspace so users can tell which one they are editing.
+ */
+export function WorkspaceSettingsPanel({
+	focusInvite = false,
+}: {
+	focusInvite?: boolean;
+}) {
+	const {
+		user,
+		activeWorkspaceId,
+		activeWorkspace,
+		settings,
+		reloadWorkspaces,
+	} = useWorkspace();
+	const showToast = useShowToast();
+	const [membersRefreshKey, setMembersRefreshKey] = useState(0);
+
+	if (activeWorkspaceId === null || !activeWorkspace) {
+		return (
+			<p className="text-neutral-600">Select a workspace to view settings.</p>
+		);
+	}
+
+	const canEdit = canEditWorkspaceSettings(activeWorkspace.role);
+
+	return (
+		<>
+			<div className="mb-6 flex items-center gap-3">
+				{settings.logoPath && (
+					<img
+						src={settings.logoPath}
+						alt={`${activeWorkspace.name} logo`}
+						className="size-10 shrink-0 rounded-md object-cover"
+					/>
+				)}
+				<div className="min-w-0">
+					<p className="text-xs font-medium text-neutral-600">
+						Editing workspace
+					</p>
+					<p className="truncate text-base font-semibold text-ink">
+						{activeWorkspace.name}
+					</p>
+				</div>
+			</div>
+
+			{!canEdit && (
+				<p className="mb-4 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
+					Only workspace owners and admins can edit settings.
+				</p>
+			)}
+
+			<InviteMemberSection
+				focusUsername={focusInvite}
+				onInvited={() => setMembersRefreshKey((k) => k + 1)}
+			/>
+
+			{user && (
+				<SettingsSection title="Manage Members">
+					<ManageMembersSection
+						workspaceId={activeWorkspaceId}
+						currentUserId={user.id}
+						currentUserRole={activeWorkspace.role}
+						isPersonal={activeWorkspace.isPersonal}
+						refreshKey={membersRefreshKey}
+						onMembersChanged={() => void reloadWorkspaces()}
+						showToast={showToast}
+					/>
+				</SettingsSection>
+			)}
+
+			<LeaveWorkspaceSection />
+			<WorkspaceIdentitySection />
+			<WorkloadLimitSection />
+			<GithubSyncSection />
+			<DangerZoneSection />
+		</>
+	);
+}

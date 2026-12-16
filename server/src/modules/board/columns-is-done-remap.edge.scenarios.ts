@@ -24,7 +24,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 		it("clears the last Done column and remaps according to final geometry", async () => {
 			const [inbox, finished] = await insertColumns([
 				{ title: "Inbox", position: 1000, isDone: false },
-				{ title: "Finished", position: 2000, isDone: true },
+				{ title: "Finished", position: 2000, isDone: true, statusRole: "todo" },
 			]);
 			const cardId = await addCard(finished, "done");
 			const todoId = await statusId("todo");
@@ -65,6 +65,27 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			expect(
 				(await columns()).find((column) => column.id === finished)?.is_done,
 			).toBe(false);
+		});
+
+		it("lands a Done column with the default role on in_progress when cleared", async () => {
+			const [, finished] = await insertColumns([
+				{ title: "Inbox", position: 1000, isDone: false },
+				// Let the insert trigger choose the role: Done columns default to in_progress.
+				{ title: "Finished", position: 2000, isDone: true, statusRole: null },
+			]);
+			const cardId = await addCard(finished, "done");
+			const response = await request(app)
+				.patch(`/api/workspaces/${WORKSPACE_ID}/columns/${finished}`)
+				.send({ isDone: false });
+
+			expect(response.status).toBe(200);
+			expect(response.body).toMatchObject({
+				is_done: false,
+				status_role: "in_progress",
+			});
+			const card = await readCard(cardId);
+			expect(card.status_id).toBe(await statusId("in_progress"));
+			expect(card.done_at).toBeNull();
 		});
 
 		it("does not bump unchanged cards and preserves soft-deleted cards", async () => {

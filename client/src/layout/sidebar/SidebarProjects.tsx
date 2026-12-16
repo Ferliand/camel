@@ -134,7 +134,7 @@ function SidebarProjectsDisclosure({
 					aria-controls={expanded ? listId : undefined}
 					aria-label={expanded ? "Hide projects" : "Show projects"}
 					title={expanded ? "Hide projects" : "Show projects"}
-					className="grid size-7 shrink-0 place-items-center rounded-md text-neutral-600 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					<ChevronDown
 						size={16}
@@ -162,10 +162,7 @@ function ProjectList({
 	const visible = visibleProjectRows(rows, activeId, SIDEBAR_PROJECT_LIMIT);
 
 	return (
-		<div
-			id={id}
-			className="mt-0.5 mb-1 ml-4 border-neutral-900/10 border-l pl-1.5"
-		>
+		<div id={id} className="mt-0.5 mb-1 ml-4 border-body/10 border-l pl-1.5">
 			<ul aria-label="Projects" className="space-y-0.5">
 				{visible.map(({ project, progress }) => {
 					const percent =
@@ -182,18 +179,18 @@ function ProjectList({
 						<li key={project.id} className="group flex items-start">
 							<NavLink
 								to={`/projects/${project.id}`}
-								className="min-w-0 flex-1 block rounded-md px-2.5 py-2 text-neutral-700 hover:bg-neutral-900/5 aria-[current=page]:bg-neutral-900/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+								className="min-w-0 flex-1 block rounded-md px-2.5 py-2 text-label hover:bg-body/5 aria-[current=page]:bg-body/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 							>
 								<div className="flex items-center gap-2">
 									<span
 										aria-hidden
-										className={`size-2 shrink-0 rounded-full ${dot}`}
+										className={`size-2 shrink-0 rounded-pill ${dot}`}
 									/>
 									<span className="min-w-0 flex-1 truncate text-sm font-medium">
 										{project.name}
 									</span>
 									{openCount > 0 && (
-										<span className="shrink-0 text-xs text-neutral-600 tabular-nums">
+										<span className="shrink-0 text-xs text-muted tabular-nums">
 											{openCount} open
 										</span>
 									)}
@@ -203,10 +200,10 @@ function ProjectList({
 										role="progressbar"
 										aria-label="Completion"
 										aria-valuenow={percent}
-										className="mt-1.5 ml-4 h-1 overflow-hidden rounded-full bg-neutral-900/5"
+										className="mt-1.5 ml-4 h-1 overflow-hidden rounded-pill bg-body/5"
 									>
 										<div
-											className="h-full rounded-full bg-ink"
+											className="h-full rounded-pill bg-content"
 											style={{ width: `${percent}%` }}
 										/>
 									</div>
@@ -227,7 +224,7 @@ function ProjectList({
 			{rows.length > SIDEBAR_PROJECT_LIMIT && (
 				<Link
 					to="/projects"
-					className="mt-0.5 block rounded-md px-2.5 py-1.5 font-medium text-neutral-600 text-xs hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+					className="mt-0.5 block rounded-md px-2.5 py-1.5 font-medium text-muted text-xs hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 				>
 					View all {rows.length} projects
 				</Link>

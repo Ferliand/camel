@@ -20,6 +20,7 @@ import { BoardToolbar } from "./BoardToolbar";
 import {
 	cardMatchesBoardFilters,
 	dueThisWeekWindow,
+	filterColumnCards,
 	hasActiveBoardFilters,
 } from "./boardCardFilters";
 import { boardCollisionDetection } from "./boardCollisionDetection";
@@ -72,9 +73,14 @@ export function BoardPageSurface({
 		const cards = columns.flatMap((column) => column.cards);
 		return cards.length > 0 && !cards.some(cardFilter);
 	}, [columns, cardFilter]);
-	const filterTrigger = useRef<HTMLButtonElement>(null);
-	const hasBoardColumns =
-		boardViewMode === "board" && !loadError && Boolean(columns?.length);
+	const filterTriggerRef = useRef<HTMLButtonElement>(null);
+	// Filters apply to every view; Kanban filters in ColumnView to keep DnD whole.
+	const viewColumns = useMemo(
+		() => (columns ? filterColumnCards(columns, cardFilter) : columns),
+		[columns, cardFilter],
+	);
+	const hasColumns = !loadError && Boolean(columns?.length);
+	const hasBoardColumns = boardViewMode === "board" && hasColumns;
 	const showToast = useShowToast();
 	const navigate = useNavigate();
 	const cardDetailOpen = useMatch("/board/card/:cardId") !== null;
@@ -127,9 +133,7 @@ export function BoardPageSurface({
 	} = useBoardPageActions({ activeWorkspaceId, board, showToast });
 	return (
 		<div data-card-density={prefs.density} className="flex h-full flex-col">
-			<TaskMetadataCatalogProvider
-				workspaceId={boardViewMode === "board" ? activeWorkspaceId : null}
-			>
+			<TaskMetadataCatalogProvider workspaceId={activeWorkspaceId}>
 				{columns !== null && (
 					<BoardToolbar
 						columns={columns}
@@ -141,22 +145,23 @@ export function BoardPageSurface({
 								: undefined
 						}
 						filters={
-							hasBoardColumns && (
+							hasColumns && (
 								<BoardDisplayControls
 									key={`${user?.id}:${activeWorkspaceId}`}
 									board={personal}
-									trigger={filterTrigger}
+									showDensity={boardViewMode === "board"}
+									trigger={filterTriggerRef}
 								/>
 							)
 						}
 					/>
 				)}
-				{hasBoardColumns && (
+				{hasColumns && (
 					<BoardActiveFilters
 						filters={filters}
 						onChange={setFilters}
 						noMatches={noMatches}
-						focusAfterClearRef={filterTrigger}
+						focusAfterClearRef={filterTriggerRef}
 					/>
 				)}
 
@@ -242,18 +247,19 @@ export function BoardPageSurface({
 							<TrashZone visible={activeCard !== null} />
 						</DndContext>
 					)}
-					{!loadError && columns !== null && boardViewMode === "list" && (
+					{!loadError && viewColumns && boardViewMode === "list" && (
 						<ListView
-							columns={columns}
+							columns={viewColumns}
+							filtered={cardFilter !== undefined}
 							onOpenCard={onOpenCard}
 							onColumnChange={(card, toColumnId) =>
 								void changeColumn(card, toColumnId)
 							}
 						/>
 					)}
-					{!loadError && columns !== null && boardViewMode === "timeline" && (
+					{!loadError && viewColumns && boardViewMode === "timeline" && (
 						<BoardTimelinePanel
-							columns={columns}
+							columns={viewColumns}
 							onOpenCard={onOpenCard}
 							saveCard={onSaveCard}
 						/>

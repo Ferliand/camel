@@ -291,6 +291,7 @@ describe("CardAttachments — gallery/lightbox/delete", () => {
 		fireEvent.click(screen.getByRole("button", { name: "View attachment 1" }));
 
 		const lightbox = screen.getByRole("dialog", { name: "Image preview" });
+		expect(lightbox.querySelector(".bg-elevated")).toBeTruthy();
 		const image = within(lightbox).getByRole("img", { name: "Attachment 1" });
 		expect(image.getAttribute("src")).toContain("/attachments/1/original");
 
@@ -402,6 +403,7 @@ describe("CardAttachments — gallery/lightbox/delete", () => {
 		const dialog = screen.getByRole("dialog", {
 			name: "Confirm attachment delete",
 		});
+		expect(dialog.querySelector(".bg-elevated")).toBeTruthy();
 		fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(onDelete).not.toHaveBeenCalled();
 		expect(screen.queryByRole("dialog")).toBeNull();

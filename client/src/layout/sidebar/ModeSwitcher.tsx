@@ -12,12 +12,12 @@ const MODES: { value: Mode; label: string }[] = [
 
 export function ModeSwitcher({ mode, onSwitch }: ModeSwitcherProps) {
 	return (
-		<div className="relative flex gap-1 rounded-lg bg-neutral-900/5 p-1">
+		<div className="relative flex gap-1 rounded-lg bg-body/5 p-1">
 			{/* One white fill slides between the two halves (p-1 + gap-1 → each half is 50% − 6px). */}
 			<span
 				aria-hidden
 				data-testid="mode-indicator"
-				className="absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-md bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
+				className="absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-md bg-surface shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
 				style={{
 					transform:
 						mode === "agent"
@@ -31,10 +31,8 @@ export function ModeSwitcher({ mode, onSwitch }: ModeSwitcherProps) {
 					type="button"
 					aria-pressed={mode === value}
 					onClick={() => onSwitch(value)}
-					className={`relative flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 ${
-						mode === value
-							? "text-neutral-900"
-							: "text-neutral-600 hover:text-neutral-900"
+					className={`relative flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${
+						mode === value ? "text-body" : "text-muted hover:text-body"
 					}`}
 				>
 					{label}

@@ -11,18 +11,7 @@ import {
 	loadRemapPlan,
 	type RemapCardEvent,
 } from "./column-remap-cards.js";
-
-const RETURNING_COLUMNS = [
-	"id",
-	"title",
-	"position",
-	"wip_limit",
-	"policy",
-	"is_done",
-	"is_signable",
-	"signable_assignee_id",
-	"color",
-] as const;
+import { RETURNING_COLUMNS } from "./column-returning.js";
 
 export type ColumnPatchFields = {
 	title?: string;
@@ -32,6 +21,7 @@ export type ColumnPatchFields = {
 	is_signable?: boolean;
 	signable_assignee_id?: number | null;
 	color?: string | null;
+	status_role?: "backlog" | "todo" | "in_progress";
 };
 
 type ColumnRow = {
@@ -44,6 +34,7 @@ type ColumnRow = {
 	is_signable: boolean;
 	signable_assignee_id: number | null;
 	color: string | null;
+	status_role: "backlog" | "todo" | "in_progress";
 };
 
 export type IsDoneRemapResult =
@@ -62,10 +53,14 @@ export type DeleteColumnRemapResult =
 			cardEvents: RemapCardEvent[];
 	  };
 
-export function updateColumnWithIsDoneRemap(input: {
+/**
+ * Apply a column patch that can change card status (`isDone` and/or
+ * `statusRole`, #284) and remap live cards in the same transaction.
+ */
+export function updateColumnWithStatusRemap(input: {
 	workspaceId: number;
 	columnId: number;
-	isDone: boolean;
+	isDone?: boolean;
 	patchFields: ColumnPatchFields;
 	actor: AuthUser;
 }): Promise<IsDoneRemapResult> {
@@ -91,7 +86,10 @@ export function updateColumnWithIsDoneRemap(input: {
 			payload: {
 				columnId: input.columnId,
 				columnTitle: updated.title,
-				isDone: input.isDone,
+				...(input.isDone !== undefined && { isDone: input.isDone }),
+				...(input.patchFields.status_role !== undefined && {
+					statusRole: input.patchFields.status_role,
+				}),
 				isSignable: updated.is_signable,
 				signableAssigneeId: updated.signable_assignee_id,
 				color: updated.color,
@@ -163,9 +161,9 @@ export async function deleteColumnWithStatusRemap(input: {
 
 async function clearPreviousDoneColumn(
 	trx: DBExecutor,
-	input: { workspaceId: number; columnId: number; isDone: boolean },
+	input: { workspaceId: number; columnId: number; isDone?: boolean },
 ) {
-	if (!input.isDone) return;
+	if (input.isDone !== true) return;
 	await trx
 		.updateTable("columns")
 		.set({ is_done: false })
@@ -181,13 +179,13 @@ async function updateDoneColumn(
 	input: {
 		workspaceId: number;
 		columnId: number;
-		isDone: boolean;
 		patchFields: ColumnPatchFields;
 	},
 ): Promise<ColumnRow> {
+	// patchFields already carries is_done and status_role when they were sent.
 	return trx
 		.updateTable("columns")
-		.set({ ...input.patchFields, is_done: input.isDone })
+		.set(input.patchFields)
 		.where("id", "=", input.columnId)
 		.where("workspace_id", "=", input.workspaceId)
 		.where("board_id", "is", null)

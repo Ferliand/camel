@@ -142,7 +142,7 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 			const aCard = await addCard(a, "backlog");
 			const bCard = await addCard(b, "todo");
 			const doneId = await statusId("done");
-			const backlogId = await statusId("backlog");
+			const todoId = await statusId("todo");
 			const beforeUpdate = Date.now();
 			const responses = await Promise.all([
 				request(app)
@@ -165,10 +165,11 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				version: 2,
 				done_at: expect.any(Date),
 			});
+			// B keeps its own role; A becoming Done does not reflow it (#284).
 			expect(finalB).toMatchObject({
 				column_id: b,
-				status_id: backlogId,
-				version: 2,
+				status_id: todoId,
+				version: 1,
 				started_at: null,
 				done_at: null,
 			});
@@ -176,41 +177,27 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 				beforeUpdate - 1000,
 			);
 			const activities = await cardActivities([aCard, bCard]);
-			expect(activities).toHaveLength(2);
-			expect(activities.map((event) => event.card_id)).toEqual([aCard, bCard]);
+			expect(activities).toHaveLength(1);
+			expect(activities.map((event) => event.card_id)).toEqual([aCard]);
 			expect(await trackerEventCount()).toBe(0);
 
 			const published = mockPublishEvent.mock.calls.map((call) => call[1]);
 			expect(
 				published.filter((event) => event.type === "card.updated"),
-			).toEqual(
-				expect.arrayContaining([
-					{
-						type: "card.updated",
-						actor: mockTestUser,
-						cardId: aCard,
-						payload: {
-							columnId: a,
-							statusId: doneId,
-							version: 2,
-							startedAt: finalA.started_at?.toISOString(),
-							doneAt: finalA.done_at?.toISOString(),
-						},
+			).toEqual([
+				{
+					type: "card.updated",
+					actor: mockTestUser,
+					cardId: aCard,
+					payload: {
+						columnId: a,
+						statusId: doneId,
+						version: 2,
+						startedAt: finalA.started_at?.toISOString(),
+						doneAt: finalA.done_at?.toISOString(),
 					},
-					{
-						type: "card.updated",
-						actor: mockTestUser,
-						cardId: bCard,
-						payload: {
-							columnId: b,
-							statusId: backlogId,
-							version: 2,
-							startedAt: finalB.started_at?.toISOString() ?? null,
-							doneAt: null,
-						},
-					},
-				]),
-			);
+				},
+			]);
 			expect(
 				published.filter((event) => event.type === "column.updated"),
 			).toHaveLength(2);

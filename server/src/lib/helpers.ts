@@ -142,6 +142,7 @@ export type HumanColumn = {
 	is_signable: boolean;
 	signable_assignee_id: number | null;
 	color: string | null;
+	status_role: "backlog" | "todo" | "in_progress";
 };
 
 export async function getHumanColumns(
@@ -160,6 +161,7 @@ export async function getHumanColumns(
 			"is_signable",
 			"signable_assignee_id",
 			"color",
+			"status_role",
 		])
 		.where("workspace_id", "=", workspaceId)
 		.where("board_id", "is", null)

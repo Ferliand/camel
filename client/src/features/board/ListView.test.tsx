@@ -28,6 +28,7 @@ const columns: Column[] = [
 		wipLimit: null,
 		policy: "",
 		isDone: false,
+		statusRole: "backlog" as const,
 		isSignable: false,
 		signableAssigneeId: null,
 		color: null,
@@ -40,6 +41,7 @@ const columns: Column[] = [
 		wipLimit: null,
 		policy: "",
 		isDone: true,
+		statusRole: "in_progress" as const,
 		isSignable: false,
 		signableAssigneeId: null,
 		color: null,
@@ -162,6 +164,7 @@ describe("ListView", () => {
 				...columns[1]!,
 				title: "In Progress",
 				isDone: false,
+				statusRole: "backlog" as const,
 				cards: [],
 			},
 		];
@@ -193,6 +196,7 @@ describe("ListView", () => {
 				...columns[1]!,
 				title: "In Progress",
 				isDone: false,
+				statusRole: "backlog" as const,
 				cards: [],
 			},
 		];

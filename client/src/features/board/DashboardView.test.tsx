@@ -245,11 +245,11 @@ describe("DashboardView", () => {
 		await screen.findByText("5 done");
 		const hero = tile("Throughput");
 		expect(hero.className).toMatch(/\bbg-hero\b/);
-		expect(hero.className).toMatch(/\btext-white\b/);
+		expect(hero.className).toMatch(/\btext-on-action\b/);
 		expect(hero.className).toMatch(/\bshadow-glow\b/);
 		for (const label of ["Lead time", "Cycle time", "Work in progress"]) {
 			const card = tile(label);
-			expect(card.className).toMatch(/\bbg-white\b/);
+			expect(card.className).toMatch(/\bbg-surface\b/);
 			expect(card.className).toMatch(/\brounded-lg\b/);
 			expect(card.className).toMatch(/\bshadow-md\b/);
 			expect(card.className).not.toMatch(/\bbg-hero\b/);

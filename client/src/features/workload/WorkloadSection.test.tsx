@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SettingsModalProvider } from "../settings";
 import type { WorkspaceWorkload } from "./workloadTypes";
 
 const mocks = vi.hoisted(() => ({
@@ -14,6 +15,10 @@ const mocks = vi.hoisted(() => ({
 	listMemberItems: vi.fn(),
 	limit: undefined as number | undefined,
 	role: "owner" as string | null,
+}));
+vi.mock("../settings/SettingsPanels", () => ({
+	ProfileSettingsPanel: () => <p>Profile panel</p>,
+	WorkspaceSettingsPanel: () => <p>Workspace panel</p>,
 }));
 vi.mock("./workloadApi", () => ({
 	workloadApi: { get: mocks.get, listMemberItems: mocks.listMemberItems },
@@ -116,18 +121,8 @@ describe("WorkloadSection", () => {
 	});
 
 	it.each([
-		[
-			"owner",
-			"Invite teammates",
-			"/settings#invite-member",
-			"Invite teammates to see",
-		],
-		[
-			"admin",
-			"Invite teammates",
-			"/settings#invite-member",
-			"Invite teammates to see",
-		],
+		["owner", "Invite teammates", null, "Invite teammates to see"],
+		["admin", "Invite teammates", null, "Invite teammates to see"],
 		["member", "Go to board", "/board", "Ask a workspace admin"],
 		[null, "Go to board", "/board", "Ask a workspace admin"],
 	])("a solo workspace (role %s) asks for a team, even with open items", async (role, action, href, description) => {
@@ -147,13 +142,58 @@ describe("WorkloadSection", () => {
 		render(<WorkloadSection workspaceId={5} />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Workload needs a team")).toBeTruthy();
 		expect(screen.getByText(new RegExp(description))).toBeTruthy();
-		expect(
-			screen
-				.getByRole("link", { name: new RegExp(action) })
-				.getAttribute("href"),
-		).toBe(href);
+		if (href) {
+			expect(
+				screen
+					.getByRole("link", { name: new RegExp(action) })
+					.getAttribute("href"),
+			).toBe(href);
+		} else {
+			expect(
+				screen.queryByRole("link", { name: new RegExp(action) }),
+			).toBeNull();
+			expect(
+				screen
+					.getByRole("button", { name: new RegExp(action) })
+					.getAttribute("aria-haspopup"),
+			).toBe("dialog");
+		}
 		expect(screen.getByText("0 unassigned")).toBeTruthy();
 		expect(screen.queryByText("Solo")).toBeNull();
+	});
+
+	it("opens Settings on Workspace from Invite teammates without leaving the page", async () => {
+		mocks.role = "owner";
+		mocks.get.mockResolvedValue({
+			members: [
+				{
+					userId: 1,
+					displayName: "Solo",
+					open: 0,
+					inProgress: 0,
+					projects: [],
+				},
+			],
+			unassigned: 0,
+		});
+		render(
+			<MemoryRouter initialEntries={["/dashboard"]}>
+				<SettingsModalProvider>
+					<WorkloadSection workspaceId={5} />
+				</SettingsModalProvider>
+			</MemoryRouter>,
+		);
+		fireEvent.click(
+			await screen.findByRole("button", { name: /Invite teammates/ }),
+		);
+		const dialog = screen.getByRole("dialog", { name: "Settings" });
+		expect(
+			within(dialog)
+				.getByRole("button", { name: "Workspace" })
+				.getAttribute("aria-current"),
+		).toBe("page");
+		expect(within(dialog).getByText("Workspace panel")).toBeTruthy();
+		expect(screen.getByText("Workload needs a team")).toBeTruthy();
 	});
 
 	it("shows loading, then a calm error when the request fails", async () => {

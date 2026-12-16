@@ -23,20 +23,20 @@ describe("input atoms", () => {
 	});
 
 	it("ok and err are mutually exclusive on border color", () => {
-		expect(inputOkClass).toContain("border-neutral-500");
+		expect(inputOkClass).toContain("border-field");
 		expect(inputOkClass).not.toContain("border-error-500");
 		expect(inputErrClass).toContain("border-error-500");
 		expect(inputErrClass).not.toMatch(/border-neutral-\d/);
-		expect(inputErrClass).not.toContain("focus:border-primary-600");
+		expect(inputErrClass).not.toContain("focus:border-focus");
 	});
 
 	it("disabled rules live in base", () => {
-		expect(inputBaseClass).toContain("disabled:border-neutral-200");
+		expect(inputBaseClass).toContain("disabled:border-line");
 	});
 
-	it("ticketIntakeInputClass has the neutral-500 border exactly once", () => {
+	it("ticketIntakeInputClass has the field border exactly once", () => {
 		const hits = tokens(ticketIntakeInputClass).filter(
-			(t) => t === "border-neutral-500",
+			(t) => t === "border-field",
 		);
 		expect(hits).toHaveLength(1);
 	});
@@ -45,7 +45,7 @@ describe("input atoms", () => {
 describe("tag and link atoms", () => {
 	it("tag is a 12px semibold pill", () => {
 		for (const c of [
-			"rounded-full",
+			"rounded-pill",
 			"text-xs",
 			"font-semibold",
 			"px-2.5",

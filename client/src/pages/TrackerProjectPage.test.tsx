@@ -222,7 +222,7 @@ describe("TrackerProjectPage", () => {
 				.classList.contains("bg-success-100"),
 		).toBe(true);
 		expect(
-			headerContent().getByText("67%").classList.contains("rounded-full"),
+			headerContent().getByText("67%").classList.contains("rounded-pill"),
 		).toBe(true);
 		expect(
 			within(screen.getByTestId("phase-Persiapan")).getByText("50%"),

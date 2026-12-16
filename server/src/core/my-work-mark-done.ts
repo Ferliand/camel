@@ -122,6 +122,7 @@ async function loadDoneTargetInputs(
 				"board_id as boardId",
 				"position",
 				"is_done",
+				"status_role",
 			])
 			.where("workspace_id", "=", workspaceId)
 			.orderBy("board_id", "asc")

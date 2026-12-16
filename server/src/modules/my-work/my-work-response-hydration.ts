@@ -33,7 +33,14 @@ async function loadBoardDoneTargetColumns(
 	if (workspaceIds.length === 0) return [];
 	const rows = await dbExec
 		.selectFrom("columns")
-		.select(["id", "workspace_id", "board_id", "position", "is_done"])
+		.select([
+			"id",
+			"workspace_id",
+			"board_id",
+			"position",
+			"is_done",
+			"status_role",
+		])
 		.where("workspace_id", "in", [...workspaceIds])
 		.orderBy("workspace_id", "asc")
 		.orderBy("board_id", "asc")
@@ -46,6 +53,7 @@ async function loadBoardDoneTargetColumns(
 		boardId: row.board_id,
 		position: row.position,
 		is_done: row.is_done,
+		status_role: row.status_role,
 	}));
 }
 

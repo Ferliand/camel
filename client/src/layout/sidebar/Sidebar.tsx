@@ -4,6 +4,7 @@ import { NavLink } from "react-router";
 import { MyWorkCountBadge, MyWorkNudgeCard } from "../../features/my-work";
 import { useNotificationsContext } from "../../features/notifications";
 import { SearchButton } from "../../features/search";
+import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
 import { CountBadge } from "../../shared/CountBadge";
 import { useWorkspace } from "../../shared/WorkspaceContext";
@@ -37,6 +38,7 @@ export default function Sidebar({
 		? "hidden"
 		: "hidden lg:inline whitespace-nowrap";
 	const [showSignOutPopover, setShowSignOutPopover] = useState(false);
+	const { isOpen: settingsOpen, openSettings } = useSettingsModal();
 
 	const handleSignOut = useCallback(() => {
 		setShowSignOutPopover(false);
@@ -61,7 +63,7 @@ export default function Sidebar({
 					className={`h-6 w-6 shrink-0 ${collapsed ? "lg:hidden" : ""}`}
 				/>
 				<span
-					className={`min-w-0 truncate text-sm font-semibold text-primary-900 ${labelClass}`}
+					className={`min-w-0 truncate text-sm font-semibold text-selected-strong ${labelClass}`}
 				>
 					{settings.boardName}
 				</span>
@@ -147,15 +149,17 @@ export default function Sidebar({
 				)}
 
 				{/* Settings */}
-				<NavLink
-					to={SETTINGS_ITEM.to}
+				<button
+					type="button"
+					aria-haspopup="dialog"
 					aria-label={SETTINGS_ITEM.label}
-					className={navLinkClass}
+					onClick={() => openSettings("profile")}
+					className={`${navLinkClass({ isActive: settingsOpen })} w-full`}
 					title={SETTINGS_ITEM.label}
 				>
 					<SETTINGS_ITEM.icon size={18} className="shrink-0" aria-hidden />
 					<span className={labelClass}>{SETTINGS_ITEM.label}</span>
-				</NavLink>
+				</button>
 
 				{/* Sign out */}
 				<div className="relative">
@@ -163,7 +167,7 @@ export default function Sidebar({
 						onClick={() => setShowSignOutPopover((prev) => !prev)}
 						title="Sign out"
 						aria-label="Sign out"
-						className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-900/5 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+						className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-label hover:bg-body/5 hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 					>
 						<LogOut size={18} className="shrink-0" aria-hidden />
 						<span className={labelClass}>Sign out</span>

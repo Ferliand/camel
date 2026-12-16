@@ -27,9 +27,7 @@ import { describeEvent } from "./describeEvent";
 const HISTORY_WEEKS = 8;
 
 function SectionHeading({ children }: { children: ReactNode }) {
-	return (
-		<h2 className="mb-3 font-semibold text-sm text-neutral-800">{children}</h2>
-	);
+	return <h2 className="mb-3 font-semibold text-sm text-strong">{children}</h2>;
 }
 
 /**
@@ -86,7 +84,7 @@ function WorkspaceDashboard({ workspaceId }: { workspaceId: number | null }) {
 
 	if (history === null && !historyError) {
 		return (
-			<p role="status" className="p-6 text-sm text-neutral-600">
+			<p role="status" className="p-6 text-sm text-muted">
 				Loading dashboard...
 			</p>
 		);
@@ -130,7 +128,7 @@ function WorkspaceDashboard({ workspaceId }: { workspaceId: number | null }) {
 				{wip !== undefined &&
 					previousWip !== undefined &&
 					wip !== previousWip && (
-						<p className="mb-3 text-sm text-neutral-700">
+						<p className="mb-3 text-sm text-label">
 							Work in progress {wip > previousWip ? "rose" : "fell"} from{" "}
 							{previousWip} to {wip} cards.
 						</p>
@@ -192,7 +190,7 @@ function WorkspaceDashboard({ workspaceId }: { workspaceId: number | null }) {
 					{points.length > 0 ? (
 						<DashboardTrendCharts points={points} />
 					) : (
-						<p className="text-sm text-neutral-600">
+						<p className="text-sm text-muted">
 							No weekly metrics have been recorded yet.
 						</p>
 					)}
@@ -215,7 +213,7 @@ function WorkspaceDashboard({ workspaceId }: { workspaceId: number | null }) {
 						</Link>
 					)}
 				</div>
-				<div className="rounded-lg border border-neutral-200 bg-white shadow-md">
+				<div className="rounded-lg border border-line bg-surface shadow-md">
 					{recentActivity.length === 0 ? (
 						<EmptyState
 							className="px-6 py-10"
@@ -234,15 +232,15 @@ function WorkspaceDashboard({ workspaceId }: { workspaceId: number | null }) {
 							{recentActivity.map((e) => (
 								<li
 									key={e.id}
-									className="flex items-baseline justify-between gap-3 border-b border-neutral-100 px-4 py-2.5 last:border-b-0"
+									className="flex items-baseline justify-between gap-3 border-b border-subtle px-4 py-2.5 last:border-b-0"
 								>
-									<p className="min-w-0 truncate text-sm text-neutral-800">
-										<span className="font-medium text-neutral-900">
+									<p className="min-w-0 truncate text-sm text-strong">
+										<span className="font-medium text-body">
 											{e.actor?.displayName ?? "Someone"}
 										</span>{" "}
 										{describeEvent(e)}
 									</p>
-									<span className="shrink-0 text-xs text-neutral-600">
+									<span className="shrink-0 text-xs text-muted">
 										{formatRelativeTime(e.createdAt)}
 									</span>
 								</li>

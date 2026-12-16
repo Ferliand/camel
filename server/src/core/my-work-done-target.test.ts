@@ -1,14 +1,42 @@
 import { describe, expect, it } from "vitest";
 import {
-	resolveMyWorkDoneTarget,
 	type MyWorkDoneTargetInputs,
+	resolveMyWorkDoneTarget,
 } from "./my-work-done-target.js";
 
 const boardColumns = [
-	{ id: 11, workspaceId: 7, boardId: null, position: 1, is_done: false },
-	{ id: 12, workspaceId: 7, boardId: null, position: 2, is_done: true },
-	{ id: 21, workspaceId: 7, boardId: 99, position: 1, is_done: false },
-	{ id: 22, workspaceId: 7, boardId: 99, position: 2, is_done: true },
+	{
+		id: 11,
+		workspaceId: 7,
+		boardId: null,
+		position: 1,
+		is_done: false,
+		status_role: "backlog",
+	},
+	{
+		id: 12,
+		workspaceId: 7,
+		boardId: null,
+		position: 2,
+		is_done: true,
+		status_role: "in_progress",
+	},
+	{
+		id: 21,
+		workspaceId: 7,
+		boardId: 99,
+		position: 1,
+		is_done: false,
+		status_role: "backlog",
+	},
+	{
+		id: 22,
+		workspaceId: 7,
+		boardId: 99,
+		position: 2,
+		is_done: true,
+		status_role: "in_progress",
+	},
 ];
 
 const statusVocabularies = [
@@ -66,8 +94,16 @@ describe("resolveMyWorkDoneTarget", () => {
 							boardId: null,
 							position: 1,
 							is_done: false,
+							status_role: "backlog",
 						},
-						{ id: 21, workspaceId: 7, boardId: 99, position: 1, is_done: true },
+						{
+							id: 21,
+							workspaceId: 7,
+							boardId: 99,
+							position: 1,
+							is_done: true,
+							status_role: "in_progress",
+						},
 					],
 				}),
 			),
@@ -77,7 +113,14 @@ describe("resolveMyWorkDoneTarget", () => {
 	it("reports an unavailable Board target when the done column or vocabulary is missing", () => {
 		const noDoneColumn = inputs({
 			boardColumns: [
-				{ id: 11, workspaceId: 7, boardId: null, position: 1, is_done: false },
+				{
+					id: 11,
+					workspaceId: 7,
+					boardId: null,
+					position: 1,
+					is_done: false,
+					status_role: "backlog",
+				},
 			],
 		});
 		const noDoneStatus = inputs({

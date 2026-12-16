@@ -752,6 +752,117 @@ BEGIN
   END IF;
 END $board_tracker_status_backfill$;
 
+-- Column status roles (#284). A column's effective status slot is
+-- `is_done ? 'done' : status_role`; `is_done` keeps its own meaning. Done
+-- columns store a fallback role used when Done is cleared.
+ALTER TABLE columns ADD COLUMN IF NOT EXISTS status_role TEXT;
+
+DO $column_status_role_check$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'columns_status_role_check'
+      AND conrelid = 'columns'::regclass
+  ) THEN
+    ALTER TABLE columns
+      ADD CONSTRAINT columns_status_role_check
+      CHECK (status_role IN ('backlog', 'todo', 'in_progress'));
+  END IF;
+END $column_status_role_check$;
+
+-- One-time backfill: preserve the positional mapping (first non-done column
+-- per board is backlog, second todo, later in_progress; done columns fall back
+-- to in_progress). Only NULL rows are touched, so re-runs are no-ops.
+-- `board_id` is added by agent-schema.sql, which runs after this file on a
+-- fresh database, so it is referenced only inside guarded EXECUTE SQL.
+DO $column_status_role_backfill$
+DECLARE
+  has_board_id BOOLEAN;
+  partition_sql TEXT;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'columns'
+      AND column_name = 'board_id'
+  ) INTO has_board_id;
+
+  partition_sql := CASE
+    WHEN has_board_id THEN 'col.workspace_id, col.board_id'
+    ELSE 'col.workspace_id'
+  END;
+
+  EXECUTE format($sql$
+    WITH ranked AS (
+      SELECT
+        col.id,
+        row_number() OVER (
+          PARTITION BY %s
+          ORDER BY col.position, col.id
+        ) AS non_done_rank
+      FROM columns AS col
+      WHERE NOT col.is_done
+    )
+    UPDATE columns AS col
+    SET status_role = CASE
+      WHEN col.is_done THEN 'in_progress'
+      WHEN ranked.non_done_rank = 1 THEN 'backlog'
+      WHEN ranked.non_done_rank = 2 THEN 'todo'
+      ELSE 'in_progress'
+    END
+    FROM columns AS self
+    LEFT JOIN ranked ON ranked.id = self.id
+    WHERE self.id = col.id
+      AND col.status_role IS NULL
+  $sql$, partition_sql);
+END $column_status_role_backfill$;
+
+ALTER TABLE columns ALTER COLUMN status_role SET NOT NULL;
+
+-- Safety net for inserts that omit status_role (raw SQL, agent boards, older
+-- code during a rolling deploy). Picks the first of backlog, todo not yet held
+-- by a non-done column on the same workspace board, else in_progress; done
+-- columns get the in_progress fallback. The board is compared through jsonb so
+-- this also works before agent-schema.sql adds `board_id`. Concurrent inserts
+-- on one board may pick the same role; roles are not unique, so that is fine.
+CREATE OR REPLACE FUNCTION columns_status_role_default() RETURNS trigger
+LANGUAGE plpgsql AS $fn$
+DECLARE
+  new_board TEXT := to_jsonb(NEW) ->> 'board_id';
+  candidate TEXT;
+BEGIN
+  IF NEW.status_role IS NOT NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.is_done THEN
+    NEW.status_role := 'in_progress';
+    RETURN NEW;
+  END IF;
+  FOREACH candidate IN ARRAY ARRAY['backlog', 'todo'] LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM columns AS sibling
+      WHERE sibling.workspace_id = NEW.workspace_id
+        AND NOT sibling.is_done
+        AND sibling.status_role = candidate
+        AND (to_jsonb(sibling) ->> 'board_id') IS NOT DISTINCT FROM new_board
+    ) THEN
+      NEW.status_role := candidate;
+      RETURN NEW;
+    END IF;
+  END LOOP;
+  NEW.status_role := 'in_progress';
+  RETURN NEW;
+END
+$fn$;
+
+DROP TRIGGER IF EXISTS columns_status_role_default ON columns;
+CREATE TRIGGER columns_status_role_default
+  BEFORE INSERT ON columns
+  FOR EACH ROW EXECUTE FUNCTION columns_status_role_default();
+
 DO $board_tracker_key_backfill$
 DECLARE
   ws RECORD;

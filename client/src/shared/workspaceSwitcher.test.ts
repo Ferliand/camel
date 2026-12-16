@@ -1,11 +1,12 @@
 // @vitest-environment node
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { planWorkspaceRefresh } from "./workspaceSelection";
 import {
 	applyCreatedWorkspaceSelection,
 	getInvitePopoverState,
 	getSwitchAttemptState,
+	persistRemindedInviteIds,
 } from "./workspaceSwitcher";
 
 describe("workspace switcher state", () => {
@@ -155,4 +156,18 @@ it("environment contract: node without DOM", () => {
 	expect(typeof window).toBe("undefined");
 	expect(typeof document).toBe("undefined");
 	expect(process.env.NODE_ENV).toBe("test");
+});
+
+it("keeps workspace actions usable when storage rejects changes", () => {
+	const denied = () => {
+		throw new Error("Storage unavailable");
+	};
+	vi.stubGlobal("localStorage", { setItem: denied });
+	try {
+		expect(() => {
+			persistRemindedInviteIds([7]);
+		}).not.toThrow();
+	} finally {
+		vi.unstubAllGlobals();
+	}
 });

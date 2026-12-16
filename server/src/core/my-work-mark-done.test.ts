@@ -108,6 +108,7 @@ function makeDb(options: CommandDbOptions = {}) {
 							boardId: null,
 							position: 1,
 							is_done: false,
+							status_role: "backlog",
 						},
 						{
 							id: 12,
@@ -117,6 +118,7 @@ function makeDb(options: CommandDbOptions = {}) {
 							boardId: null,
 							position: 2,
 							is_done: true,
+							status_role: "in_progress",
 						},
 					],
 				);
@@ -240,6 +242,7 @@ function makeMappingRaceDb(source: MappingRaceSource) {
 			boardId: null,
 			position: 1,
 			is_done: false,
+			status_role: "backlog",
 		},
 		{
 			id: 12,
@@ -249,6 +252,7 @@ function makeMappingRaceDb(source: MappingRaceSource) {
 			boardId: null,
 			position: 2,
 			is_done: true,
+			status_role: "in_progress",
 		},
 	];
 	const loadedStatuses = [

@@ -3,6 +3,7 @@ import { ApiError, api } from "../../api";
 import type { useShowToast } from "../../shared/ToastContext";
 import type { BoardCreatePayload } from "../../shared/taskCreateContracts";
 import type { useBoard } from "./BoardContext";
+import type { ColumnPatch } from "./boardTypes";
 import type { WorkspaceTemplate } from "./templates";
 
 export function useBoardPageActions({
@@ -50,18 +51,7 @@ export function useBoardPageActions({
 	);
 
 	const onUpdateColumn = useCallback(
-		async (
-			id: number,
-			patch: {
-				title?: string;
-				wipLimit?: number | null;
-				policy?: string;
-				isDone?: boolean;
-				isSignable?: boolean;
-				signableAssigneeId?: number | null;
-				color?: string | null;
-			},
-		) => {
+		async (id: number, patch: ColumnPatch) => {
 			if (activeWorkspaceId === null) return;
 			try {
 				cancelScheduledRefresh();

@@ -103,11 +103,11 @@ export function ContextPanelEditorView({
 	const commentsTarget = useRef<HTMLDivElement>(null);
 	const attachmentsTarget = useRef<HTMLDivElement>(null);
 	const shortcutClass =
-		"inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-primary-600 pointer-coarse:min-h-11";
+		"inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-medium text-body hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:min-h-11";
 	const showAttachments = activeWorkspaceId !== null;
 	const assigneesField = (
 		<div className="min-w-0">
-			<span className="text-sm font-medium text-neutral-700">Assignees</span>
+			<span className="text-sm font-medium text-body">Assignees</span>
 			<AssigneePicker
 				members={assigneeOptions}
 				value={assigneeIds}
@@ -123,13 +123,13 @@ export function ContextPanelEditorView({
 
 	return (
 		<>
-			<header className="shrink-0 border-b border-neutral-200 px-4 pt-2 pb-2 md:px-5">
+			<header className="shrink-0 border-b border-line px-4 pt-2 pb-2 md:px-5">
 				<div className="flex items-center gap-2">
-					<div className="flex min-w-0 flex-1 items-center gap-2 text-sm text-neutral-700">
+					<div className="flex min-w-0 flex-1 items-center gap-2 text-sm text-body">
 						{card.key && (
 							<span className="shrink-0 tabular-nums">{card.key}</span>
 						)}
-						<span className="truncate rounded-sm bg-neutral-100 px-1.5 py-0.5">
+						<span className="truncate rounded-sm bg-body/5 px-1.5 py-0.5">
 							{columnTitle ?? "Card details"}
 						</span>
 					</div>
@@ -138,7 +138,7 @@ export function ContextPanelEditorView({
 						type="button"
 						onClick={onClose}
 						aria-label="Close panel"
-						className="grid size-8 shrink-0 place-items-center rounded-sm text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-primary-600 pointer-coarse:size-11"
+						className="grid size-8 shrink-0 place-items-center rounded-sm text-body hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-11"
 					>
 						<X size={18} aria-hidden />
 					</button>
@@ -146,7 +146,7 @@ export function ContextPanelEditorView({
 				<label className="mt-1 block">
 					<span className="sr-only">Title</span>
 					<textarea
-						className="field-sizing-content block max-h-28 w-full resize-none rounded-sm border border-transparent px-1 py-1 text-[19px] font-semibold leading-snug text-ink hover:border-neutral-200 focus-visible:outline-2 focus-visible:outline-primary-600"
+						className="field-sizing-content block max-h-28 w-full resize-none rounded-sm border border-transparent px-1 py-1 text-[19px] font-semibold leading-snug text-body hover:border-line focus-visible:outline-2 focus-visible:outline-focus"
 						rows={1}
 						value={title}
 						onFocus={onEditingStart}
@@ -187,7 +187,7 @@ export function ContextPanelEditorView({
 				</div>
 			</header>
 			{showTaskActions && (
-				<div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-neutral-200 px-4 py-2">
+				<div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line px-4 py-2">
 					{renderFocusEntryButton({
 						source: "board",
 						taskId: card.id,
@@ -207,7 +207,7 @@ export function ContextPanelEditorView({
 									},
 								})
 							}
-							className="rounded-full px-2.5 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-100 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+							className="rounded-full px-2.5 py-1.5 text-sm font-medium text-primary-600 hover:bg-primary-100 hover:text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 						>
 							Report issue
 						</button>
@@ -224,9 +224,7 @@ export function ContextPanelEditorView({
 					className="space-y-3 px-4 py-4"
 				>
 					<label className="block">
-						<span className="text-sm font-medium text-neutral-700">
-							Description
-						</span>
+						<span className="text-sm font-medium text-body">Description</span>
 						<textarea
 							className={inputClass}
 							value={description}
@@ -269,7 +267,7 @@ export function ContextPanelEditorView({
 						id={attachmentsId}
 						ref={attachmentsTarget}
 						tabIndex={-1}
-						className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+						className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 					>
 						<CardAttachments
 							card={card}
@@ -284,7 +282,7 @@ export function ContextPanelEditorView({
 						id={commentsId}
 						ref={commentsTarget}
 						tabIndex={-1}
-						className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600"
+						className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
 					>
 						{comments}
 					</div>
@@ -300,16 +298,16 @@ export function ContextPanelEditorView({
 				/>
 			)}
 
-			<div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-200 bg-white px-4 py-3">
+			<div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3">
 				<button
 					onClick={onClose}
-					className="rounded-full border border-neutral-300 bg-neutral-100 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					className="rounded-full border border-line bg-body/5 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Cancel
 				</button>
 				<button
 					onClick={() => void save()}
-					className="bg-ink px-3 py-1.5 text-sm text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					className="bg-ink px-3 py-1.5 text-sm text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Save changes
 				</button>

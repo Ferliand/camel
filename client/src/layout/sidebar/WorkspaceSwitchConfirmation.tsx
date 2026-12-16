@@ -18,15 +18,15 @@ export function WorkspaceSwitchConfirmation({
 			placement={placement}
 			ariaLabel="Confirm workspace switch"
 		>
-			<p className="text-sm font-medium text-neutral-700">Switch workspace?</p>
-			<p className="mt-1 text-xs text-neutral-500">
+			<p className="text-sm font-medium text-label">Switch workspace?</p>
+			<p className="mt-1 text-xs text-disabled">
 				You have unsaved card edits. They will be discarded.
 			</p>
 			<div className="mt-3 flex gap-2">
 				<button
 					type="button"
 					onClick={cancelPendingSwitch}
-					className="flex-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					className="flex-1 rounded-pill px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Cancel
 				</button>
@@ -36,7 +36,7 @@ export function WorkspaceSwitchConfirmation({
 						confirmPendingSwitch();
 						onConfirm?.();
 					}}
-					className="flex-1 bg-ink px-2.5 py-1.5 text-xs text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					className="flex-1 bg-action px-2.5 py-1.5 text-xs text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Switch
 				</button>

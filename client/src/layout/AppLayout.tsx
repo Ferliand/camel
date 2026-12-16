@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { parseMyWorkDetailState } from "../features/my-work";
 import { NotificationsProvider } from "../features/notifications";
 import { GlobalSearch } from "../features/search";
+import { SettingsModalProvider, useSettingsModal } from "../features/settings";
 import { AutoErrorListener } from "../shared/AutoErrorListener";
 import { FloatingChatButton } from "../shared/FloatingChatButton";
 import Toast from "../shared/Toast";
@@ -12,6 +13,7 @@ import { useWorkspace } from "../shared/WorkspaceContext";
 import AppHeader from "./AppHeader";
 import { PageHeaderSlotProvider } from "./pageHeaderSlot";
 import Sidebar, { MobileNav, WorkspaceOverlays } from "./sidebar";
+import { workspaceOverlayRequired } from "./sidebar/shared";
 import { useSidebarMode } from "./sidebar/useSidebarMode";
 
 const SIDEBAR_COLLAPSED_KEY = "camel.sidebar.collapsed";
@@ -23,16 +25,30 @@ function ToastHost() {
 }
 
 export default function AppLayout() {
-	const { settings } = useWorkspace();
-	const [mode, setMode] = useSidebarMode();
-	const [collapsed, setCollapsed] = useState(
-		() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1",
+	return (
+		<SettingsModalProvider>
+			<AppLayoutInner />
+		</SettingsModalProvider>
 	);
+}
+
+function AppLayoutInner() {
+	const workspace = useWorkspace();
+	const { settings } = workspace;
+	const { isOpen: settingsOpen, closeSettings } = useSettingsModal();
+	const overlayRequired = workspaceOverlayRequired(workspace);
+	const [mode, setMode] = useSidebarMode();
+	const [collapsed, setCollapsed] = useState(() => {
+		try {
+			return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+		} catch {
+			return false;
+		}
+	});
 	const [mobileNavOpen, setMobileNavOpen] = useState(false);
 	const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 	const location = useLocation();
 
-	const onSettings = location.pathname.startsWith("/settings");
 	const onChat = location.pathname.startsWith("/chat");
 	const onFocus = location.pathname.startsWith("/focus");
 	const myWorkDetailOpen =
@@ -40,13 +56,23 @@ export default function AppLayout() {
 		parseMyWorkDetailState(location.search) !== null;
 
 	useEffect(() => {
-		localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+		try {
+			localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+		} catch {
+			// Keep the sidebar toggle usable for this session.
+		}
 	}, [collapsed]);
 
+	// Workspace overlays (invite, picker, create) render under the modal, so
+	// Settings steps aside whenever one of them has to be answered.
 	useEffect(() => {
-		// Spec Story 5: the Settings page tab reads "Settings — <board>";
-		// every other route uses the default "<board> — Kanban".
-		document.title = onSettings
+		if (overlayRequired) closeSettings();
+	}, [overlayRequired, closeSettings]);
+
+	useEffect(() => {
+		// Spec Story 5: while Settings is open the tab reads
+		// "Settings — <board>"; otherwise the default "<board> — Kanban".
+		document.title = settingsOpen
 			? `Settings — ${settings.boardName}`
 			: formatTitle(settings.boardName);
 
@@ -58,7 +84,7 @@ export default function AppLayout() {
 			document.head.appendChild(link);
 		}
 		link.href = getFaviconLink(settings.logoPath);
-	}, [settings.boardName, settings.logoPath, onSettings]);
+	}, [settings.boardName, settings.logoPath, settingsOpen]);
 
 	// Focus mode takes the whole window: no sidebar, header, or chat button.
 	// A screen whose job is to hold attention on one task cannot also show the
@@ -97,7 +123,7 @@ export default function AppLayout() {
 					onModeChange={setMode}
 				/>
 
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white md:my-3 md:mr-3 md:rounded-xl md:shadow-md">
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface md:my-3 md:mr-3 md:rounded-xl md:shadow-md">
 					<PageHeaderSlotProvider>
 						<AppHeader onOpenMenu={() => setMobileNavOpen(true)} />
 
@@ -110,7 +136,9 @@ export default function AppLayout() {
 				</div>
 
 				<ToastHost />
-				{!onChat && !myWorkDetailOpen && <FloatingChatButton />}
+				{!onChat && !myWorkDetailOpen && !settingsOpen && (
+					<FloatingChatButton />
+				)}
 				<AutoErrorListener />
 			</div>
 		</NotificationsProvider>

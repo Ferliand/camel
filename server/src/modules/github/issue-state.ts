@@ -10,7 +10,7 @@ import { createIssueCard, lockIssue } from "./issue-opened.js";
 import type { GithubIssue } from "./issue-payload.js";
 import type { GithubWebhookContext } from "./webhook-route.js";
 
-/** `done` = first done column; `backlog` = first open column. */
+/** `done` = a done column; `backlog` = a backlog-role column (#284). */
 export type IssueCardSlot = "done" | "backlog";
 
 async function linkedCard(
@@ -29,7 +29,10 @@ async function linkedCard(
 		.executeTakeFirst();
 }
 
-/** Closed → first done column; reopened → first open column. */
+/**
+ * Closed → done column; reopened → backlog-role column. With no backlog-role
+ * column the move is unmappable and skipped (logged), so the card stays put.
+ */
 export async function moveIssueCard(
 	trx: Transaction<DB>,
 	connection: Connection,

@@ -4,14 +4,13 @@ import type { MetricsHistoryBucket } from "./boardTypes";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // One consistent color per metric, from the creative brief palette.
-// Hex = sRGB of the brief's OKLCH token (recharts needs plain color strings).
 export const COLORS = {
-	throughput: "#7359cc", // primary-600 oklch(55% 0.171 290)
-	leadTime: "#b0522f", // accent-600 oklch(55% 0.133 40)
-	cycleTime: "#1777b8", // info-500 oklch(55% 0.130 245)
-	wip: "#1c8742", // success-500 oklch(55% 0.140 150)
-	grid: "#e4e4e8", // neutral-200 oklch(92% 0.006 285)
-	tick: "#686870", // neutral-600 oklch(52% 0.013 285)
+	throughput: "var(--chart-throughput)",
+	leadTime: "var(--chart-lead-time)",
+	cycleTime: "var(--chart-cycle-time)",
+	wip: "var(--chart-wip)",
+	grid: "var(--chart-grid)",
+	tick: "var(--chart-tick)",
 };
 
 export const AXIS_TICK = { fill: COLORS.tick, fontSize: 11 };

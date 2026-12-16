@@ -5,12 +5,12 @@ import { ModeSwitcher } from "./ModeSwitcher";
 afterEach(cleanup);
 
 describe("ModeSwitcher", () => {
-	it("slides one white indicator under the active mode", () => {
+	it("slides one surface indicator under the active mode", () => {
 		const view = render(<ModeSwitcher mode="kanban" onSwitch={vi.fn()} />);
 		const indicator = screen.getByTestId("mode-indicator");
 		expect(indicator.getAttribute("style")).toContain("translateX(0)");
 		for (const token of [
-			"bg-white",
+			"bg-surface",
 			"transition-transform",
 			"duration-200",
 			"ease-[cubic-bezier(0.23,1,0.32,1)]",
@@ -32,7 +32,7 @@ describe("ModeSwitcher", () => {
 		expect(kanban.getAttribute("aria-pressed")).toBe("true");
 		expect(agent.getAttribute("aria-pressed")).toBe("false");
 		for (const button of [kanban, agent])
-			expect(button.className).not.toContain("bg-white");
+			expect(button.className).not.toContain("bg-surface");
 		fireEvent.click(agent);
 		expect(onSwitch).toHaveBeenCalledWith("agent");
 	});
