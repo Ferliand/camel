@@ -7,10 +7,10 @@ import { GithubSyncSection } from "./GithubSyncSection";
 import { InviteMemberSection } from "./InviteMemberSection";
 import LeaveWorkspaceSection from "./LeaveWorkspaceSection";
 import ManageMembersSection from "./ManageMembersSection";
-
 import { ProfileDetails } from "./ProfileDetails";
 import { SettingsSection } from "./SettingsSection";
 import { canEditWorkspaceSettings } from "./settingsValidation";
+import { TimezoneSection } from "./TimezoneSection";
 import { WorkloadLimitSection } from "./WorkloadLimitSection";
 import { WorkspaceIdentitySection } from "./WorkspaceIdentitySection";
 
@@ -99,6 +99,11 @@ export function WorkspaceSettingsPanel({
 
 			<LeaveWorkspaceSection />
 			<WorkspaceIdentitySection />
+			<TimezoneSection
+				key={activeWorkspaceId}
+				workspaceId={activeWorkspaceId}
+				canEdit={canEdit}
+			/>
 			<WorkloadLimitSection />
 			<GithubSyncSection />
 			<DangerZoneSection />

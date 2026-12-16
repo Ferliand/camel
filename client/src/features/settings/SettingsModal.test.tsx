@@ -30,6 +30,7 @@ vi.mock("./InviteMemberSection", () => ({
 	),
 }));
 vi.mock("./ManageMembersSection", () => ({ default: stub("members") }));
+vi.mock("./TimezoneSection", () => ({ TimezoneSection: () => null }));
 vi.mock("./WorkspaceIdentitySection", () => ({
 	WorkspaceIdentitySection: stub("identity"),
 }));

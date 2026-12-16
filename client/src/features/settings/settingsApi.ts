@@ -4,6 +4,13 @@ import type { GithubConnectionResponse } from "./settingsTypes";
 
 export function createSettingsApi(request: ApiRequest) {
 	return {
+		getTimezone: (id: number) =>
+			request<{ timezone: string }>(`/workspaces/${id}/settings/timezone`),
+		setTimezone: (id: number, timezone: string) =>
+			request<{ timezone: string }>(`/workspaces/${id}/settings/timezone`, {
+				method: "PATCH",
+				body: JSON.stringify({ timezone }),
+			}),
 		getSettings: (workspaceId: number) =>
 			request<SettingsMap>(`/workspaces/${workspaceId}/settings`),
 

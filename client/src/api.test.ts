@@ -63,6 +63,8 @@ describe("api compatibility surface", () => {
 				"getNotifications",
 				"getPresence",
 				"getSettings",
+				"getTimezone",
+				"setTimezone",
 				"getTrackerChangelog",
 				"getTrackerItem",
 				"getWorkItem",
