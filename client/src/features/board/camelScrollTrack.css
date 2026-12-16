@@ -1,0 +1,252 @@
+.board-scroll[data-camel-scroll] {
+	scrollbar-width: none;
+}
+
+.board-scroll[data-camel-scroll]::-webkit-scrollbar {
+	display: none;
+}
+
+.camel-track {
+	--camel-sand: color-mix(
+		in oklch,
+		var(--color-accent-200) 50%,
+		var(--color-surface)
+	);
+	--camel-trail: color-mix(
+		in oklch,
+		var(--color-accent-500) 72%,
+		var(--color-line)
+	);
+	--camel-thumb-size: 1.75rem;
+	--camel-thumb-radius: calc(var(--camel-thumb-size) / 2);
+	position: relative;
+	flex: none;
+	min-inline-size: 0;
+}
+
+.camel-track[data-axis="horizontal"] {
+	block-size: 2.5rem;
+	margin-inline: 1rem;
+}
+
+.camel-track[data-axis="vertical"] {
+	--camel-thumb-size: 1.5rem;
+	inline-size: var(--camel-thumb-size);
+	margin-block: 0.25rem;
+}
+
+.camel-track-path {
+	position: absolute;
+	inset-inline: var(--camel-thumb-radius);
+	inset-block-start: 50%;
+	block-size: 0.375rem;
+	transform: translateY(-50%);
+	border-radius: var(--radius-pill);
+	background: var(--camel-sand);
+	pointer-events: none;
+}
+
+.camel-track-progress {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: var(--camel-trail);
+	transform: scaleX(var(--camel-progress));
+	transform-origin: left center;
+}
+
+.camel-track-oasis {
+	position: absolute;
+	inset-inline-end: 0;
+	inset-block-start: 50%;
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	border: 1px solid var(--color-success-500);
+	border-radius: var(--radius-pill);
+	background: var(--color-success-100);
+	transform: translate(50%, -50%);
+}
+
+.camel-track-thumb {
+	position: absolute;
+	inset-inline-start: calc(var(--camel-progress) * 100%);
+	inset-block-start: 50%;
+	inline-size: var(--camel-thumb-size);
+	block-size: var(--camel-thumb-size);
+	padding: 0.125rem;
+	transform: translate(-50%, -57%);
+}
+
+.camel-runner {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	transform: rotate(var(--camel-heading, 0deg)) scaleX(var(--camel-facing, 1));
+}
+
+.camel-track[data-axis="horizontal"][data-backward] {
+	--camel-facing: -1;
+}
+
+.camel-runner-body {
+	fill: var(--color-accent-400);
+	stroke: var(--color-accent-700);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.camel-runner-eye {
+	fill: var(--color-accent-900);
+}
+
+.camel-runner-leg,
+.camel-runner-tail {
+	stroke: var(--color-accent-700);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.camel-runner-leg {
+	transform-origin: center 20%;
+	transform-box: fill-box;
+}
+
+.camel-runner-leg-far {
+	opacity: 0.75;
+}
+
+.camel-track[data-axis="vertical"] .camel-track-path {
+	inset-block: var(--camel-thumb-radius);
+	inset-inline-start: calc(50% - 0.125rem);
+	inset-inline-end: auto;
+	inline-size: 0.375rem;
+	block-size: auto;
+	background: transparent;
+	transform: translateX(-50%);
+}
+
+.camel-track[data-axis="vertical"] .camel-track-progress {
+	display: none;
+}
+
+.camel-track[data-axis="vertical"] .camel-track-thumb {
+	--camel-heading: 90deg;
+	inset-inline-start: 50%;
+	inset-block-start: calc(var(--camel-progress) * 100%);
+	transform: translate(-50%, -50%);
+}
+
+.camel-track[data-axis="vertical"][data-backward] .camel-track-thumb {
+	--camel-heading: -90deg;
+}
+
+.camel-track[data-axis="vertical"] .camel-runner {
+	opacity: 0;
+	transition: opacity 140ms ease-out;
+}
+
+.camel-track[data-axis="vertical"][data-walking] .camel-runner {
+	opacity: 1;
+}
+
+.camel-track-idle-marker {
+	position: absolute;
+	inset: 50% auto auto 50%;
+	inline-size: 0.375rem;
+	block-size: 0.875rem;
+	transform: translate(-50%, -50%);
+	border-radius: var(--radius-pill);
+	background: var(--color-accent-600);
+}
+
+.camel-track[data-walking] .camel-track-idle-marker {
+	opacity: 0;
+}
+
+.camel-track-input {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	margin: 0;
+	appearance: none;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	cursor: grab;
+	touch-action: none;
+}
+
+.camel-track[data-axis="vertical"] .camel-track-input {
+	writing-mode: vertical-lr;
+	direction: ltr;
+}
+
+.camel-track-input:active {
+	cursor: grabbing;
+}
+
+.camel-track-input:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: -2px;
+}
+
+.camel-track-input::-webkit-slider-thumb {
+	appearance: none;
+	inline-size: var(--camel-thumb-size);
+	block-size: var(--camel-thumb-size);
+	background: transparent;
+}
+
+.camel-track-input::-moz-range-thumb {
+	inline-size: var(--camel-thumb-size);
+	block-size: var(--camel-thumb-size);
+	border: 0;
+	background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.camel-track[data-walking] .camel-runner-stride {
+		animation: camel-bound 280ms ease-in-out infinite;
+	}
+	.camel-track[data-walking] .camel-runner-leg {
+		animation: camel-stride 280ms ease-in-out infinite alternate;
+	}
+	.camel-track[data-walking] .camel-runner-leg-far {
+		animation-direction: alternate-reverse;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.camel-track[data-axis="vertical"] .camel-runner {
+		transition: none;
+	}
+}
+
+@keyframes camel-bound {
+	50% {
+		transform: translateY(-2px);
+	}
+}
+
+@keyframes camel-stride {
+	from {
+		transform: rotate(-21deg);
+	}
+	to {
+		transform: rotate(21deg);
+	}
+}
+
+@media (forced-colors: active) {
+	.camel-track-path {
+		display: none;
+	}
+	.camel-track-input,
+	.camel-track-input::-webkit-slider-thumb {
+		appearance: auto;
+	}
+	.camel-track-input::-moz-range-thumb {
+		appearance: auto;
+	}
+}

@@ -16,6 +16,7 @@ import type { Card, Column } from "../../types";
 import { wipStatus } from "../../types";
 import AddCard from "./AddCard";
 import type { ColumnPatch } from "./boardTypes";
+import { CamelScrollTrack } from "./CamelScrollTrack";
 import CardView, { type CardSaveHandler } from "./CardView";
 import { ColumnPolicy } from "./ColumnPolicy";
 import ColumnSettings from "./ColumnSettings";
@@ -90,6 +91,7 @@ function ColumnView({
 }: Props) {
 	const { id, isDone, color } = column;
 	const headingId = useId();
+	const scrollId = useId();
 	const [editing, setEditing] = useState(false);
 	const [doneExpanded, setDoneExpanded] = useState(false);
 	const shownCards = useMemo(
@@ -102,6 +104,7 @@ function ColumnView({
 	const [addCardTriggerSlot, setAddCardTriggerSlot] =
 		useState<HTMLDivElement | null>(null);
 	const columnRef = useRef<HTMLDivElement>(null);
+	const columnContentRef = useRef<HTMLDivElement>(null);
 	const columnMenuRef = useRef<HTMLButtonElement>(null);
 	const { setNodeRef, isOver } = useDroppable({
 		disabled: collapsed,
@@ -208,69 +211,85 @@ function ColumnView({
 				</div>
 			</header>
 			<div
-				ref={columnRef}
-				className={`min-h-0 overflow-x-clip overflow-y-auto overscroll-y-contain px-2 pb-2 board-scroll ${collapsed ? "hidden" : ""} ${over ? "" : "bg-neutral-100"}`}
+				className={`flex min-h-0 ${collapsed ? "hidden" : ""} ${over ? "" : "bg-surface"}`}
 			>
-				{column.policy && !editing && (
-					<ColumnPolicy key={column.policy} policy={column.policy} />
-				)}
-				{editing && (
-					<div className="px-1">
-						<ColumnSettings
+				<div
+					id={scrollId}
+					ref={columnRef}
+					className="board-scroll min-h-0 min-w-0 flex-1 overflow-x-clip overflow-y-auto overscroll-y-contain ps-2 pe-1 pb-2"
+				>
+					<div ref={columnContentRef} className="flow-root">
+						{column.policy && !editing && (
+							<ColumnPolicy key={column.policy} policy={column.policy} />
+						)}
+						{editing && (
+							<div className="px-1">
+								<ColumnSettings
+									column={column}
+									onUpdateColumn={onUpdateColumn}
+									onDeleteColumn={onDeleteColumn}
+									onClose={() => setEditing(false)}
+								/>
+							</div>
+						)}
+
+						<SortableContext
+							items={visibleCards.map((c) => `card-${c.id}`)}
+							strategy={verticalListSortingStrategy}
+						>
+							<div
+								ref={setNodeRef}
+								className={`mt-2 flex min-h-16 flex-col gap-1.5 rounded-lg transition-colors ${
+									isOver ? "bg-primary-100/40" : ""
+								}`}
+							>
+								{shownCards.length === 0 && (
+									<p className="rounded-lg border border-dashed border-neutral-300 bg-white/60 px-3 py-6 text-center text-[12px] text-neutral-700">
+										{column.cards.length === 0
+											? "Nothing here yet."
+											: "No matching cards"}
+									</p>
+								)}
+								{!collapsed &&
+									visibleCards.map((card) => (
+										<CardView
+											key={card.id}
+											card={card}
+											onOpen={onOpenCard}
+											onSaveCard={onSaveCard}
+										/>
+									))}
+								{stackable && (
+									<DoneColumnStack
+										title={column.title}
+										hiddenCount={shownCards.length - 1}
+										expanded={doneExpanded}
+										onToggle={() => setDoneExpanded((open) => !open)}
+									/>
+								)}
+							</div>
+						</SortableContext>
+
+						<AddCard
 							column={column}
-							onUpdateColumn={onUpdateColumn}
-							onDeleteColumn={onDeleteColumn}
-							onClose={() => setEditing(false)}
+							onAddCard={onAddCard}
+							onOpenRequested={onOpenRequested}
+							headerActions={{
+								triggerSlot: addCardTriggerSlot,
+								menuRef: columnMenuRef,
+							}}
 						/>
 					</div>
+				</div>
+				{!collapsed && (
+					<CamelScrollTrack
+						axis="vertical"
+						label={`Scroll ${column.title} cards`}
+						viewportId={scrollId}
+						viewportRef={columnRef}
+						contentRef={columnContentRef}
+					/>
 				)}
-
-				<SortableContext
-					items={visibleCards.map((c) => `card-${c.id}`)}
-					strategy={verticalListSortingStrategy}
-				>
-					<div
-						ref={setNodeRef}
-						className={`mt-2 flex min-h-16 flex-col gap-1.5 rounded-lg transition-colors ${
-							isOver ? "bg-primary-100/40" : ""
-						}`}
-					>
-						{shownCards.length === 0 && (
-							<p className="rounded-lg border border-dashed border-neutral-300 bg-white/60 px-3 py-6 text-center text-[12px] text-neutral-700">
-								{column.cards.length === 0
-									? "Nothing here yet."
-									: "No matching cards"}
-							</p>
-						)}
-						{!collapsed &&
-							visibleCards.map((card) => (
-								<CardView
-									key={card.id}
-									card={card}
-									onOpen={onOpenCard}
-									onSaveCard={onSaveCard}
-								/>
-							))}
-						{stackable && (
-							<DoneColumnStack
-								title={column.title}
-								hiddenCount={shownCards.length - 1}
-								expanded={doneExpanded}
-								onToggle={() => setDoneExpanded((open) => !open)}
-							/>
-						)}
-					</div>
-				</SortableContext>
-
-				<AddCard
-					column={column}
-					onAddCard={onAddCard}
-					onOpenRequested={onOpenRequested}
-					headerActions={{
-						triggerSlot: addCardTriggerSlot,
-						menuRef: columnMenuRef,
-					}}
-				/>
 			</div>
 		</section>
 	);

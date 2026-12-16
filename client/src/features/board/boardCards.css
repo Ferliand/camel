@@ -59,18 +59,18 @@
 .board-scroll {
 	--board-scroll-thumb: color-mix(
 		in oklch,
-		var(--color-primary-500) 38%,
-		var(--color-neutral-500)
+		var(--color-accent-500) 72%,
+		var(--color-line)
 	);
 	--board-scroll-thumb-hover: color-mix(
 		in oklch,
-		var(--color-primary-600) 42%,
-		var(--color-neutral-600)
+		var(--color-accent-600) 75%,
+		var(--color-line)
 	);
 	--board-scroll-track: color-mix(
 		in oklch,
-		var(--color-primary-100) 50%,
-		var(--color-neutral-100)
+		var(--color-accent-200) 50%,
+		var(--color-surface)
 	);
 	scrollbar-width: thin;
 	scrollbar-color: var(--board-scroll-thumb) var(--board-scroll-track);

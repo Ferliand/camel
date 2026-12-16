@@ -4,7 +4,7 @@ import {
 	DragOverlay,
 } from "@dnd-kit/core";
 import { Columns3 } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { Outlet, useMatch, useNavigate } from "react-router";
 import EmptyState from "../../shared/EmptyState";
 import { TaskMetadataCatalogProvider } from "../../shared/TaskMetadataCatalogProvider";
@@ -25,6 +25,7 @@ import {
 } from "./boardCardFilters";
 import { boardCollisionDetection } from "./boardCollisionDetection";
 import { cardIdFrom, findColumnOfCard } from "./boardPageUtils";
+import { CamelScrollTrack } from "./CamelScrollTrack";
 import { CardBody, type CardSaveHandler } from "./CardView";
 import ColumnView from "./ColumnView";
 import ListView from "./ListView";
@@ -42,6 +43,9 @@ export function BoardPageSurface({
 	board: ReturnType<typeof useBoard>;
 }) {
 	const { columns, loadError, saveCard } = board;
+	const scrollId = useId();
+	const boardScrollRef = useRef<HTMLDivElement>(null);
+	const boardContentRef = useRef<HTMLDivElement>(null);
 	// saveCard's identity follows `columns`; a stable wrapper keeps memoized
 	// columns and cards from re-rendering on every board refresh.
 	const saveCardRef = useRef(saveCard);
@@ -166,6 +170,8 @@ export function BoardPageSurface({
 				)}
 
 				<div
+					id={scrollId}
+					ref={boardScrollRef}
 					className={`relative flex-1 overflow-x-auto p-3 md:p-4 ${hasBoardColumns ? "min-h-0 overflow-y-hidden board-scroll" : ""}`}
 				>
 					{loadError && (
@@ -208,7 +214,10 @@ export function BoardPageSurface({
 									)}
 								</div>
 							) : (
-								<div className="flex h-full items-start gap-3 pb-2">
+								<div
+									ref={boardContentRef}
+									className="flex h-full w-max min-w-full items-start gap-3 pb-2"
+								>
 									{columns.map((column, i) => (
 										<div
 											key={column.id}
@@ -265,6 +274,15 @@ export function BoardPageSurface({
 						/>
 					)}
 				</div>
+				{hasBoardColumns && (
+					<CamelScrollTrack
+						axis="horizontal"
+						label="Scroll across Kanban columns"
+						viewportId={scrollId}
+						viewportRef={boardScrollRef}
+						contentRef={boardContentRef}
+					/>
+				)}
 			</TaskMetadataCatalogProvider>
 
 			{/* Context panel route (/board/card/:id) renders here. */}
