@@ -84,7 +84,7 @@ function NewTaskButton({
 				disabled={!hasDestination}
 				title={hasDestination ? undefined : "No column can accept a new task"}
 				onClick={() => ref.current?.showModal()}
-				className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 text-sm font-semibold text-white shadow-sm hover:bg-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-600 disabled:shadow-none"
+				className="inline-flex min-h-8 pointer-coarse:min-h-11 shrink-0 items-center gap-1.5 rounded-sm bg-ink px-3 text-sm font-medium text-white hover:bg-neutral-900 active:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:bg-neutral-100 disabled:text-neutral-600 disabled:shadow-none"
 			>
 				<Plus size={16} aria-hidden />
 				New task
@@ -176,25 +176,17 @@ export function BoardToolbar({
 	).length;
 
 	return (
-		<div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-white px-4 py-2.5 md:px-6">
+		<div className="@container relative flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-200 bg-white px-3 py-2 md:px-4">
 			<ViewSwitcher value={boardViewMode} onChange={setBoardViewMode} />
 			{boardViewMode === "board" && filters}
 			<div className="ml-auto flex flex-wrap items-center gap-2">
 				{hasColumns &&
 					(over > 0 ? (
-						<span className="inline-flex items-center gap-1.5 rounded-md bg-error-100 px-2.5 py-1 text-xs font-medium text-error-900">
-							<span
-								className="h-1.5 w-1.5 rounded-full bg-error-500"
-								aria-hidden
-							/>
+						<span className="inline-flex items-center gap-1.5 rounded-sm bg-error-100 px-2 py-1 text-[12px] font-medium text-error-900">
 							WIP over in {over} column{over === 1 ? "" : "s"}
 						</span>
 					) : (
-						<span className="inline-flex items-center gap-1.5 rounded-md bg-success-100 px-2.5 py-1 text-xs font-medium text-success-900">
-							<span
-								className="h-1.5 w-1.5 rounded-full bg-success-500"
-								aria-hidden
-							/>
+						<span className="inline-flex items-center gap-1.5 text-[12px] text-neutral-600">
 							Flow healthy
 						</span>
 					))}

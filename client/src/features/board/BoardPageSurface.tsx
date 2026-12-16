@@ -14,14 +14,12 @@ import type { Card } from "../../types";
 import { AddColumn } from "./AddColumn";
 import { BoardActiveFilters } from "./BoardActiveFilters";
 import type { useBoard } from "./BoardContext";
-import { BoardFilterControls } from "./BoardFilterControls";
+import { BoardDisplayControls } from "./BoardDisplayControls";
 import BoardTimelinePanel from "./BoardTimelinePanel";
 import { BoardToolbar } from "./BoardToolbar";
 import {
-	type BoardCardFilters,
 	cardMatchesBoardFilters,
 	dueThisWeekWindow,
-	EMPTY_BOARD_FILTERS,
 	hasActiveBoardFilters,
 } from "./boardCardFilters";
 import { boardCollisionDetection } from "./boardCollisionDetection";
@@ -34,6 +32,7 @@ import TrashZone from "./TrashZone";
 import { WORKSPACE_TEMPLATES } from "./templates";
 import { useBoardDragInteractions } from "./useBoardDragInteractions";
 import { useBoardPageActions } from "./useBoardPageActions";
+import { usePersonalBoard } from "./usePersonalBoard";
 import { useWorkspaceToday } from "./useWorkspaceToday";
 
 export function BoardPageSurface({
@@ -52,21 +51,13 @@ export function BoardPageSurface({
 	);
 	const {
 		activeWorkspaceId,
+		user,
 		activeWorkspace,
 		boardViewMode,
 		setBoardViewMode,
 	} = useWorkspace();
-	// Filter ids belong to one workspace, so another workspace starts unfiltered.
-	const [filterState, setFilterState] = useState({
-		workspaceId: activeWorkspaceId,
-		filters: EMPTY_BOARD_FILTERS,
-	});
-	const filters =
-		filterState.workspaceId === activeWorkspaceId
-			? filterState.filters
-			: EMPTY_BOARD_FILTERS;
-	const setFilters = (next: BoardCardFilters) =>
-		setFilterState({ workspaceId: activeWorkspaceId, filters: next });
+	const personal = usePersonalBoard(user?.id, activeWorkspaceId);
+	const { filters, setFilters, prefs } = personal;
 	const timezone = activeWorkspace?.timezone;
 	const today = useWorkspaceToday(timezone, filters.dueThisWeek);
 	const cardFilter = useMemo(() => {
@@ -81,7 +72,7 @@ export function BoardPageSurface({
 		const cards = columns.flatMap((column) => column.cards);
 		return cards.length > 0 && !cards.some(cardFilter);
 	}, [columns, cardFilter]);
-	const labelSelectRef = useRef<HTMLSelectElement>(null);
+	const filterTrigger = useRef<HTMLButtonElement>(null);
 	const hasBoardColumns =
 		boardViewMode === "board" && !loadError && Boolean(columns?.length);
 	const showToast = useShowToast();
@@ -134,7 +125,7 @@ export function BoardPageSurface({
 		startBlank,
 	} = useBoardPageActions({ activeWorkspaceId, board, showToast });
 	return (
-		<div className="flex h-full flex-col">
+		<div data-card-density={prefs.density} className="flex h-full flex-col">
 			<TaskMetadataCatalogProvider
 				workspaceId={boardViewMode === "board" ? activeWorkspaceId : null}
 			>
@@ -150,10 +141,10 @@ export function BoardPageSurface({
 						}
 						filters={
 							hasBoardColumns && (
-								<BoardFilterControls
-									filters={filters}
-									onChange={setFilters}
-									labelSelectRef={labelSelectRef}
+								<BoardDisplayControls
+									key={`${user?.id}:${activeWorkspaceId}`}
+									board={personal}
+									trigger={filterTrigger}
 								/>
 							)
 						}
@@ -164,7 +155,7 @@ export function BoardPageSurface({
 						filters={filters}
 						onChange={setFilters}
 						noMatches={noMatches}
-						focusAfterClearRef={labelSelectRef}
+						focusAfterClearRef={filterTrigger}
 					/>
 				)}
 

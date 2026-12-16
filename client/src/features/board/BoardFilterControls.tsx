@@ -1,18 +1,27 @@
-import { CalendarClock } from "lucide-react";
+import {
+	CalendarClock,
+	ChevronDown,
+	Folder,
+	type LucideIcon,
+	Tag,
+	UserRound,
+} from "lucide-react";
 import type { Ref } from "react";
-import { inputBaseClass, inputOkClass } from "../../shared/atomClasses";
 import type { BoardCardFilters } from "./boardCardFilters";
 import {
 	type BoardFilterOption,
 	useBoardFilterOptions,
 } from "./useBoardFilterOptions";
 
-const PILL_INPUT_CLASS = inputBaseClass.replace("rounded-md", "rounded-full");
-const SELECT_CLASS = `h-9 max-w-[11rem] px-3 text-sm transition-colors motion-reduce:transition-none ${PILL_INPUT_CLASS} ${inputOkClass}`;
+const control =
+	"h-8 pointer-coarse:h-11 min-w-0 cursor-pointer rounded-sm border text-sm font-medium hover:border-neutral-800 active:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-50";
+const idle = "border-neutral-600 bg-white text-neutral-700";
+const selected = "border-primary-600 bg-primary-100 text-primary-800";
 
 type IdKey = "labelId" | "assigneeId" | "projectId";
 
 function FilterSelect({
+	icon: Icon,
 	label,
 	anyLabel,
 	options,
@@ -20,6 +29,7 @@ function FilterSelect({
 	onChange,
 	selectRef,
 }: {
+	icon: LucideIcon;
 	label: string;
 	anyLabel: string;
 	options: BoardFilterOption[];
@@ -33,22 +43,36 @@ function FilterSelect({
 			? [...options, { id: value, name: "Unavailable" }]
 			: options;
 	return (
-		<select
-			ref={selectRef}
-			aria-label={label}
-			value={value === null ? "" : String(value)}
-			onChange={(event) =>
-				onChange(event.target.value ? Number(event.target.value) : null)
-			}
-			className={SELECT_CLASS}
+		<div
+			className={`relative flex min-w-0 items-center ${value === null ? "text-neutral-600" : "text-primary-700"}`}
 		>
-			<option value="">{anyLabel}</option>
-			{shown.map((option) => (
-				<option key={option.id} value={option.id}>
-					{option.name}
-				</option>
-			))}
-		</select>
+			<Icon
+				size={14}
+				aria-hidden
+				className="pointer-events-none absolute left-2.5"
+			/>
+			<select
+				ref={selectRef}
+				aria-label={label}
+				value={value === null ? "" : String(value)}
+				onChange={(event) =>
+					onChange(event.target.value ? Number(event.target.value) : null)
+				}
+				className={`${control} w-full appearance-none truncate pl-8 pr-6 ${value === null ? idle : selected}`}
+			>
+				<option value="">{anyLabel}</option>
+				{shown.map((option) => (
+					<option key={option.id} value={option.id}>
+						{option.name}
+					</option>
+				))}
+			</select>
+			<ChevronDown
+				size={13}
+				aria-hidden
+				className="pointer-events-none absolute right-2"
+			/>
+		</div>
 	);
 }
 
@@ -71,9 +95,10 @@ export function BoardFilterControls({
 		<div
 			role="group"
 			aria-label="Filter cards"
-			className="flex flex-wrap items-center gap-2"
+			className="grid w-full min-w-0 gap-2"
 		>
 			<FilterSelect
+				icon={Tag}
 				label="Filter by label"
 				anyLabel="Any label"
 				options={options.label}
@@ -82,6 +107,7 @@ export function BoardFilterControls({
 				selectRef={labelSelectRef}
 			/>
 			<FilterSelect
+				icon={UserRound}
 				label="Filter by assignee"
 				anyLabel="Any assignee"
 				options={options.assignee}
@@ -89,6 +115,7 @@ export function BoardFilterControls({
 				onChange={set("assigneeId")}
 			/>
 			<FilterSelect
+				icon={Folder}
 				label="Filter by project"
 				anyLabel="Any project"
 				options={options.project}
@@ -101,11 +128,7 @@ export function BoardFilterControls({
 				onClick={() =>
 					onChange({ ...filters, dueThisWeek: !filters.dueThisWeek })
 				}
-				className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 motion-reduce:transition-none ${
-					filters.dueThisWeek
-						? "border-ink bg-ink text-white"
-						: "border-neutral-500 bg-white text-ink hover:border-neutral-600"
-				}`}
+				className={`${control} inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2 ${filters.dueThisWeek ? selected : idle}`}
 			>
 				<CalendarClock size={15} aria-hidden />
 				Due this week

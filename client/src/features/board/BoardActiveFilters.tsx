@@ -75,7 +75,8 @@ export function BoardActiveFilters({
 						type="button"
 						aria-label={`Remove filter ${filter.text}`}
 						onClick={() => {
-							pendingFocus.current = index;
+							if (active.length === 1) focusAfterClearRef?.current?.focus();
+							else pendingFocus.current = index;
 							onChange({ ...filters, ...filter.clear });
 						}}
 						className={BADGE_CLASS}

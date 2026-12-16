@@ -34,3 +34,24 @@
 		transition: none;
 	}
 }
+
+[data-card-density="Compact"] .board-task {
+	padding-block: 0.25rem;
+	box-shadow: none;
+}
+[data-card-density="Compact"] .board-description {
+	-webkit-line-clamp: 1;
+}
+[data-card-density="Compact"] .board-cover {
+	height: 2.5rem;
+}
+[data-card-density="Comfortable"] .board-task {
+	padding: 0.875rem;
+}
+[data-card-density="Comfortable"] .board-description {
+	-webkit-line-clamp: 4;
+	margin-top: 0.375rem;
+}
+[data-card-density="Comfortable"] .board-cover {
+	height: 6rem;
+}

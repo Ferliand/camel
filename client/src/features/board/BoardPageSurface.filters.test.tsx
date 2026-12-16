@@ -18,6 +18,7 @@ const workspace = vi.hoisted(() => ({ id: 7 }));
 
 vi.mock("../../shared/WorkspaceContext", () => ({
 	useWorkspace: () => ({
+		user: { id: 2 },
 		activeWorkspaceId: workspace.id,
 		activeWorkspace: { id: workspace.id, timezone: "UTC" },
 		boardViewMode: "board",
@@ -131,7 +132,11 @@ async function renderBoard(initial: Column[] = board) {
 	return result!;
 }
 
+function openFilters() {
+	fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+}
 function chooseLabel(value: string) {
+	openFilters();
 	fireEvent.change(
 		within(screen.getByRole("group", { name: "Filter cards" })).getByRole(
 			"combobox",
@@ -143,6 +148,7 @@ function chooseLabel(value: string) {
 
 beforeEach(() => {
 	workspace.id = 7;
+	localStorage.clear();
 	vi.spyOn(api, "getWorkspaceMembers").mockResolvedValue({ members: [] });
 	vi.spyOn(api, "listTrackerVocabularies").mockImplementation(
 		async (_workspaceId, kind) => (kind === "label" ? [BUG, DOCS] : []),
@@ -153,9 +159,67 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 describe("BoardPageSurface filters", () => {
+	it("restores saved filters and density after remounting", async () => {
+		const rendered = await renderBoard();
+		const click = (name: string) =>
+			fireEvent.click(screen.getByRole("button", { name }));
+		const density = () =>
+			screen.getByRole("combobox", {
+				name: "Card density",
+			}) as HTMLSelectElement;
+		fireEvent.change(density(), { target: { value: "Compact" } });
+		chooseLabel("20");
+		expect(
+			screen.getByRole("button", { name: /^Filters/ }).textContent,
+		).toContain("1");
+		fireEvent.change(screen.getByLabelText("View name"), {
+			target: { value: "Bug triage" },
+		});
+		click("Save view");
+		fireEvent.keyDown(screen.getByLabelText("View name"), { key: "Escape" });
+		expect(screen.queryByLabelText("View name")).toBeNull();
+		fireEvent.change(density(), { target: { value: "Comfortable" } });
+		rendered.unmount();
+		await renderBoard();
+		expect(density().value).toBe("Comfortable");
+		expect(screen.getByText("Write docs")).toBeTruthy();
+		openFilters();
+		click("Bug triage");
+		expect(density().value).toBe("Compact");
+		expect(screen.queryByText("Write docs")).toBeNull();
+	});
+	it("keeps views in their workspace and confirms deletion", async () => {
+		const { rerender } = await renderBoard();
+		openFilters();
+		fireEvent.change(screen.getByLabelText("View name"), {
+			target: { value: "Daily review" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Save view" }));
+		workspace.id = 8;
+		await act(async () => rerender(view()));
+		openFilters();
+		expect(screen.queryByText("Daily review")).toBeNull();
+		workspace.id = 7;
+		await act(async () => rerender(view()));
+		openFilters();
+		const remove = screen.getByRole("button", {
+			name: "Delete view Daily review",
+		});
+		const confirm = vi
+			.fn()
+			.mockReturnValueOnce(false)
+			.mockReturnValueOnce(true);
+		vi.stubGlobal("confirm", confirm);
+		fireEvent.click(remove);
+		expect(screen.getByText("Daily review")).toBeTruthy();
+		fireEvent.click(remove);
+		expect(confirm).toHaveBeenCalledTimes(2);
+		expect(screen.queryByText("Daily review")).toBeNull();
+	});
 	it("hides non-matching cards while WIP warnings keep the full board", async () => {
 		await renderBoard();
 		expect(screen.getByText("WIP over in 1 column")).toBeTruthy();
@@ -179,6 +243,7 @@ describe("BoardPageSurface filters", () => {
 		});
 
 		expect(screen.getByText("Write docs")).toBeTruthy();
+		openFilters();
 		expect(
 			(
 				screen.getByRole("combobox", {
