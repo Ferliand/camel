@@ -213,6 +213,23 @@ describe("AppLayout My Work detail overlay", () => {
 		expect(main?.classList.contains("overscroll-contain")).toBe(false);
 	});
 
+	it("renders the workspace when browser storage is blocked", () => {
+		vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+			throw new DOMException("Denied", "SecurityError");
+		});
+		renderLayout("/board");
+		expect(screen.getByTestId("sidebar")).toBeTruthy();
+		expect(screen.getByTestId("outlet")).toBeTruthy();
+	});
+
+	it("renders the workspace when saving sidebar preferences fails", () => {
+		vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+			throw new DOMException("Full", "QuotaExceededError");
+		});
+		renderLayout("/board");
+		expect(screen.getByTestId("outlet")).toBeTruthy();
+	});
+
 	it("puts pages on a surface panel framed by the canvas", () => {
 		const { container } = renderLayout("/tracker");
 		const shell = container.querySelector(".flex.h-dvh");

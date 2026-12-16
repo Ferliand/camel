@@ -38,9 +38,13 @@ function AppLayoutInner() {
 	const { isOpen: settingsOpen, closeSettings } = useSettingsModal();
 	const overlayRequired = workspaceOverlayRequired(workspace);
 	const [mode, setMode] = useSidebarMode();
-	const [collapsed, setCollapsed] = useState(
-		() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1",
-	);
+	const [collapsed, setCollapsed] = useState(() => {
+		try {
+			return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1";
+		} catch {
+			return false;
+		}
+	});
 	const [mobileNavOpen, setMobileNavOpen] = useState(false);
 	const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
 	const location = useLocation();
@@ -52,7 +56,11 @@ function AppLayoutInner() {
 		parseMyWorkDetailState(location.search) !== null;
 
 	useEffect(() => {
-		localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+		try {
+			localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
+		} catch {
+			// Keep the sidebar toggle usable for this session.
+		}
 	}, [collapsed]);
 
 	// Workspace overlays (invite, picker, create) render under the modal, so

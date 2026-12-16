@@ -1,9 +1,11 @@
 // @vitest-environment node
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	chooseInitialWorkspace,
+	clearSavedWorkspaceId,
 	getRemovalRedirect,
+	persistWorkspaceId,
 	planWorkspaceRefresh,
 	WORKSPACE_STORAGE_KEY,
 } from "./workspaceSelection";
@@ -95,4 +97,19 @@ it("environment contract: node without DOM", () => {
 	expect(typeof window).toBe("undefined");
 	expect(typeof document).toBe("undefined");
 	expect(process.env.NODE_ENV).toBe("test");
+});
+
+it("keeps workspace actions usable when storage rejects changes", () => {
+	const denied = () => {
+		throw new Error("Storage unavailable");
+	};
+	vi.stubGlobal("localStorage", { setItem: denied, removeItem: denied });
+	try {
+		expect(() => {
+			persistWorkspaceId(7);
+			clearSavedWorkspaceId();
+		}).not.toThrow();
+	} finally {
+		vi.unstubAllGlobals();
+	}
 });
