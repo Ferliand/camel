@@ -30,7 +30,7 @@ export function MessageThreadRow({
 						<span className="truncate font-bold text-ink">{name}</span>
 						<time
 							dateTime={thread.lastComment.createdAt}
-							className="ml-auto shrink-0 text-[13px] text-neutral-600"
+							className="ml-auto shrink-0 text-[0.8125rem] text-neutral-600"
 						>
 							{formatRelativeTime(thread.lastComment.createdAt)}
 						</time>
@@ -46,7 +46,7 @@ export function MessageThreadRow({
 						<span className="truncate text-sm text-ink">{thread.title}</span>
 					</div>
 					<div className="flex min-w-0 items-center gap-2">
-						<span className="truncate text-[13px] text-neutral-600">
+						<span className="truncate text-[0.8125rem] text-neutral-600">
 							{thread.lastComment.excerpt}
 						</span>
 						{thread.unread && (
