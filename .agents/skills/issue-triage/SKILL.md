@@ -85,7 +85,7 @@ Write the comment to a file in the session scratchpad directory, set `BODY` to i
 
 ## Follow these guardrails
 
-- **Confirm every GitHub write.** Labels, comments, body edits, milestones and assignees are public. A sweep proposal is not consent to apply it.
+- **Confirm every GitHub write.** Labels, comments, body edits, milestones and assignees are public. A sweep proposal is not consent to apply it. Two standing exceptions: the `morning-warmup` skill applies labels and triage comments on its own, and the loop rules in `AGENTS.md` let an agent file an issue after a second opinion agrees.
 - **Never close, reopen or lock an issue** without an explicit per-issue confirmation, even when you labelled it `duplicate` or `wontfix`.
 - **Never edit the issue body** of someone else's issue. Put proposed AC in the triage comment instead.
 - **Never write a bare `@name`** in a comment; GitHub notifies real logins. Use backticks for roles or code.
