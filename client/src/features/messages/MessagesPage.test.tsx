@@ -13,6 +13,16 @@ const useThreads = vi.fn();
 const threadPane = vi.fn((_props: unknown) => (
 	<div data-testid="thread-pane" />
 ));
+vi.mock("../board", () => ({
+	useBoard: () => ({
+		subscribeCardEvents: () => () => {},
+		connectionRevision: 0,
+	}),
+}));
+vi.mock("../notifications", () => ({
+	useNotificationsContext: () => ({ subscribeCreated: () => () => {} }),
+}));
+vi.mock("./useThreadLiveUpdates", () => ({ useThreadLiveUpdates: vi.fn() }));
 vi.mock("./ThreadPane", () => ({
 	ThreadPane: (props: unknown) => threadPane(props),
 }));

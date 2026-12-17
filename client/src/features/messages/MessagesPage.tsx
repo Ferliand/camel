@@ -2,10 +2,13 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { buttonSecondaryClass } from "../../shared/atomClasses";
 import { useWorkspace } from "../../shared/WorkspaceContext";
+import { useBoard } from "../board";
+import { useNotificationsContext } from "../notifications";
 import { MessageThreadRow } from "./MessageThreadRow";
 import { ThreadFilterTabs } from "./ThreadFilterTabs";
 import { ThreadListSkeleton } from "./ThreadListSkeleton";
 import { ThreadPane } from "./ThreadPane";
+import { useThreadLiveUpdates } from "./useThreadLiveUpdates";
 import { useThreads } from "./useThreads";
 
 export function MessagesPage() {
@@ -15,6 +18,20 @@ export function MessagesPage() {
 		cardId !== undefined && /^[1-9]\d*$/.test(cardId) ? Number(cardId) : null;
 	const [filter, setFilter] = useState<"all" | "mentions" | "unread">("all");
 	const state = useThreads(activeWorkspaceId, filter);
+	const { subscribeCardEvents, connectionRevision } = useBoard();
+	const { subscribeCreated } = useNotificationsContext();
+	useThreadLiveUpdates({
+		workspaceId: activeWorkspaceId,
+		openCardId: parsedCardId,
+		subscribeCardEvents,
+		subscribeCreated,
+		connectionRevision,
+		loading: state.loading,
+		upsert: state.upsert,
+		remove: state.remove,
+		clearRead: state.clearRead,
+		refreshFirstPage: state.refreshFirstPage,
+	});
 	return (
 		<div className="grid min-w-0 gap-6 px-4 py-6 md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:px-6">
 			<section className="min-w-0 rounded-lg border border-neutral-200 bg-white shadow-sm">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { MessageThread } from "./messagesTypes";
+import { appendPage, mergePage, upsertThread } from "./threadListMerge";
 
 export type ThreadFilter = "all" | "mentions" | "unread";
 
@@ -42,6 +43,45 @@ export function useThreads(
 		},
 		[applyReadThrough],
 	);
+	const remove = useCallback(
+		(cardId: number) =>
+			setThreads((rows) => rows.filter((row) => row.cardId !== cardId)),
+		[],
+	);
+	const clearRead = useCallback((cardId: number) => {
+		readThrough.current.ids.delete(cardId);
+	}, []);
+	const upsert = useCallback(
+		(row: MessageThread) => {
+			const adjusted = applyReadThrough([row])[0]!;
+			setThreads((rows) => upsertThread(rows, adjusted, filter));
+		},
+		[applyReadThrough, filter],
+	);
+	const refreshFirstPage = useCallback(async () => {
+		if (workspaceId === null) return;
+		const current = scope.current;
+		const snapshot = Math.max(
+			0,
+			...threadsRef.current.map((row) => row.lastComment.id),
+		);
+		try {
+			const data = await api.listMessageThreads(workspaceId, { filter });
+			if (scope.current !== current) return;
+			const incoming = applyReadThrough(data.threads);
+			const lowest = Math.min(...incoming.map((row) => row.lastComment.id));
+			if (data.nextCursor !== null && incoming.length && lowest > snapshot) {
+				setThreads(incoming);
+				setNextCursor(data.nextCursor);
+			} else {
+				setThreads((rows) => mergePage(rows, incoming));
+			}
+		} catch {
+			/* Live refresh failures do not change list error state. */
+		}
+	}, [workspaceId, filter, applyReadThrough]);
+	const threadsRef = useRef(threads);
+	threadsRef.current = threads;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: retryKey intentionally reloads the first page.
 	useEffect(() => {
@@ -58,7 +98,7 @@ export function useThreads(
 			.listMessageThreads(workspaceId, { filter })
 			.then((data) => {
 				if (scope.current !== current) return;
-				setThreads(applyReadThrough(data.threads));
+				setThreads((rows) => mergePage(rows, applyReadThrough(data.threads)));
 				setNextCursor(data.nextCursor);
 			})
 			.catch(() => {
@@ -85,15 +125,9 @@ export function useThreads(
 				filter,
 			});
 			if (scope.current !== current) return;
-			setThreads((previous) => {
-				const seen = new Set(previous.map((thread) => thread.cardId));
-				return [
-					...previous,
-					...applyReadThrough(data.threads).filter(
-						(thread) => !seen.has(thread.cardId),
-					),
-				];
-			});
+			setThreads((previous) =>
+				appendPage(previous, applyReadThrough(data.threads)),
+			);
 			setNextCursor(data.nextCursor);
 		} catch {
 			if (scope.current === current) setLoadMoreError(true);
@@ -115,5 +149,9 @@ export function useThreads(
 		retry,
 		loadMore,
 		markRead,
+		upsert,
+		remove,
+		clearRead,
+		refreshFirstPage,
 	};
 }
