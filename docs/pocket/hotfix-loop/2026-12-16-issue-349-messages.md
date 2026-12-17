@@ -39,6 +39,7 @@
 | C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | DONE | b65fa85a |
 | C8 | After merging main: retarget the #253 typography guard and a11y e2e off the deleted page | AC8 | — | DONE | 04657d05 |
 | C9 | Visible keyboard focus cue on the conversation pane (audit follow-up, #253 pattern) | AC7 | — | DONE | 8d855483 |
+| C10 | Fix two integration-test fixtures that fail on Postgres (first CI run on PR #367) | AC2, AC5 | — | IN_PROGRESS | — |
 
 ## Log
 
@@ -88,6 +89,7 @@
   - AC2 stays FAILING until the CI integration run is green. PR should open with `Refs #349`; switch to `Closes #349` after that run. Push and PR not authorized yet.
 - 2026-12-17 User asked for the pane focus cue to be fixed before the PR. C9 plan approved by the reviewer, round 1. User approved push + draft PR (`Refs #349`) after the fix.
 - 2026-12-17 C9 DONE (8d855483), one worker round. Browser at 375px: Tab to the row + Enter focuses the pane with a computed 2px solid outline; a pointer click in a fresh frame focuses it with no outline.
+- 2026-12-17 PR #367 opened as draft. First CI run: integration job red on two fixtures added by this branch (unread `mentioned` rows in the filter test; made-up `card_id` values hitting the FK in the count test). Both reproduced locally against disposable Postgres/Redis containers. C10 plan approved, round 1. User approved: once CI is green, record AC2 PASS, switch the PR to `Closes #349` and mark it ready.
 
 ## Amendments
 
