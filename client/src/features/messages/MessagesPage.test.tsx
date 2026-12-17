@@ -98,6 +98,18 @@ describe("MessagesPage", () => {
 		expect(placeholder.className).toContain("md:sticky");
 		list.unmount();
 	});
+	it("shows a focus-visible outline on the conversation pane", () => {
+		useThreads.mockReturnValue(emptyState());
+		mount("/messages/7");
+		const pane = screen.getByTestId("thread-pane").parentElement!;
+		expect(pane.getAttribute("tabIndex")).toBe("-1");
+		expect(pane.classList.contains("focus-visible:outline-2")).toBe(true);
+		expect(pane.classList.contains("focus-visible:outline-offset-2")).toBe(
+			true,
+		);
+		expect(pane.classList.contains("focus-visible:outline-focus")).toBe(true);
+		expect(pane.classList.contains("outline-none")).toBe(false);
+	});
 	it("moves mobile scroll and focus into detail and restores them on back", () => {
 		useThreads.mockReturnValue({
 			...emptyState(),

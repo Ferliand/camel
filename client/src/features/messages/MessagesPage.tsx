@@ -106,7 +106,7 @@ export function MessagesPage() {
 			<div
 				ref={paneRef}
 				tabIndex={-1}
-				className={`min-w-0 w-full rounded-lg border border-neutral-200 bg-white text-sm text-neutral-600 shadow-sm outline-none ${cardId === undefined ? "hidden md:block" : ""} md:sticky md:top-6 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto md:block`}
+				className={`min-w-0 w-full rounded-lg border border-neutral-200 bg-white text-sm text-neutral-600 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${cardId === undefined ? "hidden md:block" : ""} md:sticky md:top-6 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto md:block`}
 			>
 				{cardId !== undefined ? (
 					<>
