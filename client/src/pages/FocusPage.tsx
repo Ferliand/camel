@@ -6,6 +6,7 @@ import {
 	BackBar,
 	errorScreen,
 	exitButtonClass,
+	FocusRadio,
 	FocusTaskPicker,
 	FocusTimer,
 	focusLoadingScreen,
@@ -233,6 +234,7 @@ export default function FocusPage() {
 					/>
 				</div>
 
+				<FocusRadio />
 				{focusModeEnabled ? (
 					<button
 						ref={chooseButtonRef}

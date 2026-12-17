@@ -69,7 +69,6 @@ export function useFocusRadio(id?: number, state?: FocusSessionState) {
 	useEffect(() => {
 		setFailed(false);
 		setTitle("");
-		setMuted(false);
 		if (activeId === undefined) return;
 		const audio = new Audio();
 		player.current = audio;
