@@ -3,7 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api";
 import { useBoard } from "../features/board";
-import { FocusTimer, useFocusSession } from "../features/focus";
+import {
+	FocusTaskPicker,
+	FocusTimer,
+	useFocusSession,
+} from "../features/focus";
 import { useWorkspace } from "../shared/WorkspaceContext";
 import type { FocusSession } from "../types";
 
@@ -19,6 +23,21 @@ const focusLoadingScreen = (
 	</div>
 );
 
+function BackToBoardBar({ onBack }: { onBack: () => void }) {
+	return (
+		<div className="flex shrink-0 items-center px-4 py-4 md:px-6">
+			<button
+				type="button"
+				onClick={onBack}
+				className={`-ml-2.5 ${exitButtonClass}`}
+			>
+				<ArrowLeft size={15} aria-hidden />
+				Back to board
+			</button>
+		</div>
+	);
+}
+
 type TaskContent = {
 	title: string;
 	description: string;
@@ -26,7 +45,8 @@ type TaskContent = {
 
 export default function FocusPage() {
 	const navigate = useNavigate();
-	const { activeWorkspaceId, focusSessionHydrated } = useWorkspace();
+	const { activeWorkspaceId, focusSessionHydrated, focusModeEnabled } =
+		useWorkspace();
 	const { subscribeCardEvents, subscribeTrackerEvents } = useBoard();
 	const { session, loading, actionError, start, pause, resume, finish } =
 		useFocusSession();
@@ -38,25 +58,8 @@ export default function FocusPage() {
 	const [taskError, setTaskError] = useState<string | null>(null);
 	const taskLoadGeneration = useRef(0);
 
-	// Redirect only once the session fetch has actually settled. `loading`
-	// alone is not enough: workspace selection and workspacesReady commit
-	// together, so this page can mount while the provider still reports the
-	// loading=false it set on its no-workspace branch. Child effects run
-	// before parent effects, so the guard would fire before the fetch began
-	// and a reload on /focus would bounce to /board with a live session.
-	useEffect(() => {
-		if (
-			!loading &&
-			focusSessionHydrated &&
-			session === null &&
-			!finishingRef.current
-		) {
-			navigate("/board", { replace: true });
-		}
-	}, [loading, focusSessionHydrated, session, navigate]);
-
 	// This surface hides the app chrome, so it needs its own way out. Leaving
-	// does not finish the session — it stays live and the header indicator
+	// does not finish the session — it stays live and the sidebar Focus item
 	// brings the user back.
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -188,7 +191,21 @@ export default function FocusPage() {
 	}
 
 	if (session === null) {
-		return null;
+		// Finish clears the session before it navigates away; keep the loading
+		// screen up so the picker does not flash (and fetch) on the way out.
+		if (finishingRef.current) return focusLoadingScreen;
+		return (
+			<div className="focus-field flex min-h-full flex-col">
+				<BackToBoardBar onBack={() => navigate("/board")} />
+				<div className="flex flex-1 flex-col items-center px-6 pt-[12vh] pb-20">
+					{focusModeEnabled ? (
+						<FocusTaskPicker />
+					) : (
+						<p className="text-sm text-neutral-600">Focus mode is off.</p>
+					)}
+				</div>
+			</div>
+		);
 	}
 
 	if (taskLoading && task === null && taskError === null) {
@@ -215,16 +232,7 @@ export default function FocusPage() {
 
 	return (
 		<div className="focus-field flex min-h-full flex-col">
-			<div className="flex shrink-0 items-center px-4 py-4 md:px-6">
-				<button
-					type="button"
-					onClick={() => navigate("/board")}
-					className={`-ml-2.5 ${exitButtonClass}`}
-				>
-					<ArrowLeft size={15} aria-hidden />
-					Back to board
-				</button>
-			</div>
+			<BackToBoardBar onBack={() => navigate("/board")} />
 
 			<div className="flex flex-1 flex-col items-center justify-center px-6 pb-20">
 				<h1 className="focus-enter max-w-[22ch] text-balance text-center font-sans text-lg font-medium leading-[1.3] tracking-[-0.01em] text-neutral-900 md:text-xl">

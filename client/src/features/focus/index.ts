@@ -7,6 +7,7 @@ export {
 	type FocusEntryButtonProps,
 } from "./FocusEntryButton";
 export { FocusSessionProvider, useFocusSession } from "./FocusSessionContext";
+export { default as FocusTaskPicker } from "./FocusTaskPicker";
 export { default as FocusTimer, type FocusTimerProps } from "./FocusTimer";
 export {
 	computeDisplaySeconds,

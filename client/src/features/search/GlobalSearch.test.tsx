@@ -12,15 +12,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	workspaceId: 1,
-	activeFocus: false,
+	focusMode: true,
 	search: vi.fn(),
 }));
 vi.mock("../../shared/WorkspaceContext", () => ({
 	useWorkspace: () => ({
 		activeWorkspaceId: mocks.workspaceId,
 		activeWorkspace: { name: "Search workspace" },
-		focusModeEnabled: true,
-		hasActiveFocusSession: mocks.activeFocus,
+		focusModeEnabled: mocks.focusMode,
 	}),
 }));
 vi.mock("./searchApi", () => ({ searchApi: { search: mocks.search } }));
@@ -58,7 +57,7 @@ afterEach(() => {
 	cleanup();
 	vi.resetAllMocks();
 	mocks.workspaceId = 1;
-	mocks.activeFocus = false;
+	mocks.focusMode = true;
 });
 const task = {
 	kind: "task",
@@ -315,17 +314,18 @@ describe("Settings from search", () => {
 	});
 });
 
-it("only offers the Focus route when an active session can open it", async () => {
+it("offers the Focus route whenever focus mode is on (#363)", async () => {
 	mocks.search.mockResolvedValue([]);
 	const view = render(<App />);
 	fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 	fireEvent.change(await screen.findByRole("combobox"), {
 		target: { value: "focus" },
 	});
-	await screen.findByText("No results. Try another search.");
-	mocks.activeFocus = true;
-	view.rerender(<App />);
 	expect(
-		screen.getByRole("option", { name: /Focus/ }).getAttribute("href"),
+		(await screen.findByRole("option", { name: /Focus/ })).getAttribute("href"),
 	).toBe("/focus");
+	mocks.focusMode = false;
+	view.rerender(<App />);
+	await screen.findByText("No results. Try another search.");
+	expect(screen.queryByRole("option", { name: /Focus/ })).toBeNull();
 });
