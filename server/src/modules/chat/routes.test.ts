@@ -1,6 +1,7 @@
 import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveChatMessageAction } from "./chat-helpers.js";
 
 const mockRunChatTurn = vi.fn();
 const mockCheckChatLimit = vi.fn();
@@ -59,9 +60,8 @@ vi.mock("../../lib/helpers.js", () => ({
 	lookupMembership: vi.fn().mockResolvedValue("member"),
 }));
 
-describe("resolveMessageAction (chat)", () => {
-	it("maps send and retry actions", async () => {
-		const { resolveChatMessageAction } = await import("./routes.js");
+describe("resolveChatMessageAction (chat helper)", () => {
+	it("maps send and retry actions", () => {
 		expect(resolveChatMessageAction({ message: " hi " })).toEqual({
 			kind: "send",
 			message: "hi",
