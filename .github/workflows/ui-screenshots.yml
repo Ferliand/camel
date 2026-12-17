@@ -69,6 +69,8 @@ jobs:
       # localhost server only, and the repo id of the test connection below.
       GITHUB_WEBHOOK_SECRET: ci-webhook-secret-not-a-real-secret
       GITHUB_E2E_REPO_ID: "269000269"
+      # Focus picker e2e (#363): the Focus page and picker need focus mode on.
+      FOCUS_MODE_ENABLED: "true"
 
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -175,6 +177,21 @@ jobs:
           BASE_URL: http://127.0.0.1:5173
           E2E_BROWSERS: chromium,webkit
         run: npm run test:e2e
+
+      # The main e2e run uses about 95 of the 100 logins allowed per 15 minutes,
+      # so the focus e2e (#363) gets its own reset and runs even if that failed.
+      - name: Reset the auth rate limit again (CI Redis only)
+        if: ${{ !cancelled() }}
+        run: |
+          deleted=$(docker exec "${{ job.services.redis.id }}" sh -c \
+            "redis-cli --scan --pattern 'ratelimit:auth:ip:*' | xargs -r redis-cli del")
+          echo "Deleted auth rate-limit keys: ${deleted:-0}"
+
+      - name: Run focus e2e tests
+        if: ${{ !cancelled() }}
+        env:
+          BASE_URL: http://127.0.0.1:5173
+        run: npm run test:e2e:focus
 
       - name: Show app log
         if: failure()
