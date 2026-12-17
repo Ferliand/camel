@@ -109,6 +109,50 @@ describe("SSE connection revisions", () => {
 	});
 });
 
+describe("comment.created handling", () => {
+	it("dispatches only current workspace comments and still schedules refresh", async () => {
+		const { result } = renderHook(useBoard, { wrapper });
+		const stream = MockEventSource.instances[0];
+		const listener = vi.fn();
+		const unsubscribe = result.current.subscribeCardEvents(listener);
+
+		await act(async () => {
+			stream.onmessage?.({
+				data: JSON.stringify({
+					type: "comment.created",
+					actor: "Rafi",
+					cardId: 42,
+					workspaceId: 7,
+				}),
+			});
+		});
+		expect(listener).toHaveBeenCalledWith(
+			expect.objectContaining({ type: "comment.created", cardId: 42 }),
+		);
+		await waitFor(() => expect(mocks.getBoard).toHaveBeenCalledTimes(2));
+
+		listener.mockClear();
+		const callsBeforeOtherWorkspace = mocks.getBoard.mock.calls.length;
+		await act(async () => {
+			stream.onmessage?.({
+				data: JSON.stringify({
+					type: "comment.created",
+					actor: "Rafi",
+					cardId: 43,
+					workspaceId: 9,
+				}),
+			});
+		});
+		expect(listener).not.toHaveBeenCalled();
+		await waitFor(() =>
+			expect(mocks.getBoard).toHaveBeenCalledTimes(
+				callsBeforeOtherWorkspace + 1,
+			),
+		);
+		unsubscribe();
+	});
+});
+
 describe("membership.removed handling", () => {
 	const personalWorkspace = {
 		id: 1,
