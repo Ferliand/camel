@@ -11,6 +11,7 @@ import {
 	MessageSquare,
 	Settings,
 	SquareKanban,
+	Timer,
 } from "lucide-react";
 import type { Mode } from "./shared";
 
@@ -29,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
 		icon: Briefcase,
 		tint: "bg-cat-lavender-200 text-cat-lavender-700",
 	},
+	{ to: "/focus", label: "Focus", icon: Timer },
 	{
 		to: "/board",
 		label: "Board",
@@ -92,6 +94,7 @@ export const NAV_ITEMS: NavItem[] = [
 export const KANBAN_NAV = NAV_ITEMS.filter((i) =>
 	[
 		"/my-work",
+		"/focus",
 		"/board",
 		"/projects",
 		"/tracker",
@@ -100,8 +103,16 @@ export const KANBAN_NAV = NAV_ITEMS.filter((i) =>
 	].includes(i.to),
 );
 export const AGENT_NAV = NAV_ITEMS.filter((i) =>
-	["/my-work", "/agent", "/chat", "/history"].includes(i.to),
+	["/my-work", "/focus", "/agent", "/chat", "/history"].includes(i.to),
 );
+
+/** Focus is listed only while the workspace has focus mode on (#363). */
+export function visibleNav(
+	items: NavItem[],
+	focusModeEnabled: boolean,
+): NavItem[] {
+	return focusModeEnabled ? items : items.filter((i) => i.to !== "/focus");
+}
 export const AGENT_PATHS = ["/agent", "/chat", "/history"];
 export const SETTINGS_ITEM = NAV_ITEMS.find((i) => i.to === "/settings")!;
 

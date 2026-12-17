@@ -9,10 +9,15 @@ import { StarredSidebar } from "../../features/starred";
 import { CountBadge } from "../../shared/CountBadge";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
-import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
+import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM, visibleNav } from "./navItems";
 import { SidebarProjects } from "./SidebarProjects";
 import { SignOutPopover } from "./SignOutPopover";
-import { type Mode, navLinkClass } from "./shared";
+import {
+	FocusActiveDot,
+	focusNavLabel,
+	type Mode,
+	navLinkClass,
+} from "./shared";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 /* ------------------------------------------------------------------ */
@@ -32,7 +37,13 @@ export default function Sidebar({
 	mode,
 	onModeChange,
 }: SidebarProps) {
-	const { activeWorkspaceId, logout, settings } = useWorkspace();
+	const {
+		activeWorkspaceId,
+		logout,
+		settings,
+		focusModeEnabled = false,
+		hasActiveFocusSession = false,
+	} = useWorkspace();
 	const { unreadCount } = useNotificationsContext();
 	const labelClass = collapsed
 		? "hidden"
@@ -45,7 +56,10 @@ export default function Sidebar({
 		void logout();
 	}, [logout]);
 
-	const activeNav = mode === "kanban" ? KANBAN_NAV : AGENT_NAV;
+	const activeNav = visibleNav(
+		mode === "kanban" ? KANBAN_NAV : AGENT_NAV,
+		focusModeEnabled,
+	);
 
 	return (
 		<aside
@@ -92,15 +106,18 @@ export default function Sidebar({
 				aria-label="Main"
 			>
 				{activeNav.map(({ to, label, icon: Icon }) => {
+					const focusActive = to === "/focus" && hasActiveFocusSession;
+					const name = focusActive ? focusNavLabel(true) : label;
 					const link = (
 						<NavLink
 							key={to}
 							to={to}
-							className={navLinkClass}
-							title={label}
-							aria-label={collapsed ? label : undefined}
+							className={(state) => `${navLinkClass(state)} relative`}
+							title={name}
+							aria-label={collapsed || focusActive ? name : undefined}
 						>
 							<Icon size={18} className="shrink-0" aria-hidden />
+							{focusActive && <FocusActiveDot />}
 							<span className={labelClass}>{label}</span>
 							{to === "/my-work" && <MyWorkCountBadge />}
 							{to === "/inbox" && (

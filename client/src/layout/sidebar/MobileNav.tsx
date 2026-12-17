@@ -7,9 +7,15 @@ import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
-import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
+import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM, visibleNav } from "./navItems";
 import { SignOutPopover } from "./SignOutPopover";
-import { type Mode, navLinkClass, workspaceOverlayRequired } from "./shared";
+import {
+	FocusActiveDot,
+	focusNavLabel,
+	type Mode,
+	navLinkClass,
+	workspaceOverlayRequired,
+} from "./shared";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 interface MobileNavProps {
@@ -26,7 +32,12 @@ export function MobileNav({
 	onModeChange,
 }: MobileNavProps) {
 	const workspace = useWorkspace();
-	const { logout, settings } = workspace;
+	const {
+		logout,
+		settings,
+		focusModeEnabled = false,
+		hasActiveFocusSession = false,
+	} = workspace;
 	const { isOpen: settingsOpen, openSettings } = useSettingsModal();
 	// The drawer's trigger, so Settings can hand focus back to it on close.
 	const drawerOpenerRef = useRef<HTMLElement | null>(null);
@@ -78,7 +89,10 @@ export function MobileNav({
 		void logout();
 	};
 
-	const activeNav = mode === "kanban" ? KANBAN_NAV : AGENT_NAV;
+	const activeNav = visibleNav(
+		mode === "kanban" ? KANBAN_NAV : AGENT_NAV,
+		focusModeEnabled,
+	);
 
 	if (!open || workspaceDialogOpen) return null;
 	return (
@@ -137,20 +151,25 @@ export function MobileNav({
 					className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
 					aria-label="Main"
 				>
-					{activeNav.map(({ to, label, icon: Icon }) => (
-						<NavLink
-							key={to}
-							to={to}
-							onClick={close}
-							className={({ isActive }) =>
-								`${navLinkClass({ isActive })} min-h-11 text-base`
-							}
-						>
-							<Icon size={20} className="shrink-0" aria-hidden />
-							{label}
-							{to === "/my-work" && <MyWorkCountBadge />}
-						</NavLink>
-					))}
+					{activeNav.map(({ to, label, icon: Icon }) => {
+						const focusActive = to === "/focus" && hasActiveFocusSession;
+						return (
+							<NavLink
+								key={to}
+								to={to}
+								onClick={close}
+								aria-label={focusActive ? focusNavLabel(true) : undefined}
+								className={({ isActive }) =>
+									`${navLinkClass({ isActive })} relative min-h-11 text-base`
+								}
+							>
+								<Icon size={20} className="shrink-0" aria-hidden />
+								{focusActive && <FocusActiveDot />}
+								{label}
+								{to === "/my-work" && <MyWorkCountBadge />}
+							</NavLink>
+						);
+					})}
 					<StarredSidebar onNavigate={close} />
 				</nav>
 

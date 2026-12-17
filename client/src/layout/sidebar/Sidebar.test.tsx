@@ -712,3 +712,58 @@ describe("sidebar Settings button", () => {
 		expect(screen.getByTestId("location").textContent).toBe("/board");
 	});
 });
+
+describe("Focus nav item (#363)", () => {
+	afterEach(cleanup);
+
+	function mockWorkspace(focus: {
+		focusModeEnabled: boolean;
+		hasActiveFocusSession?: boolean;
+	}) {
+		mockUseWorkspace.mockReturnValue({
+			createWorkspaceOpen: false,
+			logout: vi.fn(),
+			pendingInvites: [],
+			pickerRequired: false,
+			remindedInviteIds: [],
+			settings: { boardName: "Camel", logoPath: null },
+			switchConfirm: { open: false },
+			hasActiveFocusSession: false,
+			...focus,
+		});
+	}
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("links to /focus in the %s when focus mode is on", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: true });
+		mount();
+		expect(
+			screen.getByRole("link", { name: "Focus" }).getAttribute("href"),
+		).toBe("/focus");
+	});
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("hides Focus in the %s when focus mode is off", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: false });
+		mount();
+		expect(screen.queryByRole("link", { name: /^Focus/ })).toBeNull();
+	});
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("marks Focus as active in the %s while a session is live", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: true, hasActiveFocusSession: true });
+		mount();
+		const link = screen.getByRole("link", { name: "Focus, session active" });
+		expect(link.getAttribute("href")).toBe("/focus");
+		expect(link.querySelector("[data-focus-active-dot]")).toBeTruthy();
+	});
+});

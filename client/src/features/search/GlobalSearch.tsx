@@ -80,12 +80,10 @@ export function GlobalSearch() {
 	const remote = useSearchResults(open, activeWorkspaceId, query);
 	const { openSettings } = useSettingsModal();
 	const term = query.trim().toLowerCase();
-	const pages = [
-		...NAV_ITEMS,
-		...(focusModeEnabled && hasActiveFocusSession
-			? [{ to: "/focus", label: "Focus" }]
-			: []),
-	]
+	const pages = NAV_ITEMS.filter(
+		(page) =>
+			page.to !== "/focus" || (focusModeEnabled && hasActiveFocusSession),
+	)
 		.filter((page) => page.label.toLowerCase().includes(term))
 		.map((page) => ({ title: page.label, href: page.to, kind: "page" }));
 	const rows: Row[] = [...pages, ...remote.rows];

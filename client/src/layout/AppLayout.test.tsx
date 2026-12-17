@@ -396,23 +396,18 @@ describe("AppLayout My Work detail overlay", () => {
 		).toBeTruthy();
 	});
 
-	it("shows the focus indicator beside Inbox on Board", () => {
+	it("keeps the header free of a Focus control while a session is live (#363)", () => {
+		mockUseWorkspace.mockReturnValue({
+			user: null,
+			settings: { boardName: "Camel", logoPath: null },
+			focusModeEnabled: true,
+			hasActiveFocusSession: true,
+		});
 		mockFocusSession.mockReturnValue({ session: { id: 1 }, loading: false });
 		renderLayout("/board");
 		const header = within(screen.getByRole("banner"));
-		const focus = header.getByRole("button", { name: "Focus active" });
-		expect(focus.nextElementSibling).toBe(
-			header.getByRole("button", { name: "Notifikasi" }),
-		);
-	});
-
-	it("keeps the focus indicator usable outside Board", () => {
-		mockFocusSession.mockReturnValue({ session: { id: 1 }, loading: false });
-		renderLayout("/my-work");
-		fireEvent.click(screen.getByRole("button", { name: "Focus active" }));
-		expect(
-			screen.getByRole("heading", { name: "Focus destination" }),
-		).toBeTruthy();
+		expect(header.queryByRole("button", { name: /focus/i })).toBeNull();
+		expect(header.queryByRole("link", { name: /focus/i })).toBeNull();
 	});
 
 	it.each([
