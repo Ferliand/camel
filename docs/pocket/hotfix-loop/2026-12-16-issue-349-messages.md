@@ -38,6 +38,7 @@
 | C7a | Mobile list/detail with Back | AC7 | — | DONE | 935e8f1c, ce0dbe8a |
 | C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | DONE | b65fa85a |
 | C8 | After merging main: retarget the #253 typography guard and a11y e2e off the deleted page | AC8 | — | DONE | 04657d05 |
+| C9 | Visible keyboard focus cue on the conversation pane (audit follow-up, #253 pattern) | AC7 | — | IN_PROGRESS | — |
 
 ## Log
 
@@ -85,6 +86,7 @@
   - Independent audit (fresh context, opus, read-only): AUDIT: PASS, AC1-AC8 MET, no closing keywords in commits. AC2 and the AC5 SQL were judged by reading code and tests; they have not executed against Postgres.
   - Non-blocking findings from the audit, not fixed: (1) thread `unread` excludes `source_deleted` notifications while the bell count includes them; (2) a thread read while on the Unread tab stays listed until the tab reloads; (3) `POST /notifications/cards/:cardId/read` returns 200 with `markedCount: 0` for a card outside the workspace instead of 404.
   - AC2 stays FAILING until the CI integration run is green. PR should open with `Refs #349`; switch to `Closes #349` after that run. Push and PR not authorized yet.
+- 2026-12-17 User asked for the pane focus cue to be fixed before the PR. C9 plan approved by the reviewer, round 1. User approved push + draft PR (`Refs #349`) after the fix.
 
 ## Amendments
 
