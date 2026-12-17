@@ -47,11 +47,13 @@ gh pr list --state open --limit 100 --json number,title,isDraft,isCrossRepositor
   --jq "[.[] | .comments |= [.[] | select(.author.login==\"$ME\") | .body | select(startswith(\"<!-- camel-warmup sha=\"))]]"
 gh issue list --state open --limit 200 --json number,title,labels,updatedAt,comments \
   --jq '[.[] | .comments |= [.[] | {author: .author.login, createdAt, body: (.body | .[0:600])}]]'
+gh issue list --state open --limit 200 --json number,body | python3 -c \
+  'import json,sys,hashlib; print(json.dumps({str(i["number"]): hashlib.sha256(i["body"].encode()).hexdigest()[:16] for i in json.load(sys.stdin)}))'
 ```
 
 Take the newest completed run per workflow. If any of them failed, `main` is red: that is the first line of the report, marked P1. Do not file an issue for it.
 
-Load the state file `"$(git rev-parse --git-common-dir)/morning-warmup/state"`, a JSON object (create it as `{}` when missing). It maps an issue number to the `createdAt` of the newest comment a previous pass already examined.
+Load the state file `"$(git rev-parse --git-common-dir)/morning-warmup/state"`, a JSON object (create it as `{}` when missing). It maps an issue number to `{"comment": <createdAt of the newest comment a previous pass examined>, "body": <body hash from the last command above>}`.
 
 ### Step 2: Review open pull requests
 
@@ -71,6 +73,7 @@ An issue needs triage when any of these holds:
 - **No priority label**, or **no status label** (`ready`, `question`, `needs-decision`, `blocked`). Issues labelled `epic`, and issues whose latest triage comment says `Status: umbrella`, need no status label.
 - **No triage comment**, so size and flags are unknown.
 - **New human input**: a comment that is not a bot's, is not a triage comment, is newer than the latest triage comment, and is newer than the issue's entry in the state file.
+- **Body edited**: the issue's body hash differs from the `body` hash in its state entry. A missing entry is a baseline, not an edit.
 - **Blocker resolved**: it carries `blocked`, or its latest triage comment says `blocked by #M`, and `#M` is now closed or merged (`gh issue view M --json state` or `gh pr view M --json state`).
 
 Triage at most 15 issues per run, most recently updated first; list the rest as "pending triage" in the report.
@@ -84,13 +87,13 @@ gh issue comment N --body-file <scratchpad file>
 
 - Set a priority only when the issue has none. To change an existing one, put old value, new value and reason in the report.
 - When the pass finds nothing new, post nothing and list the issue as "checked, no change".
-- After each issue, record its newest comment's `createdAt` in the state file, so a re-run the same day does not re-examine the same comment.
+- At the end of the run, record every open issue's newest comment `createdAt` and current body hash in the state file, so a re-run does not re-examine the same comment or body.
 
 **Stale check.** For issues already triaged with no update for 30 or more days, run the `issue-triage` stale check, at most 10 per run, oldest first. Its close verdicts become close candidates. Do not add `wontfix`, `duplicate` or `invalid`; the user decides.
 
 ### Step 4: Recommend today's work
 
-Read size, flags and route from each issue's latest triage comment (`Size / route:` and `Flags:` lines). Write the report in the format in [`references/report.md`](references/report.md), which defines five buckets and the order of precedence when an issue fits more than one:
+Read size, flags and route from each issue's latest triage comment (`Size / route:` and `Flags:` lines). If an older triage comment lacks a line, take it from the newest triage comment that has it. Write the report in the format in [`references/report.md`](references/report.md), which defines five buckets and the order of precedence when an issue fits more than one:
 
 1. **Quick wins**
 2. **Bugs**
