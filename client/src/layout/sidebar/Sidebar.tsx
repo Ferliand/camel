@@ -1,6 +1,7 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { NavLink } from "react-router";
+import { FocusRadioActions } from "../../features/focus";
 import { MyWorkCountBadge, MyWorkNudgeCard } from "../../features/my-work";
 import { SearchButton } from "../../features/search";
 import { useSettingsModal } from "../../features/settings";
@@ -120,6 +121,13 @@ export default function Sidebar({
 							{to === "/my-work" && <MyWorkCountBadge />}
 						</NavLink>
 					);
+					if (focusActive)
+						return (
+							<div key={to}>
+								{link}
+								<FocusRadioActions layout={collapsed ? "rail" : "desktop"} />
+							</div>
+						);
 					// Projects carries its own project list as an accordion.
 					return to === "/projects" &&
 						!collapsed &&

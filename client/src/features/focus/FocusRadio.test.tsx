@@ -6,7 +6,7 @@ import {
 	screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { FocusRadio, RadioProvider } from "./FocusRadio";
+import { FocusRadio, FocusRadioActions, RadioProvider } from "./FocusRadio";
 import type { FocusSessionState } from "./focusTypes";
 
 vi.mock("../../api", () => ({
@@ -122,4 +122,29 @@ it("ignores a rejected retry after pause", async () => {
 	h.rerender(view("paused"));
 	await act(async () => reject(Error()));
 	expect(screen.queryByRole("status")).toBeNull();
+});
+it("keeps playing when the focus route gives way to sidebar controls", async () => {
+	const h = render(view("running"));
+	await act(async () => {
+		click("Play Lo-fi radio");
+	});
+	const original = audio;
+	h.rerender(
+		<RadioProvider id={1} state="running">
+			<FocusRadioActions />
+		</RadioProvider>,
+	);
+	expect(audio).toBe(original);
+	expect(pause).not.toHaveBeenCalled();
+	click("Mute Lo-fi radio");
+	expect(audio.muted).toBe(true);
+	expect(play).toHaveBeenCalledTimes(1);
+	click("Unmute Lo-fi radio");
+	expect(audio.muted).toBe(false);
+	click("Pause Lo-fi radio");
+	expect(pause).toHaveBeenCalled();
+	await act(async () => {
+		click("Play Lo-fi radio");
+	});
+	expect(play).toHaveBeenCalledTimes(2);
 });

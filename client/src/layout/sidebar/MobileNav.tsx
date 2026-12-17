@@ -1,6 +1,7 @@
 import { LogOut, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
+import { FocusRadioActions } from "../../features/focus";
 import { MyWorkCountBadge } from "../../features/my-work";
 import { SearchButton } from "../../features/search";
 import { useSettingsModal } from "../../features/settings";
@@ -154,7 +155,7 @@ export function MobileNav({
 				>
 					{activeNav.map(({ to, label, icon: Icon }) => {
 						const focusActive = to === "/focus" && hasActiveFocusSession;
-						return (
+						const link = (
 							<NavLink
 								key={to}
 								to={to}
@@ -169,6 +170,14 @@ export function MobileNav({
 								{label}
 								{to === "/my-work" && <MyWorkCountBadge />}
 							</NavLink>
+						);
+						return focusActive ? (
+							<div key={to}>
+								{link}
+								<FocusRadioActions />
+							</div>
+						) : (
+							link
 						);
 					})}
 					<StarredSidebar onNavigate={close} />

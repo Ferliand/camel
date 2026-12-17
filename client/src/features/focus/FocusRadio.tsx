@@ -1,4 +1,4 @@
-import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Pause, Play, RefreshCw, Volume2, VolumeX } from "lucide-react";
 import { createContext, type ReactNode, useContext } from "react";
 import type { FocusSessionState } from "./focusTypes";
 import { useFocusRadio } from "./useFocusRadio";
@@ -25,36 +25,22 @@ const button =
 export function FocusRadio() {
 	const radio = useContext(RadioContext);
 	if (!radio) return null;
-	const { enabled, volume, muted, running, title } = radio;
-	const Icon = enabled ? Pause : Play;
-	const Sound = muted || volume === 0 ? VolumeX : Volume2;
+	const { enabled, volume, running, title } = radio;
 	return (
 		<section aria-label="Lo-fi radio" className="mt-8 w-full max-w-xs">
 			<div className="flex items-center gap-1 rounded-lg bg-primary-100 p-2">
-				<button
-					type="button"
-					className={button}
-					aria-label={enabled ? "Pause Lo-fi radio" : "Play Lo-fi radio"}
-					onClick={radio.toggle}
-				>
-					<Icon size={18} fill="currentColor" aria-hidden />
-				</button>
-				<div className="min-w-0 flex-1">
-					<p className="text-sm font-semibold text-neutral-900">Lo-fi radio</p>
-					{enabled && !(running && radio.failed) && (
-						<p className="truncate text-xs text-neutral-600">
-							{running ? title || "Loading…" : "Plays with timer"}
+				<Controls radio={radio}>
+					<div className="min-w-0 flex-1">
+						<p className="text-sm font-semibold text-neutral-900">
+							Lo-fi radio
 						</p>
-					)}
-				</div>
-				<button
-					type="button"
-					className={button}
-					aria-label={muted ? "Unmute Lo-fi radio" : "Mute Lo-fi radio"}
-					onClick={radio.toggleMute}
-				>
-					<Sound size={17} aria-hidden />
-				</button>
+						{enabled && !(running && radio.failed) && (
+							<p className="truncate text-xs text-neutral-600">
+								{running ? title || "Loading…" : "Plays with timer"}
+							</p>
+						)}
+					</div>
+				</Controls>
 				<input
 					type="range"
 					aria-label="Lo-fi volume"
@@ -82,5 +68,66 @@ export function FocusRadio() {
 				</div>
 			)}
 		</section>
+	);
+}
+
+type Radio = ReturnType<typeof useFocusRadio>;
+function Controls({ radio, children }: { radio: Radio; children?: ReactNode }) {
+	const { enabled, muted, volume } = radio;
+	const Icon = enabled ? Pause : Play;
+	const Sound = muted || volume === 0 ? VolumeX : Volume2;
+	return (
+		<>
+			<button
+				type="button"
+				className={button}
+				aria-label={enabled ? "Pause Lo-fi radio" : "Play Lo-fi radio"}
+				onClick={radio.toggle}
+			>
+				<Icon size={18} fill="currentColor" aria-hidden />
+			</button>
+			{children}
+			<button
+				type="button"
+				className={button}
+				aria-label={muted ? "Unmute Lo-fi radio" : "Mute Lo-fi radio"}
+				onClick={radio.toggleMute}
+			>
+				<Sound size={17} aria-hidden />
+			</button>
+		</>
+	);
+}
+export function FocusRadioActions({
+	layout = "mobile",
+}: {
+	layout?: "mobile" | "rail" | "desktop";
+}) {
+	const radio = useContext(RadioContext);
+	if (!radio?.running) return null;
+	const direction =
+		layout === "mobile"
+			? ""
+			: layout === "rail"
+				? "flex-col"
+				: "flex-col lg:flex-row";
+	return (
+		<div
+			role="group"
+			aria-label="Lo-fi radio"
+			className={`flex items-center justify-center ${direction}`}
+		>
+			<Controls radio={radio} />
+			{radio.enabled && radio.failed && (
+				<button
+					type="button"
+					className={button}
+					aria-label="Retry radio"
+					onClick={radio.retry}
+				>
+					<RefreshCw size={16} aria-hidden />
+				</button>
+			)}
+		</div>
 	);
 }
