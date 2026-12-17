@@ -12,7 +12,7 @@
 
 | AC | Statement | Status | Evidence |
 |----|-----------|--------|----------|
-| AC1 | Kanban-mode nav shows "Messages" (not "Inbox") linking to `/messages`; visiting `/inbox` redirects to `/messages`. | FAILING | — |
+| AC1 | Kanban-mode nav shows "Messages" (not "Inbox") linking to `/messages`; visiting `/inbox` redirects to `/messages`. | PASS | 3b5e1b78: `navItems.test.ts` and `LegacyInboxRedirect.test.tsx` green; browser check against API 3061: sidebar shows Messages, `/inbox` landed on `/messages`. |
 | AC2 | A threads endpoint returns the workspace's board cards (not tracker items, not deleted) with ≥1 comment, ordered by latest comment desc. Each thread has card key, title, status, latest comment (author, excerpt, time), comment count, `unread` and `mentioned` for the current user. Cursor pagination; zod-validated input (400). | FAILING | Implemented in 4a3428e4; unit/route tests green. SQL semantics (multi-page, tracker/deleted exclusion) pending CI integration run; re-check at closing gate. |
 | AC3 | Messages page lists threads (avatar, card key chip, title, excerpt, relative time, unread dot) with All / Mentions / Unread tabs, plus loading, empty and error states. | FAILING | — |
 | AC4 | Selecting a thread opens a pane with card key, status, title, "Open task" action, full comment thread chronological, and a composer (@mention, images). A sent reply appears in the thread. | FAILING | — |
@@ -27,7 +27,7 @@
 |---|-------|-----------|----------|--------|--------|
 | C1 | Server threads endpoint (new `messages` module) | AC2 | — | DONE | 4a3428e4 |
 | C2 | Server mark-read notifications by card | — | AC5 | DONE | 4b739998 |
-| C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | TODO | — |
+| C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | DONE | 3b5e1b78 |
 | C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | TODO | — |
 | C5 | Thread pane + composer + mark-read on open | AC4, AC5 | — | TODO | — |
 | C6 | Realtime via `subscribeCardEvents` `comment.created` | AC6 | — | TODO | — |
@@ -54,3 +54,8 @@
 - Requirements carried to C5 from the C2 review: (a) client `readNotification` ignores ids outside the loaded page, so the bell's `useNotifications` instance must refresh its count after a card read; (b) clicking a notification while the thread open marks it read can make `PATCH /:id/read` return 404 and trigger client `retry()`; handle or avoid the double read.
 - 2026-12-17 C2 DONE (4b739998). One worker round; foreman read the diff and ran the checks: `make check`, `make typecheck`, `npm run test:feature-modules`, focused notification and messages tests green. Integration test is CI-only. AC5 stays FAILING until C5.
 - 2026-12-17 User approved local merge of C2 and asked for C3 with worker `gpt-6-luna`.
+- 2026-12-17 C3 started, worker `gpt-6-luna`, task `349-c3`. Plan review round 1 BLOCKED (new files under `client/src/pages/` fail FM-RULE-1), round 2 APPROVED: page and tests in `features/messages/`, one route `messages/:cardId?`, `/inbox` redirect, nav rename with badge behavior unchanged, `Load more` included, screenshot scripts retargeted (inbox thread shot moves to the bell), robots.txt updated.
+- Carried to C5 from the C3 review: the pane column needs its own sticky/internal scroll (`<main>` owns page scroll), and `FloatingChatButton` (fixed bottom-right) overlaps the right pane.
+- Open product question for the user: keep or drop the notification unread badge on the Messages nav item (the bell already shows the count).
+- 2026-12-17 C3 DONE (3b5e1b78). Two worker rounds (round 1 stopped before tests). Foreman read the diff and ran: 10 focused client test files, `make check` (also after commit), `make typecheck`, `npm run test:feature-modules`, all green; browser check listed thread RW-1 and opened `/messages/648`. `ui-screenshots-collab.mjs` was only syntax-checked; first real run is in CI.
+- Carried to C4: the "Messages" title renders twice (app header h1 and list panel h2).
