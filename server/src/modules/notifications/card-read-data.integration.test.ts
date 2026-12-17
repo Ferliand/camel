@@ -8,7 +8,10 @@ import {
 } from "../../db/collab-fixture.test-support.js";
 import { db } from "../../db/kysely.js";
 import { pool } from "../../db/pool.js";
-import { markCardCommentNotificationsRead } from "./card-read-data.js";
+import {
+	countUnreadNotifications,
+	markCardCommentNotificationsRead,
+} from "./card-read-data.js";
 
 const BASE = 2420;
 let fx: CollabFixture;
@@ -132,6 +135,29 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					cardId,
 				),
 			).toEqual([]);
+		});
+
+		it("counts unread notifications for only this user and workspace", async () => {
+			const before = await countUnreadNotifications(
+				db,
+				fx.workspaceId,
+				fx.member.id,
+			);
+			await notification(fx.member.id, fx.workspaceId, 91001, "mentioned");
+			await notification(fx.member.id, fx.workspaceId, 91002, "commented", {
+				readAt: new Date(),
+			});
+			await notification(fx.outsider.id, fx.workspaceId, 91003, "mentioned");
+			await notification(
+				fx.member.id,
+				fx.foreignWorkspaceId,
+				91004,
+				"mentioned",
+			);
+
+			expect(
+				await countUnreadNotifications(db, fx.workspaceId, fx.member.id),
+			).toBe(before + 1);
 		});
 	},
 );

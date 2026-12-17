@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	lookupMembership: vi.fn(),
 	markCardCommentNotificationsRead: vi.fn(),
+	countUnreadNotifications: vi.fn(),
 	pushReadEvent: vi.fn(),
 	pushNotificationToUser: vi.fn(),
 	pushReadAllEvent: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("../../lib/helpers.js", () => ({
 	lookupMembership: mocks.lookupMembership,
 }));
 vi.mock("./card-read-data.js", () => ({
+	countUnreadNotifications: mocks.countUnreadNotifications,
 	markCardCommentNotificationsRead: mocks.markCardCommentNotificationsRead,
 }));
 vi.mock("./sse.js", () => ({
@@ -41,6 +43,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.lookupMembership.mockResolvedValue("member");
 	mocks.markCardCommentNotificationsRead.mockResolvedValue([11, 12]);
+	mocks.countUnreadNotifications.mockResolvedValue(4);
 });
 
 describe("POST /notifications/cards/:cardId/read", () => {
@@ -49,7 +52,12 @@ describe("POST /notifications/cards/:cardId/read", () => {
 			"/api/workspaces/5/notifications/cards/9/read",
 		);
 		expect(res.status).toBe(200);
-		expect(res.body).toEqual({ ok: true, markedCount: 2 });
+		expect(res.body).toEqual({
+			ok: true,
+			markedCount: 2,
+			markedIds: [11, 12],
+			unreadCount: 4,
+		});
 		expect(mocks.markCardCommentNotificationsRead).toHaveBeenCalledWith(
 			expect.anything(),
 			5,
@@ -66,7 +74,12 @@ describe("POST /notifications/cards/:cardId/read", () => {
 			"/api/workspaces/5/notifications/cards/9/read",
 		);
 		expect(res.status).toBe(200);
-		expect(res.body).toEqual({ ok: true, markedCount: 0 });
+		expect(res.body).toEqual({
+			ok: true,
+			markedCount: 0,
+			markedIds: [],
+			unreadCount: 4,
+		});
 		expect(mocks.pushReadEvent).not.toHaveBeenCalled();
 	});
 

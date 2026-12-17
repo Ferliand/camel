@@ -2,16 +2,22 @@ import express from "express";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockListThreads, mockLookupMembership } = vi.hoisted(() => ({
-	mockListThreads: vi.fn(),
-	mockLookupMembership: vi.fn(),
-}));
+const { mockListThreads, mockGetThread, mockLookupMembership } = vi.hoisted(
+	() => ({
+		mockListThreads: vi.fn(),
+		mockGetThread: vi.fn(),
+		mockLookupMembership: vi.fn(),
+	}),
+);
 
 vi.mock("../../db/kysely.js", () => ({ db: {} }));
 vi.mock("../../lib/helpers.js", () => ({
 	lookupMembership: mockLookupMembership,
 }));
-vi.mock("./threads-data.js", () => ({ listThreads: mockListThreads }));
+vi.mock("./threads-data.js", () => ({
+	listThreads: mockListThreads,
+	getThread: mockGetThread,
+}));
 
 import { messagesRouter } from "./index.js";
 
@@ -47,6 +53,35 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	mockLookupMembership.mockResolvedValue("member");
 	mockListThreads.mockResolvedValue(page);
+	mockGetThread.mockResolvedValue(page.threads[0]);
+});
+
+describe("GET /workspaces/:workspaceId/messages/threads/:cardId", () => {
+	it("returns the thread for a member", async () => {
+		const res = await request(app).get("/api/workspaces/5/messages/threads/3");
+		expect(res.status).toBe(200);
+		expect(res.body).toEqual({ thread: page.threads[0] });
+		expect(mockGetThread).toHaveBeenCalledWith(expect.anything(), 5, 7, 3);
+	});
+
+	it("returns 404 when the card has no thread", async () => {
+		mockGetThread.mockResolvedValue(null);
+		const res = await request(app).get("/api/workspaces/5/messages/threads/3");
+		expect(res.status).toBe(404);
+		expect(res.body).toEqual({ error: "Not found" });
+	});
+
+	it.each([
+		"abc",
+		"0",
+		"2147483648",
+	])("returns 400 for card id %s", async (cardId) => {
+		const res = await request(app).get(
+			`/api/workspaces/5/messages/threads/${cardId}`,
+		);
+		expect(res.status).toBe(400);
+		expect(mockGetThread).not.toHaveBeenCalled();
+	});
 });
 
 describe("GET /workspaces/:workspaceId/messages/threads", () => {

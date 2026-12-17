@@ -20,3 +20,18 @@ export async function markCardCommentNotificationsRead(
 		.execute();
 	return rows.map((row) => row.id);
 }
+
+export async function countUnreadNotifications(
+	dbExec: DBExecutor,
+	workspaceId: number,
+	userId: number,
+): Promise<number> {
+	const row = await dbExec
+		.selectFrom("notifications")
+		.select(sql<number>`count(*)::int`.as("count"))
+		.where("user_id", "=", userId)
+		.where("workspace_id", "=", workspaceId)
+		.where("read_at", "is", null)
+		.executeTakeFirstOrThrow();
+	return Number(row.count ?? 0);
+}

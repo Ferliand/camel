@@ -55,6 +55,7 @@ export async function listThreads(
 	workspaceId: number,
 	userId: number,
 	query: ThreadsQuery,
+	cardId?: number,
 ): Promise<ThreadPage> {
 	let latest = dbExec
 		.selectFrom("card_comments as cc")
@@ -69,6 +70,7 @@ export async function listThreads(
 		.where("lc_card.column_id", "is not", null)
 		.where("lc_card.deleted_at", "is", null)
 		.groupBy("cc.card_id");
+	if (cardId !== undefined) latest = latest.where("cc.card_id", "=", cardId);
 	if (query.cursor !== undefined)
 		latest = latest.having(sql`max(cc.id)`, "<", query.cursor);
 
@@ -140,31 +142,69 @@ export async function listThreads(
 
 	const page = rows.slice(0, query.limit);
 	return {
-		threads: page.map((row) => ({
-			cardId: row.card_id,
-			key: formatCardKey(row.workspace_name, row.key_number),
-			title: row.title,
-			status: row.status ?? null,
-			commentCount: Number(row.comment_count),
-			unread: Boolean(row.unread),
-			mentioned: Boolean(row.mentioned),
-			lastComment: {
-				id: Number(row.last_id),
-				excerpt: threadExcerpt(row.body),
-				createdAt: new Date(row.created_at).toISOString(),
-				author:
-					row.author_id == null
-						? null
-						: {
-								id: row.author_id,
-								username: row.author_username,
-								displayName: row.author_display_name ?? "",
-							},
-			},
-		})),
+		threads: page.map(mapThreadRow),
 		nextCursor:
 			rows.length > query.limit && page.length > 0
 				? Number(page[page.length - 1]!.last_id)
 				: null,
 	};
+}
+
+function mapThreadRow(row: {
+	card_id: number;
+	workspace_name: string;
+	key_number: number | null;
+	title: string;
+	status: string | null;
+	comment_count: number;
+	unread: number | boolean;
+	mentioned: number | boolean;
+	last_id: number;
+	body: string;
+	created_at: Date;
+	author_id: number | null;
+	author_username: string | null;
+	author_display_name: string | null;
+}): ThreadSummary {
+	return {
+		cardId: row.card_id,
+		key: formatCardKey(row.workspace_name, row.key_number),
+		title: row.title,
+		status: row.status ?? null,
+		commentCount: Number(row.comment_count),
+		unread: Boolean(row.unread),
+		mentioned: Boolean(row.mentioned),
+		lastComment: {
+			id: Number(row.last_id),
+			excerpt: threadExcerpt(row.body),
+			createdAt: new Date(row.created_at).toISOString(),
+			author:
+				row.author_id == null
+					? null
+					: {
+							id: row.author_id,
+							username: row.author_username,
+							displayName: row.author_display_name ?? "",
+						},
+		},
+	};
+}
+
+export async function getThread(
+	dbExec: DBExecutor,
+	workspaceId: number,
+	userId: number,
+	cardId: number,
+): Promise<ThreadSummary | null> {
+	const page = await listThreads(
+		dbExec,
+		workspaceId,
+		userId,
+		{
+			limit: 1,
+			filter: "all",
+		},
+		cardId,
+	);
+	return page.threads[0] ?? null;
 }

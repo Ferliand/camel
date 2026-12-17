@@ -10,7 +10,7 @@ import {
 } from "../../db/collab-fixture.test-support.js";
 import { db } from "../../db/kysely.js";
 import { pool } from "../../db/pool.js";
-import { listThreads } from "./threads-data.js";
+import { getThread, listThreads } from "./threads-data.js";
 
 const BASE = 2410;
 const LEO = BASE * 10 + 5;
@@ -167,6 +167,32 @@ describe.skipIf(!process.env.RUN_INTEGRATION)("messages threads", () => {
 		});
 		expect(page.threads[1]!.key).toBe("CW-42");
 		expect(page.threads[1]!.lastComment.excerpt).toBe("hello there");
+	});
+
+	it("gets a board thread and excludes tracker, silent and foreign cards", async () => {
+		const found = await insertCard(fx.workspaceId, fx.columnId, "Found");
+		const tracker = await insertCard(fx.workspaceId, null, "Tracker");
+		const silent = await insertCard(fx.workspaceId, fx.columnId, "Silent");
+		const foreign = await insertCard(
+			fx.foreignWorkspaceId,
+			fx.foreignColumnId,
+			"Foreign",
+		);
+		await comment(found, LEO, "hello");
+		await comment(tracker, LEO, "hidden tracker comment");
+		await pool.query(
+			`INSERT INTO card_comments (card_id, workspace_id, author_id, body)
+			 VALUES ($1, $2, $3, 'foreign comment')`,
+			[foreign, fx.foreignWorkspaceId, fx.outsider.id],
+		);
+
+		expect(
+			(await getThread(db, fx.workspaceId, fx.member.id, found))?.title,
+		).toBe("Found");
+		for (const cardId of [tracker, silent, foreign])
+			expect(
+				await getThread(db, fx.workspaceId, fx.member.id, cardId),
+			).toBeNull();
 	});
 
 	it("takes status from the status vocabulary", async () => {

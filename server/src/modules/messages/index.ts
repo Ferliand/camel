@@ -2,7 +2,8 @@ import { Router } from "express";
 import { db } from "../../db/kysely.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
-import { listThreads } from "./threads-data.js";
+import { positiveIdParam } from "../../validators/schemas.js";
+import { getThread, listThreads } from "./threads-data.js";
 import { threadsQuery } from "./threads-schemas.js";
 
 export type { ThreadPage, ThreadSummary } from "./threads-data.js";
@@ -24,4 +25,23 @@ messagesRouter.get("/messages/threads", async (req, res) => {
 			parsed.data,
 		),
 	);
+});
+
+messagesRouter.get("/messages/threads/:cardId", async (req, res) => {
+	const parsed = parseWith(
+		positiveIdParam("cardId must be a valid card id").refine(
+			(value) => value <= 2147483647,
+			{ error: "cardId must be a valid card id" },
+		),
+		req.params.cardId,
+	);
+	if (!parsed.ok) return sendValidationError(res, parsed.body);
+	const thread = await getThread(
+		db,
+		req.workspace!.workspaceId,
+		req.user!.id,
+		parsed.data,
+	);
+	if (!thread) return res.status(404).json({ error: "Not found" });
+	res.json({ thread });
 });

@@ -5,7 +5,10 @@ import { domainBus, EVENTS } from "../../events.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
 import { positiveIdParam, trimmedRequired } from "../../validators/schemas.js";
-import { markCardCommentNotificationsRead } from "./card-read-data.js";
+import {
+	countUnreadNotifications,
+	markCardCommentNotificationsRead,
+} from "./card-read-data.js";
 import { registerPush } from "./service.js";
 import {
 	pushNotificationToUser,
@@ -37,8 +40,9 @@ notificationsRouter.post("/cards/:cardId/read", async (req, res) => {
 		userId,
 		parsed.data,
 	);
+	const unreadCount = await countUnreadNotifications(db, workspaceId, userId);
 	for (const id of ids) pushReadEvent(userId, workspaceId, id);
-	res.json({ ok: true, markedCount: ids.length });
+	res.json({ ok: true, markedCount: ids.length, markedIds: ids, unreadCount });
 });
 
 notificationsRouter.get("/", async (req, res) => {
