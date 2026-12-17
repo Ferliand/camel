@@ -7,20 +7,22 @@ Write the report in the user's language. Issue titles stay as they are. Keep it 
 ```markdown
 # Warmup YYYY-MM-DD
 
-**main CI:** green | red — <run title, url>
+**main CI:** green | red (P1) — <workflow, run title, url>
 
 ## Pull requests
 | PR | Title | Result |
 |---|---|---|
 | #371 | fix(messages): ... | commented: 1 blocking, 2 nits |
-| #367 | feat(messages): ... | reviewed earlier, no new commits |
+| #367 | feat(messages): ... | reviewed, no new commits |
 | #365 | wip: ... | draft, not reviewed |
+| #341 | ... | security finding withheld (details below, not on GitHub) |
 
-## Triage applied
+## Triage
 | Issue | Labels added / removed | Status | Size → route |
 |---|---|---|---|
 | #370 | +bug +P2 +ready | ready | S → pocketto:hotfix |
 
+Checked, no change: #347, #321
 Priority changes proposed (not applied): #362 P2 → P1, because ...
 Pending triage (over the 15-issue limit): #301, #298
 
@@ -31,11 +33,14 @@ Pending triage (over the 15-issue limit): #301, #298
 - #369 <title> — P2, root cause known → pocketto:hotfix
 - #352 <title> — P2, root cause unknown → pocketto:bug-hunting
 
-## 3. Decisions and clarifications
+## 3. Other ready work
+- #362 <title> — P2, L → pocketto:pocket-grinding
+
+## 4. Decisions and clarifications
 - #360 <title> — needs-decision: <the exact question, with the options>
 - #358 <title> — question: <what is missing>
 
-## 4. Close as not planned
+## 5. Close as not planned
 - #312 <title> — <reason>. Evidence: <merged PR, commit, removed code or duplicate #M>
 
 ## Today's plan
@@ -44,25 +49,29 @@ Pending triage (over the 15-issue limit): #301, #298
 3. Decide #360
 ```
 
-## Bucket rules
+## Buckets and precedence
 
-| Bucket | Include | Exclude |
+Every open issue lands in exactly one bucket. Check the buckets in this order and stop at the first that matches:
+
+| Order | Bucket | Matches |
 |---|---|---|
-| 1. Quick wins | Status `ready`, size S, no `schema` or `seam` flag, not `bug` with unknown root cause | Anything with an open question |
-| 2. Bugs | Every open `bug`, sorted P1 → P3, then oldest first | Bugs already listed as quick wins (list once) |
-| 3. Decisions and clarifications | `needs-decision` and `question` issues | Issues where the triage comment has already been answered; re-triage them instead |
-| 4. Close as not planned | Obsolete (feature or environment gone), overtaken by merged work, duplicate, or no product benefit with a stated reason | Anything the user labelled `P1`, or that has an open PR |
+| 1st | 5. Close as not planned | A stale-check close verdict, or no product benefit with a stated reason (below). Never a P1 issue, and never one with an open PR |
+| 2nd | 4. Decisions and clarifications | Status `needs-decision` or `question` |
+| 3rd | 1. Quick wins | Status `ready`, size S, no `schema` or `seam` flag, and not a bug with unknown root cause |
+| 4th | 2. Bugs | Label `bug`, any other status; sort P1 → P3, then oldest first |
+| 5th | 3. Other ready work | Status `ready`, size M or L; sort by priority |
 
-Each item appears in exactly one bucket. Empty buckets say "none".
+Issues that match none (`blocked`, `epic`, umbrella, or pending triage) go on one line at the end: "Not actionable today: #347 (blocked by #349), #321 (umbrella)". Empty buckets say "none".
 
 ## Choosing today's plan
 
-- A red `main` CI or a `P1` comes first.
+- A red `main` CI or a P1 issue comes first.
 - Then quick wins, at most two, preferring ones that unblock other issues.
-- Then one bug or one size M issue, not both.
+- Then one bug or one item from "Other ready work", not both.
 - A decision the user can make in a minute may be a plan item; name it.
 - Never plan an issue with an open PR; list the PR instead.
+- Use the route from the issue's latest triage comment.
 
 ## "No product benefit" needs a reason
 
-Tie the reason to the product direction in `docs/pocket/rule/creative-brief.md` and the shipped feature set, for example: duplicates an existing feature, serves a view the user already rejected, or fixes code that no longer exists. Without such a reason, the issue belongs in bucket 3 as a question, not bucket 4.
+Tie the reason to the product direction in `docs/pocket/rule/creative-brief.md` and the shipped feature set, for example: duplicates an existing feature, serves a view the user already rejected, or fixes code that no longer exists. Without such a reason, the issue belongs in bucket 4 as a question, not bucket 5.
