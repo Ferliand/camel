@@ -3,7 +3,8 @@
 //
 // Signs in as the seeded demo account (server/src/db/seed.ts), visits each
 // page in PAGES, then seeds and shoots the #237 collaboration views
-// (scripts/ui-screenshots-collab.mjs, with a teammate the workflow adds), and
+// (scripts/ui-screenshots-collab.mjs, with a teammate the workflow adds) and
+// the Focus page (scripts/ui-screenshots-focus.mjs), and
 // writes one PNG per shot plus manifest.json to OUT_DIR.
 // No model is involved: the same steps run on every pull request.
 //
@@ -16,6 +17,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { shootCollaboration } from "./ui-screenshots-collab.mjs";
+import { shootFocus } from "./ui-screenshots-focus.mjs";
 
 const BASE_URL = (process.env.BASE_URL ?? "http://127.0.0.1:5173").replace(
 	/\/$/,
@@ -133,6 +135,12 @@ async function main() {
 				name: "collaboration",
 				error: String(error?.message ?? error),
 			});
+		}
+		// Last, so no other shot shows a live focus session.
+		try {
+			await shootFocus({ page, baseUrl: BASE_URL, capture, settle, errors });
+		} catch (error) {
+			errors.push({ name: "focus", error: String(error?.message ?? error) });
 		}
 	}
 
