@@ -15,8 +15,8 @@
 | AC1 | Kanban-mode nav shows "Messages" (not "Inbox") linking to `/messages`; visiting `/inbox` redirects to `/messages`. | PASS | 3b5e1b78: `navItems.test.ts` and `LegacyInboxRedirect.test.tsx` green; browser check against API 3061: sidebar shows Messages, `/inbox` landed on `/messages`. |
 | AC2 | A threads endpoint returns the workspace's board cards (not tracker items, not deleted) with ≥1 comment, ordered by latest comment desc. Each thread has card key, title, status, latest comment (author, excerpt, time), comment count, `unread` and `mentioned` for the current user. Cursor pagination; zod-validated input (400). | FAILING | Implemented in 4a3428e4; unit/route tests green. SQL semantics (multi-page, tracker/deleted exclusion) pending CI integration run; re-check at closing gate. |
 | AC3 | Messages page lists threads (avatar, card key chip, title, excerpt, relative time, unread dot) with All / Mentions / Unread tabs, plus loading, empty and error states. | PASS | f5853cef: MessagesPage/ThreadFilterTabs/useThreads/api focused tests green (loading, per-tab empty, error + retry, filter switch); browser on 5233: RW-1 listed under All, "No mentions yet." and "You're all caught up." on the other tabs. Server filter cases with data run in CI |
-| AC4 | Selecting a thread opens a pane with card key, status, title, "Open task" action, full comment thread chronological, and a composer (@mention, images). A sent reply appears in the thread. | FAILING | — |
-| AC5 | Opening a thread marks the user's unread comment notifications for that card as read; the bell unread count drops. | FAILING | — |
+| AC4 | Selecting a thread opens a pane with card key, status, title, "Open task" action, full comment thread chronological, and a composer (@mention, images). A sent reply appears in the thread. | PASS | afba0b96: ThreadPane/comments focused tests green; browser on 5233: `/messages/648` shows RW-1, status, title, "Open task" -> `/board/card/648`, comment bubble, composer with @mention picker and Add image; a reply submitted with the POST stubbed in the page appeared in the thread (no write to the shared DB) |
+| AC5 | Opening a thread marks the user's unread comment notifications for that card as read; the bell unread count drops. | PASS | 20d0dc24, b3a64653, afba0b96: route + hook + pane tests green; browser on 5233 with notification responses stubbed in the page: bell 3, opening RW-1 sent one card-read POST and the bell dropped to 1. SQL (mark + count) is covered by integration tests that run in CI |
 | AC6 | A `comment.created` SSE event from another user moves that thread to the top with the new excerpt, and an open thread shows the new comment without reload. | FAILING | — |
 | AC7 | At 375px width only the list shows; tapping a thread opens it full width with Back, no horizontal scroll. | FAILING | — |
 | AC8 | `InboxPage` removed, notification bell keeps working (bell tests green), `make check`, typecheck and lint pass. | FAILING | — |
@@ -31,8 +31,9 @@
 | C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | DONE | f5853cef |
 | C5a | Server single-thread endpoint + card-read `markedIds`/`unreadCount` | — | AC4, AC5 | DONE | 20d0dc24 |
 | C5b | Client data: api, `markCardAsRead`, `useThread`, `useThreads.markRead` | — | AC4, AC5 | DONE | b3a64653 |
-| C5c | Thread pane + composer + mark-read on open | AC4, AC5 | — | IN_PROGRESS | — |
-| C6 | Realtime via `subscribeCardEvents` `comment.created` | AC6 | — | TODO | — |
+| C5c | Thread pane + composer + mark-read on open | AC4, AC5 | — | DONE | afba0b96 |
+| C6a | Event plumbing: dispatch `comment.created`, `subscribeCreated` for notifications | — | AC6 | IN_PROGRESS | — |
+| C6b | Live list + open-thread updates | AC6 | — | TODO | — |
 | C7 | Mobile list/detail + remove `InboxPage` | AC7, AC8 | — | TODO | — |
 
 ## Log
@@ -66,6 +67,8 @@
 - 2026-12-17 C5 split into C5a/C5b/C5c (same reviewed plan): the worker stopped twice without implementing the combined brief. C5a DONE (20d0dc24), third round of task `349-c5`; `make check`, `make typecheck`, `npm run test:feature-modules`, 7 focused server test files green. `router.test.ts`, `scheduler.test.ts`, `service.test.ts` in the notifications module are fully integration-gated and run in CI only.
 - 2026-12-17 C6 plan APPROVED (round 2). Key constraint: notification rows are inserted after `comment.created` is published, so unread/mention flags and the open-thread re-mark follow `notification.created`.
 - 2026-12-17 C5b DONE (b3a64653), one worker round; 16 focused client test files, `make check`, `make typecheck`, `npm run test:feature-modules` green. `api.test.ts` green again.
+- 2026-12-17 C5c DONE (afba0b96), one worker round; 15 focused client test files, `make check`, `make typecheck`, `npm run test:feature-modules` green; AC4 and AC5 checked in the browser.
+- 2026-12-17 C6 split into C6a/C6b for the same worker-size reason. C6a started.
 
 ## Amendments
 
