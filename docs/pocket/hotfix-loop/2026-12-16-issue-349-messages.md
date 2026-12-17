@@ -29,7 +29,9 @@
 | C2 | Server mark-read notifications by card | — | AC5 | DONE | 4b739998 |
 | C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | DONE | 3b5e1b78 |
 | C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | DONE | f5853cef |
-| C5 | Thread pane + composer + mark-read on open | AC4, AC5 | — | IN_PROGRESS | — |
+| C5a | Server single-thread endpoint + card-read `markedIds`/`unreadCount` | — | AC4, AC5 | DONE | 20d0dc24 |
+| C5b | Client data: api, `markCardAsRead`, `useThread`, `useThreads.markRead` | — | AC4, AC5 | IN_PROGRESS | — |
+| C5c | Thread pane + composer + mark-read on open | AC4, AC5 | — | TODO | — |
 | C6 | Realtime via `subscribeCardEvents` `comment.created` | AC6 | — | TODO | — |
 | C7 | Mobile list/detail + remove `InboxPage` | AC7, AC8 | — | TODO | — |
 
@@ -61,6 +63,8 @@
 - Correction to the C3 evidence: `client/src/api.test.ts` pins the exact api hub keys and has been red since 3b5e1b78 (`listMessageThreads` missing); C3's focused runs did not include it. Fixed in C5 scope.
 - 2026-12-17 C5 started, worker `gpt-6-luna`, task `349-c5`. Plan review round 1 BLOCKED (`/board?card=` is a dead link; the panel route is `/board/card/:cardId`), round 2 APPROVED: `GET /messages/threads/:cardId`, `ThreadPane` reusing `CommentsSection` with a `thread` variant, card-read POST returns `markedIds` + authoritative `unreadCount` (no `retry()`), local read override keyed by last comment id.
 - Carried to C6 from the C5 review: under Unread a refetch removes the open thread, and realtime inserts must respect the active filter.
+- 2026-12-17 C5 split into C5a/C5b/C5c (same reviewed plan): the worker stopped twice without implementing the combined brief. C5a DONE (20d0dc24), third round of task `349-c5`; `make check`, `make typecheck`, `npm run test:feature-modules`, 7 focused server test files green. `router.test.ts`, `scheduler.test.ts`, `service.test.ts` in the notifications module are fully integration-gated and run in CI only.
+- 2026-12-17 C6 plan APPROVED (round 2). Key constraint: notification rows are inserted after `comment.created` is published, so unread/mention flags and the open-thread re-mark follow `notification.created`.
 
 ## Amendments
 
