@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { MessageThread } from "./messagesTypes";
-import { appendPage, mergePage, upsertThread } from "./threadListMerge";
+import {
+	appendPage,
+	mergePage,
+	upsertThread,
+	visibleThreads,
+} from "./threadListMerge";
 
 const row = (cardId: number, id: number, unread = false): MessageThread => ({
 	cardId,
@@ -38,6 +43,20 @@ describe("thread list merging", () => {
 		const result = upsertThread([row(1, 5)], row(1, 5, true), "all");
 		expect(result[0]?.unread).toBe(true);
 		expect(upsertThread(result, row(1, 4), "all")).toBe(result);
+	});
+	it("shows only unread rows and the open conversation in Unread", () => {
+		const rows = [row(1, 3), row(2, 2, true), row(3, 1)];
+		const ids = (openCardId: number | null) =>
+			visibleThreads(rows, "unread", openCardId).map((item) => item.cardId);
+		expect(ids(null)).toEqual([2]);
+		expect(ids(3)).toEqual([2, 3]);
+	});
+	it.each([
+		"all",
+		"mentions",
+	] as const)("leaves the %s list as loaded", (filter) => {
+		const rows = [row(1, 3), row(2, 2, true)];
+		expect(visibleThreads(rows, filter, null)).toEqual(rows);
 	});
 	it("filters new rows while retaining listed rows", () => {
 		expect(upsertThread([], row(2, 2), "unread")).toEqual([]);

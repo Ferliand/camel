@@ -10,6 +10,21 @@ export function matchesFilter(
 	);
 }
 
+/**
+ * Rows to render. A conversation read from the Unread tab stays listed while
+ * it is open and leaves once the user moves on.
+ */
+export function visibleThreads(
+	rows: MessageThread[],
+	filter: ThreadFilter,
+	openCardId: number | null,
+): MessageThread[] {
+	if (filter !== "unread") return rows;
+	return rows.filter(
+		(row) => row.cardId === openCardId || matchesFilter(row, filter),
+	);
+}
+
 export function mergePage(
 	current: MessageThread[],
 	incoming: MessageThread[],

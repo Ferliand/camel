@@ -1,10 +1,17 @@
 import { useEffect, useRef } from "react";
 
+function focusSelectedTab(main: HTMLElement) {
+	main
+		.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+		?.focus({ preventScroll: true });
+}
+
 export function useMessageDetailNavigation(cardId: string | undefined) {
 	const paneRef = useRef<HTMLDivElement>(null);
 	const previousCardId = useRef<string | undefined>(undefined);
 	const openCardId = useRef<string | undefined>(undefined);
 	const savedScrollTop = useRef(0);
+	const restoredRow = useRef<HTMLElement | null>(null);
 	const onListClickCapture = (event: React.MouseEvent<HTMLElement>) => {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
@@ -24,6 +31,7 @@ export function useMessageDetailNavigation(cardId: string | undefined) {
 		const main = paneRef.current?.closest("main");
 		if (isOpen && !wasOpen && main) {
 			openCardId.current = cardId;
+			restoredRow.current = null;
 			main.scrollTop = 0;
 			paneRef.current?.focus({ preventScroll: true });
 		} else if (!isOpen && wasOpen && main) {
@@ -31,10 +39,23 @@ export function useMessageDetailNavigation(cardId: string | undefined) {
 			const row = main.querySelector<HTMLAnchorElement>(
 				`[data-thread-row="${openCardId.current ?? ""}"]`,
 			);
-			row?.focus({ preventScroll: true });
+			restoredRow.current = row;
+			if (row) row.focus({ preventScroll: true });
+			else focusSelectedTab(main);
 		}
 		previousCardId.current = cardId;
 	}, [cardId]);
+
+	// The Unread tab drops a read row, possibly after Back already focused it.
+	useEffect(() => {
+		const row = restoredRow.current;
+		if (!row || row.isConnected) return;
+		restoredRow.current = null;
+		const main = paneRef.current?.closest("main");
+		const focused = document.activeElement;
+		if (main && (focused === null || focused === document.body))
+			focusSelectedTab(main);
+	});
 
 	return { paneRef, onListClickCapture };
 }
