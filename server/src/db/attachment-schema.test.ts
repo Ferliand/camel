@@ -4,7 +4,7 @@ import type { Attachments, Database } from "./types.js";
 
 const typesTs = readFileSync(new URL("./types.ts", import.meta.url), "utf8");
 const attachmentsBlock = typesTs.match(
-	/export interface Attachments[\s\S]*?\n}\n/,
+	/export interface Attachments[\s\S]*?\r?\n}\r?\n/,
 )?.[0];
 
 // Keep the contract tied to the committed generated module as well as its source shape.
