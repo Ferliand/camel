@@ -45,7 +45,7 @@ class StubEventSource {
 
 vi.stubGlobal("EventSource", StubEventSource);
 
-const inboxNav = KANBAN_NAV.filter((item) => item.label === "Inbox");
+const inboxNav = KANBAN_NAV.filter((item) => item.label === "Messages");
 
 function notification(
 	id: number,
@@ -184,7 +184,7 @@ describe("NotificationBellPopover with the inbox page", () => {
 		render(<Harness path="/my-work" />);
 		await loaded(2);
 		openPanel();
-		const link = screen.getByRole("link", { name: "Inbox" });
+		const link = screen.getByRole("link", { name: "Messages" });
 		const reached: boolean[] = [];
 		const probe = (event: Event) => reached.push(event.defaultPrevented);
 		window.addEventListener("mousedown", probe);
@@ -198,7 +198,7 @@ describe("NotificationBellPopover with the inbox page", () => {
 
 		fireEvent.click(link);
 
-		expect(pathname()).toBe("/inbox");
+		expect(pathname()).toBe("/messages");
 		expect(document.activeElement).not.toBe(bell());
 	});
 

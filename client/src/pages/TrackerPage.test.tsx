@@ -1121,7 +1121,7 @@ describe("TrackerPage", () => {
 		const board = paths.indexOf("/board");
 		const projects = paths.indexOf("/projects");
 		const tracker = paths.indexOf("/tracker");
-		const inbox = paths.indexOf("/inbox");
+		const inbox = paths.indexOf("/messages");
 		expect(board).toBeGreaterThanOrEqual(0);
 		expect(projects).toBe(board + 1);
 		expect(tracker).toBe(projects + 1);

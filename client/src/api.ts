@@ -6,6 +6,7 @@ import { createChatApi } from "./features/chat/api";
 import { createChecklistApi } from "./features/checklist/api";
 import { createCommentsApi } from "./features/comments/api";
 import { createFocusApi } from "./features/focus/api";
+import { createMessagesApi } from "./features/messages/api";
 import { createMyWorkApi } from "./features/my-work/api";
 import { createNotificationsApi } from "./features/notifications/api";
 import { createSettingsApi } from "./features/settings/api";
@@ -40,6 +41,7 @@ export const api = {
 	...createCommentsApi(request),
 	...createChecklistApi(request),
 	...createNotificationsApi(request),
+	...createMessagesApi(request),
 	...createSettingsApi(request),
 	...createWorkspacesApi(request),
 	...createWorkItemApi(request),

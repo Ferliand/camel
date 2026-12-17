@@ -4,11 +4,11 @@ import {
 	Briefcase,
 	FolderKanban,
 	History,
-	Inbox,
 	LayoutDashboard,
 	ListTodo,
 	type LucideIcon,
 	MessageSquare,
+	MessagesSquare,
 	Settings,
 	SquareKanban,
 } from "lucide-react";
@@ -48,9 +48,9 @@ export const NAV_ITEMS: NavItem[] = [
 		tint: "bg-cat-mint-200 text-cat-mint-700",
 	},
 	{
-		to: "/inbox",
-		label: "Inbox",
-		icon: Inbox,
+		to: "/messages",
+		label: "Messages",
+		icon: MessagesSquare,
 		tint: "bg-cat-sky-200 text-cat-sky-700",
 	},
 	{
@@ -95,7 +95,7 @@ export const KANBAN_NAV = NAV_ITEMS.filter((i) =>
 		"/board",
 		"/projects",
 		"/tracker",
-		"/inbox",
+		"/messages",
 		"/dashboard",
 	].includes(i.to),
 );

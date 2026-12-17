@@ -73,7 +73,13 @@ const router = createBrowserRouter([
 			{
 				path: "inbox",
 				lazy: async () => ({
-					Component: (await import("./pages/InboxPage")).default,
+					Component: (await import("./features/messages")).LegacyInboxRedirect,
+				}),
+			},
+			{
+				path: "messages/:cardId?",
+				lazy: async () => ({
+					Component: (await import("./features/messages")).MessagesPage,
 				}),
 			},
 			{

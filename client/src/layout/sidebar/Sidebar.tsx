@@ -94,7 +94,7 @@ export default function Sidebar({
 							<Icon size={18} className="shrink-0" aria-hidden />
 							<span className={labelClass}>{label}</span>
 							{to === "/my-work" && <MyWorkCountBadge />}
-							{to === "/inbox" && (
+							{to === "/messages" && (
 								<CountBadge
 									count={unreadCount}
 									max={9}

@@ -40,7 +40,7 @@ describe("mode nav order", () => {
 			"/board",
 			"/projects",
 			"/tracker",
-			"/inbox",
+			"/messages",
 			"/dashboard",
 		]);
 	});

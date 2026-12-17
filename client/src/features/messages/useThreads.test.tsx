@@ -1,0 +1,130 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useThreads } from "./useThreads";
+
+const listMessageThreads = vi.fn();
+vi.mock("../../api", () => ({
+	api: {
+		listMessageThreads: (...args: unknown[]) => listMessageThreads(...args),
+	},
+}));
+
+const thread = (cardId: number) => ({
+	cardId,
+	key: null,
+	title: `Task ${cardId}`,
+	status: null,
+	commentCount: 1,
+	unread: false,
+	mentioned: false,
+	lastComment: {
+		id: cardId,
+		excerpt: "Hi",
+		createdAt: "2026-12-01T00:00:00Z",
+		author: null,
+	},
+});
+const deferred = <T,>() => {
+	let resolve!: (value: T) => void;
+	let reject!: (error: Error) => void;
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+};
+
+beforeEach(() => listMessageThreads.mockReset());
+
+describe("useThreads", () => {
+	it("starts loading immediately and loads the first page", async () => {
+		const first = deferred<{
+			threads: ReturnType<typeof thread>[];
+			nextCursor: number | null;
+		}>();
+		listMessageThreads.mockReturnValue(first.promise);
+		const { result } = renderHook(() => useThreads(1));
+		expect(result.current.loading).toBe(true);
+		await act(async () =>
+			first.resolve({ threads: [thread(1)], nextCursor: null }),
+		);
+		await waitFor(() => expect(result.current.threads).toHaveLength(1));
+		expect(result.current.loading).toBe(false);
+	});
+
+	it("appends later rows and deduplicates by card id", async () => {
+		listMessageThreads
+			.mockResolvedValueOnce({ threads: [thread(1)], nextCursor: 20 })
+			.mockResolvedValueOnce({
+				threads: [thread(1), thread(2)],
+				nextCursor: null,
+			});
+		const { result } = renderHook(() => useThreads(1));
+		await waitFor(() => expect(result.current.hasMore).toBe(true));
+		await act(() => result.current.loadMore());
+		expect(result.current.threads.map((row) => row.cardId)).toEqual([1, 2]);
+	});
+
+	it("clears old rows and discards an in-flight first page on workspace switch", async () => {
+		const stale = deferred<{
+			threads: ReturnType<typeof thread>[];
+			nextCursor: number | null;
+		}>();
+		listMessageThreads
+			.mockReturnValueOnce(stale.promise)
+			.mockResolvedValueOnce({ threads: [thread(2)], nextCursor: null });
+		const { result, rerender } = renderHook(({ id }) => useThreads(id), {
+			initialProps: { id: 1 as number | null },
+		});
+		rerender({ id: 2 });
+		await waitFor(() =>
+			expect(result.current.threads.map((row) => row.cardId)).toEqual([2]),
+		);
+		await act(async () =>
+			stale.resolve({ threads: [thread(1)], nextCursor: null }),
+		);
+		expect(result.current.threads.map((row) => row.cardId)).toEqual([2]);
+	});
+
+	it("discards an in-flight loadMore on workspace switch", async () => {
+		const more = deferred<{
+			threads: ReturnType<typeof thread>[];
+			nextCursor: number | null;
+		}>();
+		listMessageThreads
+			.mockReturnValueOnce(
+				Promise.resolve({ threads: [thread(1)], nextCursor: 9 }),
+			)
+			.mockReturnValueOnce(more.promise)
+			.mockResolvedValueOnce({ threads: [thread(3)], nextCursor: null });
+		const { result, rerender } = renderHook(({ id }) => useThreads(id), {
+			initialProps: { id: 1 as number | null },
+		});
+		await waitFor(() => expect(result.current.hasMore).toBe(true));
+		let load!: Promise<void>;
+		act(() => {
+			load = result.current.loadMore();
+		});
+		rerender({ id: 2 });
+		await waitFor(() =>
+			expect(result.current.threads.map((row) => row.cardId)).toEqual([3]),
+		);
+		await act(async () => {
+			more.resolve({ threads: [thread(2)], nextCursor: null });
+			await load;
+		});
+		expect(result.current.threads.map((row) => row.cardId)).toEqual([3]);
+	});
+
+	it("retries after a first-page error", async () => {
+		listMessageThreads
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockResolvedValueOnce({ threads: [thread(4)], nextCursor: null });
+		const { result } = renderHook(() => useThreads(1));
+		await waitFor(() => expect(result.current.error).toBe(true));
+		act(() => result.current.retry());
+		await waitFor(() =>
+			expect(result.current.threads.map((row) => row.cardId)).toEqual([4]),
+		);
+	});
+});

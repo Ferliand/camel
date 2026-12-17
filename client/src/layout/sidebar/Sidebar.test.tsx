@@ -141,7 +141,7 @@ describe("sidebar scroll boundaries", () => {
 		expect(screen.queryByText("Nudge card")).toBeNull();
 	});
 
-	it("shows unread Inbox count in the shared neutral badge", () => {
+	it("shows unread Messages count in the shared neutral badge", () => {
 		notifications.unreadCount = 12;
 		try {
 			render(sidebarElement());
@@ -162,7 +162,7 @@ describe("sidebar scroll boundaries", () => {
 		expect(aside?.className).toContain("motion-reduce:transition-none");
 	});
 
-	it("hides the Inbox badge when nothing is unread", () => {
+	it("hides the Messages badge when nothing is unread", () => {
 		render(sidebarElement());
 		expect(screen.queryByLabelText(/unread notifications/)).toBeNull();
 	});
