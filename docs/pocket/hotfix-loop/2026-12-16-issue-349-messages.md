@@ -14,7 +14,7 @@
 |----|-----------|--------|----------|
 | AC1 | Kanban-mode nav shows "Messages" (not "Inbox") linking to `/messages`; visiting `/inbox` redirects to `/messages`. | PASS | 3b5e1b78: `navItems.test.ts` and `LegacyInboxRedirect.test.tsx` green; browser check against API 3061: sidebar shows Messages, `/inbox` landed on `/messages`. |
 | AC2 | A threads endpoint returns the workspace's board cards (not tracker items, not deleted) with ≥1 comment, ordered by latest comment desc. Each thread has card key, title, status, latest comment (author, excerpt, time), comment count, `unread` and `mentioned` for the current user. Cursor pagination; zod-validated input (400). | FAILING | Implemented in 4a3428e4; unit/route tests green. SQL semantics (multi-page, tracker/deleted exclusion) pending CI integration run; re-check at closing gate. |
-| AC3 | Messages page lists threads (avatar, card key chip, title, excerpt, relative time, unread dot) with All / Mentions / Unread tabs, plus loading, empty and error states. | FAILING | — |
+| AC3 | Messages page lists threads (avatar, card key chip, title, excerpt, relative time, unread dot) with All / Mentions / Unread tabs, plus loading, empty and error states. | PASS | f5853cef: MessagesPage/ThreadFilterTabs/useThreads/api focused tests green (loading, per-tab empty, error + retry, filter switch); browser on 5233: RW-1 listed under All, "No mentions yet." and "You're all caught up." on the other tabs. Server filter cases with data run in CI |
 | AC4 | Selecting a thread opens a pane with card key, status, title, "Open task" action, full comment thread chronological, and a composer (@mention, images). A sent reply appears in the thread. | FAILING | — |
 | AC5 | Opening a thread marks the user's unread comment notifications for that card as read; the bell unread count drops. | FAILING | — |
 | AC6 | A `comment.created` SSE event from another user moves that thread to the top with the new excerpt, and an open thread shows the new comment without reload. | FAILING | — |
@@ -28,18 +28,14 @@
 | C1 | Server threads endpoint (new `messages` module) | AC2 | — | DONE | 4a3428e4 |
 | C2 | Server mark-read notifications by card | — | AC5 | DONE | 4b739998 |
 | C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | DONE | 3b5e1b78 |
-| C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | TODO | — |
-| C5 | Thread pane + composer + mark-read on open | AC4, AC5 | — | TODO | — |
+| C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | DONE | f5853cef |
+| C5 | Thread pane + composer + mark-read on open | AC4, AC5 | — | IN_PROGRESS | — |
 | C6 | Realtime via `subscribeCardEvents` `comment.created` | AC6 | — | TODO | — |
 | C7 | Mobile list/detail + remove `InboxPage` | AC7, AC8 | — | TODO | — |
 
 ## Log
 
 - 2026-12-16 Setup. ACs frozen after user confirmation. Issues #347, #348, #349 created. Facts: `requireBoardCard` excludes `column_id NULL`; unread/mention derive from `notifications` (card_id, type, read_at); no mark-read-by-card endpoint exists; `BoardProvider` wraps whole app; bell reuses InboxDetailPane/InboxNotificationItem/InboxSkeleton/inboxFormatting.
-
-## Amendments
-
-- none
 - 2026-12-16 C1 review round 1 BLOCKED: `columns` has `title` not `name`; FEATURES addition needs `expectedFeatures` in `scripts/feature-modules/git-diff.test.mjs`.
 - 2026-12-16 C1 review round 2 APPROVED. Reviewed plan (verbatim):
   1. Where: new `server/src/modules/messages/` (`index.ts` router + exports, `threads-data.ts` query, `threads-schemas.ts` zod, `threads-format.ts` pure excerpt helper); add "messages" to FEATURES in `scripts/feature-modules/map.mjs` AND `expectedFeatures` in `scripts/feature-modules/git-diff.test.mjs`; mount `api.use("/workspaces/:workspaceId", messagesRouter)` in `server/src/routes.ts`. DRY: extract `formatCardKey(workspaceName, keyNumber): string | null` into `server/src/core/tracker-key.ts`, used by `card-response.ts` `buildCardResponse`.
@@ -59,3 +55,15 @@
 - Open product question for the user: keep or drop the notification unread badge on the Messages nav item (the bell already shows the count).
 - 2026-12-17 C3 DONE (3b5e1b78). Two worker rounds (round 1 stopped before tests). Foreman read the diff and ran: 10 focused client test files, `make check` (also after commit), `make typecheck`, `npm run test:feature-modules`, all green; browser check listed thread RW-1 and opened `/messages/648`. `ui-screenshots-collab.mjs` was only syntax-checked; first real run is in CI.
 - Carried to C4: the "Messages" title renders twice (app header h1 and list panel h2).
+- 2026-12-17 Finding before C4: `useBoardEventStream` dispatches only `card.*` and `attachment.*` to `subscribeCardEvents`; `comment.created` only triggers the debounced board refresh. C6 must add the dispatch path in the board feature.
+- 2026-12-17 C4 started. Batch run C4-C7 with worker `gpt-6-luna`.
+- 2026-12-17 C4 DONE (f5853cef). One worker round; diff inside reviewed scope. On the branch: `make check` (also after commit), `make typecheck`, `npm run test:feature-modules`, 10 focused test files green. Browser check done after restarting the dev stack (stale Vite dep cache had broken the `lottie-react` import).
+- Correction to the C3 evidence: `client/src/api.test.ts` pins the exact api hub keys and has been red since 3b5e1b78 (`listMessageThreads` missing); C3's focused runs did not include it. Fixed in C5 scope.
+- 2026-12-17 C5 started, worker `gpt-6-luna`, task `349-c5`. Plan review round 1 BLOCKED (`/board?card=` is a dead link; the panel route is `/board/card/:cardId`), round 2 APPROVED: `GET /messages/threads/:cardId`, `ThreadPane` reusing `CommentsSection` with a `thread` variant, card-read POST returns `markedIds` + authoritative `unreadCount` (no `retry()`), local read override keyed by last comment id.
+- Carried to C6 from the C5 review: under Unread a refetch removes the open thread, and realtime inserts must respect the active filter.
+
+## Amendments
+
+- 2026-12-17 (user) Remove the notification unread badge from the Messages nav item; the header bell already shows the count. Lands in C4.
+- 2026-12-17 (user) The "Messages" title is shown once (app header); the list panel keeps an sr-only heading. Lands in C4.
+- 2026-12-17 (user) Pacing changed to batch for C4-C7: the foreman commits each chunk to `feat/messages-349` when the diff matches the reviewed scope and the tests pass. No push or PR authorized.
