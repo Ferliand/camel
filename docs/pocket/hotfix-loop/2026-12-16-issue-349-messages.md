@@ -18,7 +18,7 @@
 | AC4 | Selecting a thread opens a pane with card key, status, title, "Open task" action, full comment thread chronological, and a composer (@mention, images). A sent reply appears in the thread. | PASS | afba0b96: ThreadPane/comments focused tests green; browser on 5233: `/messages/648` shows RW-1, status, title, "Open task" -> `/board/card/648`, comment bubble, composer with @mention picker and Add image; a reply submitted with the POST stubbed in the page appeared in the thread (no write to the shared DB) |
 | AC5 | Opening a thread marks the user's unread comment notifications for that card as read; the bell unread count drops. | PASS | 20d0dc24, b3a64653, afba0b96: route + hook + pane tests green; browser on 5233 with notification responses stubbed in the page: bell 3, opening RW-1 sent one card-read POST and the bell dropped to 1. SQL (mark + count) is covered by integration tests that run in CI |
 | AC6 | A `comment.created` SSE event from another user moves that thread to the top with the new excerpt, and an open thread shows the new comment without reload. | PASS | a8585b51, 85387307, 17b08e3b: dispatch, list and pane tests green (incl. comment-then-notification order); browser on 5233: a `comment.created` for RW-1 from another actor, injected into the page's board EventSource with API responses stubbed, moved RW-1 to the top with the new excerpt and showed the comment in the open pane without reload. Not exercised with a second real account |
-| AC7 | At 375px width only the list shows; tapping a thread opens it full width with Back, no horizontal scroll. | FAILING | — |
+| AC7 | At 375px width only the list shows; tapping a thread opens it full width with Back, no horizontal scroll. | PASS | 935e8f1c, ce0dbe8a: MessagesPage tests green; browser at a 375px viewport (same-origin iframe, 16 rows, unbroken long title, API responses stubbed): list only, tap opens the conversation full width with a 44px Back, `main.scrollWidth` 375 = `clientWidth` on both views, Back restores scrollTop 1072.5 and focuses the row |
 | AC8 | `InboxPage` removed, notification bell keeps working (bell tests green), `make check`, typecheck and lint pass. | FAILING | — |
 
 ## Chunks
@@ -35,8 +35,8 @@
 | C6a | Event plumbing: dispatch `comment.created`, `subscribeCreated` for notifications | — | AC6 | DONE | a8585b51 |
 | C6b | Live thread list | — | AC6 | DONE | 85387307 |
 | C6c | Live open conversation + re-mark read | AC6 | — | DONE | 17b08e3b |
-| C7a | Mobile list/detail with Back | AC7 | — | IN_PROGRESS | — |
-| C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | TODO | — |
+| C7a | Mobile list/detail with Back | AC7 | — | DONE | 935e8f1c, ce0dbe8a |
+| C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | IN_PROGRESS | — |
 
 ## Log
 
@@ -73,6 +73,7 @@
 - 2026-12-17 C6 split into C6a/C6b for the same worker-size reason. C6a started.
 - 2026-12-17 C6 DONE (a8585b51, 85387307, 17b08e3b). C6b took two worker rounds (round 1 left red tests and lost in-flight results on thread switch). `make check`, `make typecheck`, `npm run test:feature-modules` and focused tests green per commit; AC6 checked in the browser.
 - 2026-12-17 C7 plan APPROVED, split into C7a/C7b. Review additions: port the `InboxFilterTabs` roving-focus and tab/panel tests (only covered by `InboxPage.test.tsx`), measure overflow on `<main>`, handle shared scroll position and focus on open/Back. C7a started.
+- 2026-12-17 C7a DONE (935e8f1c + fix ce0dbe8a). The browser check caught a scroll-restore bug the unit test could not see (jsdom does not clamp `scrollTop`); fixed in the second commit. C7b started.
 
 ## Amendments
 
