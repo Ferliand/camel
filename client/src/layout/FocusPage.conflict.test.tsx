@@ -2,7 +2,8 @@
 // a session first. Picking a different task then gets 409 session_active and
 // the provider adopts the other session. The "Switch focus?" prompt for the
 // picked task must survive that, using the real FocusSessionProvider and
-// picker rather than mocked focus callbacks.
+// picker rather than mocked focus callbacks. It sits in layout/ because new
+// files may not go under pages/ and feature modules may not import a page.
 import {
 	cleanup,
 	fireEvent,
@@ -101,7 +102,7 @@ vi.mock("react-router", async (importOriginal) => {
 
 import { ApiError } from "../api";
 import { FocusSessionProvider } from "../features/focus";
-import FocusPage from "./FocusPage";
+import FocusPage from "../pages/FocusPage";
 
 const PICKED = { id: 481, title: "Fix the login form" };
 const OTHER = { id: 500, title: "Task from the other tab" };
