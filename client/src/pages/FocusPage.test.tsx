@@ -40,6 +40,16 @@ vi.mock("../features/focus/FocusSessionContext", () => ({
 	useFocusSession: () => mockUseFocusSession(),
 }));
 
+vi.mock("../features/focus/FocusTaskPicker", () => ({
+	default: ({ onPicked }: { onPicked?: () => void }) => (
+		<div data-testid="focus-task-picker">
+			<button type="button" onClick={onPicked}>
+				Stub pick
+			</button>
+		</div>
+	),
+}));
+
 vi.mock("../features/board", () => ({
 	useBoard: () => mockUseBoard(),
 }));
@@ -110,11 +120,13 @@ function setupBoardMocks(overrides: Record<string, unknown> = {}) {
 	const {
 		activeWorkspaceId = WORKSPACE_ID,
 		focusSessionHydrated = true,
+		focusModeEnabled = true,
 		...boardOverrides
 	} = overrides;
 	mockUseWorkspace.mockReturnValue({
 		activeWorkspaceId,
 		focusSessionHydrated,
+		focusModeEnabled,
 	});
 	mockUseBoard.mockReturnValue({
 		subscribeCardEvents: (handler: (event: unknown) => void) => {
@@ -179,15 +191,26 @@ afterEach(() => {
 });
 
 describe("FocusPage", () => {
-	it("Given no active session and hydration complete, When /focus is opened directly, Then redirect to /board", async () => {
+	it("Given no active session and hydration complete, When /focus is opened directly, Then the task picker shows and nothing redirects (#363)", async () => {
 		setupSessionMocks({ session: null, loading: false });
 
 		render(<FocusPage />);
 
-		await waitFor(() => {
-			expect(mockNavigate).toHaveBeenCalledWith("/board", { replace: true });
-		});
-		expect(screen.queryByText(/Couldn't/i)).toBeNull();
+		expect(await screen.findByTestId("focus-task-picker")).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Back to board/ })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Start focus" })).toBeNull();
+		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
+	it("Given focus mode is off and no session, When /focus is opened, Then a calm off state shows without the picker (#363)", async () => {
+		setupBoardMocks({ focusModeEnabled: false });
+		setupSessionMocks({ session: null, loading: false });
+
+		render(<FocusPage />);
+
+		expect(await screen.findByText("Focus mode is off.")).toBeTruthy();
+		expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+		expect(mockNavigate).not.toHaveBeenCalled();
 	});
 
 	it("Given session is still loading, When the page renders, Then no redirect while hydrating", () => {
@@ -588,7 +611,7 @@ describe("FocusPage", () => {
 		});
 	});
 
-	it("Given Finish fails, When the session is later cleared, Then failed.finish does not suppress redirect", async () => {
+	it("Given Finish fails, When the session is later cleared, Then the task picker shows (#363)", async () => {
 		const finish = vi.fn().mockRejectedValue(new Error("Finish failed"));
 		mockUseFocusSession.mockReturnValue({
 			session: makeSession({ state: "running" }),
@@ -631,8 +654,121 @@ describe("FocusPage", () => {
 
 		rerender(<FocusPage />);
 
-		await waitFor(() => {
-			expect(mockNavigate).toHaveBeenCalledWith("/board", { replace: true });
+		expect(await screen.findByTestId("focus-task-picker")).toBeTruthy();
+		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
+	it("Given Finish succeeds, When the session clears before navigation, Then the picker never mounts (#363)", async () => {
+		let resolveFinish: (value: FocusSession) => void = () => {};
+		const finish = vi.fn(
+			() =>
+				new Promise<FocusSession>((resolve) => {
+					resolveFinish = resolve;
+				}),
+		);
+		setupSessionMocks({ session: makeSession({ state: "running" }), finish });
+
+		const { rerender } = render(<FocusPage />);
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Finish focus" }),
+		);
+		await waitFor(() => expect(finish).toHaveBeenCalled());
+
+		setupSessionMocks({ session: null, finish });
+		rerender(<FocusPage />);
+		expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+
+		await act(async () => {
+			resolveFinish(
+				makeSession({ state: "finished", returnPath: "/board/card/481" }),
+			);
+		});
+		expect(mockNavigate).toHaveBeenCalledWith("/board/card/481");
+		expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+	});
+
+	describe("Choose another task (#363)", () => {
+		async function openPicker() {
+			render(<FocusPage />);
+			fireEvent.click(
+				await screen.findByRole("button", { name: "Choose another task" }),
+			);
+			return screen.getByTestId("focus-task-picker");
+		}
+
+		beforeEach(() => {
+			setupSessionMocks({ session: makeSession({ id: 3, state: "running" }) });
+		});
+
+		it("swaps the timer for the picker and Back to focus returns to it", async () => {
+			await openPicker();
+			expect(screen.queryByRole("button", { name: "Finish focus" })).toBeNull();
+			expect(
+				screen.queryByRole("button", { name: /Back to board/ }),
+			).toBeNull();
+
+			fireEvent.click(screen.getByRole("button", { name: /Back to focus/ }));
+
+			expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+			expect(screen.getByRole("button", { name: "Finish focus" })).toBeTruthy();
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", { name: "Choose another task" }),
+			);
+		});
+
+		it("closes the picker on Escape instead of leaving the page", async () => {
+			await openPicker();
+			fireEvent.keyDown(window, { key: "Escape" });
+			expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+			expect(mockNavigate).not.toHaveBeenCalled();
+		});
+
+		it("lets an open dialog own Escape while choosing", async () => {
+			await openPicker();
+			const dialog = document.createElement("div");
+			dialog.setAttribute("role", "dialog");
+			document.body.appendChild(dialog);
+			try {
+				fireEvent.keyDown(window, { key: "Escape" });
+				expect(screen.getByTestId("focus-task-picker")).toBeTruthy();
+			} finally {
+				dialog.remove();
+			}
+		});
+
+		it("closes once a task is picked", async () => {
+			await openPicker();
+			fireEvent.click(screen.getByRole("button", { name: "Stub pick" }));
+			expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+		});
+
+		it("stays open when the same session updates, and closes when focus moves to another session", async () => {
+			const { rerender } = render(<FocusPage />);
+			fireEvent.click(
+				await screen.findByRole("button", { name: "Choose another task" }),
+			);
+			setupSessionMocks({
+				session: makeSession({ id: 3, state: "running", version: 9 }),
+			});
+			rerender(<FocusPage />);
+			expect(screen.getByTestId("focus-task-picker")).toBeTruthy();
+
+			setupSessionMocks({
+				session: makeSession({ id: 4, state: "ready", taskId: 99 }),
+			});
+			rerender(<FocusPage />);
+			await waitFor(() =>
+				expect(screen.queryByTestId("focus-task-picker")).toBeNull(),
+			);
+		});
+
+		it("is not offered when focus mode is off", async () => {
+			setupBoardMocks({ focusModeEnabled: false });
+			render(<FocusPage />);
+			await screen.findByRole("button", { name: "Finish focus" });
+			expect(
+				screen.queryByRole("button", { name: "Choose another task" }),
+			).toBeNull();
 		});
 	});
 });

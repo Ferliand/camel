@@ -5,6 +5,7 @@ import {
 	AGENT_PATHS,
 	getModeFromPath,
 	KANBAN_NAV,
+	visibleNav,
 } from "./navItems";
 
 describe("getModeFromPath", () => {
@@ -37,6 +38,7 @@ describe("mode nav order", () => {
 	it("puts My Work first in KANBAN_NAV", () => {
 		expect(KANBAN_NAV.map((i) => i.to)).toEqual([
 			"/my-work",
+			"/focus",
 			"/board",
 			"/projects",
 			"/tracker",
@@ -48,6 +50,7 @@ describe("mode nav order", () => {
 	it("puts My Work first in AGENT_NAV", () => {
 		expect(AGENT_NAV.map((i) => i.to)).toEqual([
 			"/my-work",
+			"/focus",
 			"/agent",
 			"/chat",
 			"/history",
@@ -65,5 +68,24 @@ describe("chat nav", () => {
 	it("getModeFromPath returns agent for /chat and /chat/:threadId", () => {
 		expect(getModeFromPath("/chat")).toBe("agent");
 		expect(getModeFromPath("/chat/42")).toBe("agent");
+	});
+});
+
+describe("visibleNav (#363)", () => {
+	it("keeps Focus when focus mode is on", () => {
+		expect(visibleNav(KANBAN_NAV, true)).toEqual(KANBAN_NAV);
+	});
+
+	it("removes only Focus when focus mode is off", () => {
+		expect(visibleNav(AGENT_NAV, false).map((i) => i.to)).toEqual([
+			"/my-work",
+			"/agent",
+			"/chat",
+			"/history",
+		]);
+	});
+
+	it("keeps Focus when focus mode is off but a session is still live", () => {
+		expect(visibleNav(AGENT_NAV, false, true)).toEqual(AGENT_NAV);
 	});
 });
