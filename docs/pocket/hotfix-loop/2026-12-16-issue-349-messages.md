@@ -37,6 +37,7 @@
 | C6c | Live open conversation + re-mark read | AC6 | — | DONE | 17b08e3b |
 | C7a | Mobile list/detail with Back | AC7 | — | DONE | 935e8f1c, ce0dbe8a |
 | C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | DONE | b65fa85a |
+| C8 | After merging main: retarget the #253 typography guard and a11y e2e off the deleted page | AC8 | — | IN_PROGRESS | — |
 
 ## Log
 
@@ -75,6 +76,7 @@
 - 2026-12-17 C7 plan APPROVED, split into C7a/C7b. Review additions: port the `InboxFilterTabs` roving-focus and tab/panel tests (only covered by `InboxPage.test.tsx`), measure overflow on `<main>`, handle shared scroll position and focus on open/Back. C7a started.
 - 2026-12-17 C7a DONE (935e8f1c + fix ce0dbe8a). The browser check caught a scroll-restore bug the unit test could not see (jsdom does not clamp `scrollTop`); fixed in the second commit. C7b started.
 - 2026-12-17 C7b DONE (b65fa85a), one worker round. All chunks done. Remaining before a PR: AC2 integration run (CI), merge `origin/main`, closing gate (re-verify ACs on HEAD, independent AC audit, `make test-gate`). Push and PR not authorized yet.
+- 2026-12-17 Merged origin/main 32a12168 in d1cfa35a. Conflicts: `Sidebar.tsx` (kept main's Focus/rail changes, kept the badge removal) and main's #253 edits to `InboxPage` + its test (deletion wins; `lang="id"` and the read-state description live on in the bell). Two semantic conflicts found outside git: the typography guard requires `pages/InboxPage.tsx`, and the a11y e2e drives `/inbox`. Added C8 (plan approved by the reviewer, round 1).
 
 ## Amendments
 
