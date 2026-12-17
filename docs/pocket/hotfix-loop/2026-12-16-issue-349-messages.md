@@ -35,7 +35,8 @@
 | C6a | Event plumbing: dispatch `comment.created`, `subscribeCreated` for notifications | — | AC6 | DONE | a8585b51 |
 | C6b | Live thread list | — | AC6 | DONE | 85387307 |
 | C6c | Live open conversation + re-mark read | AC6 | — | DONE | 17b08e3b |
-| C7 | Mobile list/detail + remove `InboxPage` | AC7, AC8 | — | TODO | — |
+| C7a | Mobile list/detail with Back | AC7 | — | IN_PROGRESS | — |
+| C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | TODO | — |
 
 ## Log
 
@@ -71,6 +72,7 @@
 - 2026-12-17 C5c DONE (afba0b96), one worker round; 15 focused client test files, `make check`, `make typecheck`, `npm run test:feature-modules` green; AC4 and AC5 checked in the browser.
 - 2026-12-17 C6 split into C6a/C6b for the same worker-size reason. C6a started.
 - 2026-12-17 C6 DONE (a8585b51, 85387307, 17b08e3b). C6b took two worker rounds (round 1 left red tests and lost in-flight results on thread switch). `make check`, `make typecheck`, `npm run test:feature-modules` and focused tests green per commit; AC6 checked in the browser.
+- 2026-12-17 C7 plan APPROVED, split into C7a/C7b. Review additions: port the `InboxFilterTabs` roving-focus and tab/panel tests (only covered by `InboxPage.test.tsx`), measure overflow on `<main>`, handle shared scroll position and focus on open/Back. C7a started.
 
 ## Amendments
 
