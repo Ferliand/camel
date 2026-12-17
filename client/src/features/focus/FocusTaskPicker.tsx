@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api } from "../../api";
+import { api } from "../../api";
 import type { MyWorkItem } from "../../shared/myWorkTypes";
-import { useShowToast } from "../../shared/ToastContext";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { type SearchResult, useSearchResults } from "../search";
-import { useFocusSession } from "./FocusSessionContext";
 import {
 	moveFocusWithArrows,
 	type PickerRow,
 	PickerStatus,
 	TaskRows,
 } from "./FocusTaskRows";
+import { useFocusTaskChoice } from "./useFocusTaskChoice";
 
 const LOAD_ERROR =
 	"Couldn't load your tasks. Check your connection and try again.";
@@ -83,96 +82,99 @@ function useMyOpenTasks(workspaceId: number | null) {
 	return { state, retry };
 }
 
-export default function FocusTaskPicker() {
+export type FocusTaskPickerProps = {
+	/** Called once the picked task is the one in focus. */
+	onPicked?: () => void;
+	/** Put the cursor in the search box on open (picker opened on purpose). */
+	autoFocusSearch?: boolean;
+};
+
+const noop = () => undefined;
+
+export default function FocusTaskPicker({
+	onPicked = noop,
+	autoFocusSearch = false,
+}: FocusTaskPickerProps) {
 	const { activeWorkspaceId } = useWorkspace();
-	const { focus } = useFocusSession();
-	const showToast = useShowToast();
+	const { choose, pending, dialog } = useFocusTaskChoice({
+		onOpened: onPicked,
+	});
 	const { state, retry } = useMyOpenTasks(activeWorkspaceId);
 	const [query, setQuery] = useState("");
 	const search = useSearchResults(true, activeWorkspaceId, query);
-	const [pending, setPending] = useState(false);
 	const boxRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const searching = query.trim() !== "";
 
+	useEffect(() => {
+		if (autoFocusSearch) boxRef.current?.focus();
+	}, [autoFocusSearch]);
+
 	const pick = useCallback(
-		async (row: PickerRow) => {
-			setPending(true);
-			try {
-				await focus({ source: row.source, taskId: row.id });
-			} catch (err) {
-				// The context already adopted the live session; the page shows it.
-				const adoptedLive =
-					err instanceof ApiError &&
-					err.code === "session_active" &&
-					err.session;
-				if (!adoptedLive) {
-					showToast("Couldn't start focus. Try again.", "error");
-				}
-			} finally {
-				setPending(false);
-			}
-		},
-		[focus, showToast],
+		(row: PickerRow) => void choose(row.source, row.id),
+		[choose],
 	);
 
 	const searchRows = fromSearch(search.rows);
 
 	return (
-		<section
-			aria-labelledby="focus-picker-title"
-			className="w-full max-w-lg"
-			onKeyDown={(event) =>
-				moveFocusWithArrows(event, boxRef.current, listRef.current)
-			}
-		>
-			<h1
-				id="focus-picker-title"
-				className="text-balance text-center text-lg font-medium text-neutral-900 md:text-xl"
+		<>
+			<section
+				aria-labelledby="focus-picker-title"
+				className="w-full max-w-lg"
+				onKeyDown={(event) =>
+					moveFocusWithArrows(event, boxRef.current, listRef.current)
+				}
 			>
-				What do you want to focus on?
-			</h1>
-			<input
-				ref={boxRef}
-				type="search"
-				aria-label="Search tasks"
-				placeholder="Search tasks…"
-				maxLength={SEARCH_MAX_LENGTH}
-				value={query}
-				onChange={(event) => setQuery(event.target.value)}
-				className={`mt-8 ${searchClass}`}
-			/>
-			<div ref={listRef} className="mt-6">
-				{searching ? (
-					search.loading ? (
-						<PickerStatus>Searching…</PickerStatus>
-					) : search.error ? (
-						<PickerStatus>{SEARCH_ERROR}</PickerStatus>
-					) : searchRows.length === 0 ? (
-						<PickerStatus>No tasks match. Try another search.</PickerStatus>
+				<h1
+					id="focus-picker-title"
+					className="text-balance text-center text-lg font-medium text-neutral-900 md:text-xl"
+				>
+					What do you want to focus on?
+				</h1>
+				<input
+					ref={boxRef}
+					type="search"
+					aria-label="Search tasks"
+					placeholder="Search tasks…"
+					maxLength={SEARCH_MAX_LENGTH}
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					className={`mt-8 ${searchClass}`}
+				/>
+				<div ref={listRef} className="mt-6">
+					{searching ? (
+						search.loading ? (
+							<PickerStatus>Searching…</PickerStatus>
+						) : search.error ? (
+							<PickerStatus>{SEARCH_ERROR}</PickerStatus>
+						) : searchRows.length === 0 ? (
+							<PickerStatus>No tasks match. Try another search.</PickerStatus>
+						) : (
+							<TaskRows rows={searchRows} disabled={pending} onPick={pick} />
+						)
+					) : state.status === "loading" ? (
+						<PickerStatus>Loading your tasks…</PickerStatus>
+					) : state.status === "error" ? (
+						<div className="flex flex-col items-center gap-4">
+							<PickerStatus>{LOAD_ERROR}</PickerStatus>
+							<button type="button" onClick={retry} className={retryClass}>
+								Retry
+							</button>
+						</div>
+					) : state.rows.length === 0 ? (
+						<PickerStatus>No open tasks assigned to you.</PickerStatus>
 					) : (
-						<TaskRows rows={searchRows} disabled={pending} onPick={pick} />
-					)
-				) : state.status === "loading" ? (
-					<PickerStatus>Loading your tasks…</PickerStatus>
-				) : state.status === "error" ? (
-					<div className="flex flex-col items-center gap-4">
-						<PickerStatus>{LOAD_ERROR}</PickerStatus>
-						<button type="button" onClick={retry} className={retryClass}>
-							Retry
-						</button>
-					</div>
-				) : state.rows.length === 0 ? (
-					<PickerStatus>No open tasks assigned to you.</PickerStatus>
-				) : (
-					<>
-						<h2 className="px-3 text-xs font-medium text-neutral-500">
-							Assigned to you
-						</h2>
-						<TaskRows rows={state.rows} disabled={pending} onPick={pick} />
-					</>
-				)}
-			</div>
-		</section>
+						<>
+							<h2 className="px-3 text-xs font-medium text-neutral-500">
+								Assigned to you
+							</h2>
+							<TaskRows rows={state.rows} disabled={pending} onPick={pick} />
+						</>
+					)}
+				</div>
+			</section>
+			{dialog}
+		</>
 	);
 }

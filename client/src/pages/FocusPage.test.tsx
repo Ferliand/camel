@@ -41,7 +41,13 @@ vi.mock("../features/focus/FocusSessionContext", () => ({
 }));
 
 vi.mock("../features/focus/FocusTaskPicker", () => ({
-	default: () => <div data-testid="focus-task-picker">Task picker</div>,
+	default: ({ onPicked }: { onPicked?: () => void }) => (
+		<div data-testid="focus-task-picker">
+			<button type="button" onClick={onPicked}>
+				Stub pick
+			</button>
+		</div>
+	),
 }));
 
 vi.mock("../features/board", () => ({
@@ -679,5 +685,90 @@ describe("FocusPage", () => {
 		});
 		expect(mockNavigate).toHaveBeenCalledWith("/board/card/481");
 		expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+	});
+
+	describe("Choose another task (#363)", () => {
+		async function openPicker() {
+			render(<FocusPage />);
+			fireEvent.click(
+				await screen.findByRole("button", { name: "Choose another task" }),
+			);
+			return screen.getByTestId("focus-task-picker");
+		}
+
+		beforeEach(() => {
+			setupSessionMocks({ session: makeSession({ id: 3, state: "running" }) });
+		});
+
+		it("swaps the timer for the picker and Back to focus returns to it", async () => {
+			await openPicker();
+			expect(screen.queryByRole("button", { name: "Finish focus" })).toBeNull();
+			expect(
+				screen.queryByRole("button", { name: /Back to board/ }),
+			).toBeNull();
+
+			fireEvent.click(screen.getByRole("button", { name: /Back to focus/ }));
+
+			expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+			expect(screen.getByRole("button", { name: "Finish focus" })).toBeTruthy();
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", { name: "Choose another task" }),
+			);
+		});
+
+		it("closes the picker on Escape instead of leaving the page", async () => {
+			await openPicker();
+			fireEvent.keyDown(window, { key: "Escape" });
+			expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+			expect(mockNavigate).not.toHaveBeenCalled();
+		});
+
+		it("lets an open dialog own Escape while choosing", async () => {
+			await openPicker();
+			const dialog = document.createElement("div");
+			dialog.setAttribute("role", "dialog");
+			document.body.appendChild(dialog);
+			try {
+				fireEvent.keyDown(window, { key: "Escape" });
+				expect(screen.getByTestId("focus-task-picker")).toBeTruthy();
+			} finally {
+				dialog.remove();
+			}
+		});
+
+		it("closes once a task is picked", async () => {
+			await openPicker();
+			fireEvent.click(screen.getByRole("button", { name: "Stub pick" }));
+			expect(screen.queryByTestId("focus-task-picker")).toBeNull();
+		});
+
+		it("stays open when the same session updates, and closes when focus moves to another session", async () => {
+			const { rerender } = render(<FocusPage />);
+			fireEvent.click(
+				await screen.findByRole("button", { name: "Choose another task" }),
+			);
+			setupSessionMocks({
+				session: makeSession({ id: 3, state: "running", version: 9 }),
+			});
+			rerender(<FocusPage />);
+			expect(screen.getByTestId("focus-task-picker")).toBeTruthy();
+
+			setupSessionMocks({
+				session: makeSession({ id: 4, state: "ready", taskId: 99 }),
+			});
+			rerender(<FocusPage />);
+			await waitFor(() =>
+				expect(screen.queryByTestId("focus-task-picker")).toBeNull(),
+			);
+		});
+
+		it("is not offered when focus mode is off", async () => {
+			setupBoardMocks({ focusModeEnabled: false });
+			render(<FocusPage />);
+			await screen.findByRole("button", { name: "Finish focus" });
+			expect(
+				screen.queryByRole("button", { name: "Choose another task" }),
+			).toBeNull();
+		});
 	});
 });

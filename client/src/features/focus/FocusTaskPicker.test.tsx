@@ -192,7 +192,20 @@ describe("FocusTaskPicker (#363)", () => {
 		);
 	});
 
-	it("stays quiet when another session is already live", async () => {
+	it("asks Switch focus? when another task is live, then reports the pick", async () => {
+		const live = makeFocusSession({
+			id: 9,
+			version: 5,
+			source: "tracker",
+			taskId: 77,
+		});
+		const switchTo = vi.fn().mockResolvedValue(undefined);
+		mockUseFocusSession.mockReturnValue({
+			session: live,
+			focus,
+			start,
+			switchTo,
+		});
 		focus.mockRejectedValue(
 			new ApiError(
 				"Session active",
@@ -200,19 +213,46 @@ describe("FocusTaskPicker (#363)", () => {
 				"session_active",
 				undefined,
 				undefined,
-				makeFocusSession(),
+				live,
 			),
 		);
 		mockListMyWork.mockResolvedValue({ items: [boardItem], nextCursor: null });
+		const onPicked = vi.fn();
 
-		render(<FocusTaskPicker />);
+		render(<FocusTaskPicker onPicked={onPicked} />);
+		fireEvent.click(
+			await screen.findByRole("button", { name: /Fix the login form/ }),
+		);
+		await screen.findByRole("dialog", { name: "Switch focus" });
+		expect(mockShowToast).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Switch focus" }));
+
+		await waitFor(() => expect(onPicked).toHaveBeenCalledTimes(1));
+		expect(switchTo).toHaveBeenCalledWith({
+			source: "board",
+			taskId: 481,
+			version: 5,
+			sessionId: 9,
+		});
+	});
+
+	it("picking the task already in focus just goes back to it", async () => {
+		mockUseFocusSession.mockReturnValue({
+			session: makeFocusSession({ source: "board", taskId: 481 }),
+			focus,
+			start,
+			switchTo: vi.fn(),
+		});
+		mockListMyWork.mockResolvedValue({ items: [boardItem], nextCursor: null });
+		const onPicked = vi.fn();
+
+		render(<FocusTaskPicker onPicked={onPicked} />);
 		fireEvent.click(
 			await screen.findByRole("button", { name: /Fix the login form/ }),
 		);
 
-		await waitFor(() => expect(focus).toHaveBeenCalled());
-		await Promise.resolve();
-		expect(mockShowToast).not.toHaveBeenCalled();
+		expect(onPicked).toHaveBeenCalledTimes(1);
+		expect(focus).not.toHaveBeenCalled();
 	});
 });
 
@@ -311,6 +351,14 @@ describe("FocusTaskPicker search (#363)", () => {
 		searchFor("zzzz");
 		expect(screen.getByRole("status").textContent).toBe(
 			"Couldn't search tasks. Check your connection and try again.",
+		);
+	});
+
+	it("can put the cursor in the search box when opened from a live session", async () => {
+		render(<FocusTaskPicker autoFocusSearch />);
+		await screen.findByRole("button", { name: /Fix the login form/ });
+		expect(document.activeElement).toBe(
+			screen.getByRole("searchbox", { name: "Search tasks" }),
 		);
 	});
 
