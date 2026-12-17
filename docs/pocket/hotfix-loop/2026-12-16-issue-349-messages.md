@@ -78,6 +78,13 @@
 - 2026-12-17 C7b DONE (b65fa85a), one worker round. All chunks done. Remaining before a PR: AC2 integration run (CI), merge `origin/main`, closing gate (re-verify ACs on HEAD, independent AC audit, `make test-gate`). Push and PR not authorized yet.
 - 2026-12-17 Merged origin/main 32a12168 in d1cfa35a. Conflicts: `Sidebar.tsx` (kept main's Focus/rail changes, kept the badge removal) and main's #253 edits to `InboxPage` + its test (deletion wins; `lang="id"` and the read-state description live on in the bell). Two semantic conflicts found outside git: the typography guard requires `pages/InboxPage.tsx`, and the a11y e2e drives `/inbox`. Added C8 (plan approved by the reviewer, round 1).
 - 2026-12-17 C8 DONE (04657d05), one worker round. `npm run test:guards` 157/157. The retargeted a11y e2e needs a seeded disposable DB and is proven only in CI. Closing gate started.
+- 2026-12-17 Closing gate on ac99c57d (main 32a12168 merged):
+  - `make check`, `make typecheck`, `make lint`, `make build`: OK.
+  - `make test-gate`: OK. Guards 157/157, server 1859 passed / 91 skipped, client 2719/2719, feature-modules 192/192. The first run hit one CPU-time assertion in `scripts/bench.test.mjs` (untouched by this branch); it passed 3/3 alone and the full rerun on the same HEAD was green.
+  - Browser smoke after the merge, non-GET requests stubbed: AC1, AC3, AC4, AC5 (one card-read POST on open), AC7 (375px, no overflow, 44px Back) hold.
+  - Independent audit (fresh context, opus, read-only): AUDIT: PASS, AC1-AC8 MET, no closing keywords in commits. AC2 and the AC5 SQL were judged by reading code and tests; they have not executed against Postgres.
+  - Non-blocking findings from the audit, not fixed: (1) thread `unread` excludes `source_deleted` notifications while the bell count includes them; (2) a thread read while on the Unread tab stays listed until the tab reloads; (3) `POST /notifications/cards/:cardId/read` returns 200 with `markedCount: 0` for a card outside the workspace instead of 404.
+  - AC2 stays FAILING until the CI integration run is green. PR should open with `Refs #349`; switch to `Closes #349` after that run. Push and PR not authorized yet.
 
 ## Amendments
 
