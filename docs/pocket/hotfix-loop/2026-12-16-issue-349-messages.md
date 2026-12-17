@@ -1,0 +1,52 @@
+# Hotfix Loop — #349: Evolve Inbox into Messages: conversation threads on card comments
+
+- Issue: https://github.com/rfxlamia/camel/issues/349
+- Branch: feat/messages-349 (worktree `.worktree/messages-349`, API 3061, client 5233, shared DB)
+- Baseline SHA: bb5f69f1
+- Education: skipped (no `## Pocket Education` heading in AGENTS.md)
+- Sync: off
+- Pacing: checkpoint
+- Follow-ups: #347 (AI thread extras), #348 (Teams)
+
+## Acceptance Criteria (frozen 2026-12-16)
+
+| AC | Statement | Status | Evidence |
+|----|-----------|--------|----------|
+| AC1 | Kanban-mode nav shows "Messages" (not "Inbox") linking to `/messages`; visiting `/inbox` redirects to `/messages`. | FAILING | — |
+| AC2 | A threads endpoint returns the workspace's board cards (not tracker items, not deleted) with ≥1 comment, ordered by latest comment desc. Each thread has card key, title, status, latest comment (author, excerpt, time), comment count, `unread` and `mentioned` for the current user. Cursor pagination; zod-validated input (400). | FAILING | Implemented in 4a3428e4; unit/route tests green. SQL semantics (multi-page, tracker/deleted exclusion) pending CI integration run; re-check at closing gate. |
+| AC3 | Messages page lists threads (avatar, card key chip, title, excerpt, relative time, unread dot) with All / Mentions / Unread tabs, plus loading, empty and error states. | FAILING | — |
+| AC4 | Selecting a thread opens a pane with card key, status, title, "Open task" action, full comment thread chronological, and a composer (@mention, images). A sent reply appears in the thread. | FAILING | — |
+| AC5 | Opening a thread marks the user's unread comment notifications for that card as read; the bell unread count drops. | FAILING | — |
+| AC6 | A `comment.created` SSE event from another user moves that thread to the top with the new excerpt, and an open thread shows the new comment without reload. | FAILING | — |
+| AC7 | At 375px width only the list shows; tapping a thread opens it full width with Back, no horizontal scroll. | FAILING | — |
+| AC8 | `InboxPage` removed, notification bell keeps working (bell tests green), `make check`, typecheck and lint pass. | FAILING | — |
+
+## Chunks
+
+| # | Scope | Completes | Advances | Status | Commit |
+|---|-------|-----------|----------|--------|--------|
+| C1 | Server threads endpoint (new `messages` module) | AC2 | — | DONE | 4a3428e4 |
+| C2 | Server mark-read notifications by card | — | AC5 | TODO | — |
+| C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | TODO | — |
+| C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | TODO | — |
+| C5 | Thread pane + composer + mark-read on open | AC4, AC5 | — | TODO | — |
+| C6 | Realtime via `subscribeCardEvents` `comment.created` | AC6 | — | TODO | — |
+| C7 | Mobile list/detail + remove `InboxPage` | AC7, AC8 | — | TODO | — |
+
+## Log
+
+- 2026-12-16 Setup. ACs frozen after user confirmation. Issues #347, #348, #349 created. Facts: `requireBoardCard` excludes `column_id NULL`; unread/mention derive from `notifications` (card_id, type, read_at); no mark-read-by-card endpoint exists; `BoardProvider` wraps whole app; bell reuses InboxDetailPane/InboxNotificationItem/InboxSkeleton/inboxFormatting.
+
+## Amendments
+
+- none
+- 2026-12-16 C1 review round 1 BLOCKED: `columns` has `title` not `name`; FEATURES addition needs `expectedFeatures` in `scripts/feature-modules/git-diff.test.mjs`.
+- 2026-12-16 C1 review round 2 APPROVED. Reviewed plan (verbatim):
+  1. Where: new `server/src/modules/messages/` (`index.ts` router + exports, `threads-data.ts` query, `threads-schemas.ts` zod, `threads-format.ts` pure excerpt helper); add "messages" to FEATURES in `scripts/feature-modules/map.mjs` AND `expectedFeatures` in `scripts/feature-modules/git-diff.test.mjs`; mount `api.use("/workspaces/:workspaceId", messagesRouter)` in `server/src/routes.ts`. DRY: extract `formatCardKey(workspaceName, keyNumber): string | null` into `server/src/core/tracker-key.ts`, used by `card-response.ts` `buildCardResponse`.
+  2. Endpoint: `GET /workspaces/:workspaceId/messages/threads?cursor&limit`, `messagesRouter.use("/messages", requireWorkspaceMember)`. zod: cursor digits → int 1..2147483647; limit digits → int 1..50 default 30; bad input → `sendValidationError` 400.
+  3. Query: subquery `latest` (max(cc.id) last_id, count(*) comment_count) over card_comments inner-joined to live board cards of the workspace, grouped by card, `having max(id) < cursor`; outer joins cards, last comment, author (left), workspace, status vocabulary (st.kind='status', st.workspace_id) with fallback to columns.title; unread = EXISTS unread comment notification (mentioned/replied/commented, read_at null, source_deleted false); mentioned = EXISTS mentioned notification (any read state, source_deleted false). ORDER BY last_id DESC LIMIT limit+1 → nextCursor. Comments document max(id) ≈ latest and the unread coverage limit.
+  4. Response: `{ threads: [{ cardId, key, title, status, commentCount, unread, mentioned, lastComment: { id, excerpt, createdAt, author|null } }], nextCursor }`; excerpt whitespace-collapsed, trimmed, 200 code points.
+  5. Tests first: `threads-format.test.ts`, `tracker-key.test.ts` (formatCardKey), `threads-schemas.test.ts`, `routes.test.ts` (mocked data, guard, 400/200), `messages.integration.test.ts` (RUN_INTEGRATION, CI only: tracker/deleted/other-workspace excluded, order, pagination incl. exactly-limit → null, unread/mentioned per user, mentioned-then-read, deleted author, vocabulary status); manual read-only curl; `make check`, `make typecheck`, `npm run test:feature-modules`.
+  Round 2 warnings applied: deleted-author + mentioned-then-read integration cases; `source_deleted=false` on mentioned; slice extra row before nextCursor + exactly-limit case; real guard in route test; run feature-module tests early.
+- 2026-12-16 C1 PAUSED by user before commit (uncommitted, staged partially — re-run `git add -A` after format). Implemented per reviewed plan: `server/src/modules/messages/{index,threads-data,threads-format,threads-schemas}.ts` + tests, `formatCardKey` in `core/tracker-key.ts` used by `lib/card-response.ts`, mount in `routes.ts`, "messages" in `map.mjs` + `git-diff.test.mjs`. Verified so far: typecheck green; `make check` green; `npm run test:feature-modules` 192 pass; focused tests tracker-key 3, card-response 7, threads-format 3, threads-schemas 11, routes 8 pass; read-only probe of `listThreads` on shared DB returned correct shape (key RW-1, vocabulary status, author). Integration test is RUN_INTEGRATION-gated (CI only). Remaining for C1: re-run `make check` after biome format, commit `feat(messages): add threads endpoint (refs #349)`, mark DONE.
+- 2026-12-17 C1 DONE (4a3428e4). After format: `make check`, `make typecheck`, `npm run test:feature-modules` and the 5 focused server test files green. No soft-delete column on `card_comments`. Read-only probe on shared DB (READ ONLY transaction, limit=1 walk vs independent SQL): 0 mismatches, but data has only 1 thread and no tracker/deleted cards with comments, so AC2 stays unproven until the integration test runs in CI. Branch is 44 commits behind main; merge main before the closing gate.
