@@ -1,7 +1,13 @@
 // Shared inbox pieces that a second surface (the bell popover) relies on:
 // opaque unread rows, prefixable tab ids and an always-visible back button.
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import InboxDetailPane from "./InboxDetailPane";
 import { InboxFilterTabs, inboxTabId } from "./InboxFilterTabs";
@@ -120,6 +126,91 @@ describe("inbox surface", () => {
 			expect(tab.className).toContain("whitespace-nowrap");
 			expect(tab.className).not.toContain("sm:px-3");
 		}
+	});
+
+	it("uses roving focus with arrow keys, Home and End", () => {
+		let filter: "all" | "unread" | "mentions" = "all";
+		const onChange = vi.fn((next: typeof filter) => {
+			filter = next;
+			view.rerender(
+				<InboxFilterTabs
+					filter={filter}
+					onChange={onChange}
+					allCount={2}
+					unreadCount={1}
+					mentionCount={0}
+					panelId="panel"
+				/>,
+			);
+		});
+		const view = render(
+			<InboxFilterTabs
+				filter={filter}
+				onChange={onChange}
+				allCount={2}
+				unreadCount={1}
+				mentionCount={0}
+				panelId="panel"
+			/>,
+		);
+		const all = screen.getByRole("tab", { name: /Semua/ });
+		const unread = screen.getByRole("tab", { name: /Belum dibaca/ });
+		expect(all.tabIndex).toBe(0);
+		expect(unread.tabIndex).toBe(-1);
+
+		all.focus();
+		fireEvent.keyDown(all, { key: "ArrowRight" });
+		expect(onChange).toHaveBeenLastCalledWith("unread");
+		expect(document.activeElement).toBe(unread);
+		fireEvent.keyDown(unread, { key: "Home" });
+		expect(onChange).toHaveBeenLastCalledWith("all");
+		expect(document.activeElement).toBe(all);
+		const mentions = screen.getByRole("tab", { name: /Sebutan/ });
+		fireEvent.keyDown(all, { key: "End" });
+		expect(onChange).toHaveBeenLastCalledWith("mentions");
+		expect(document.activeElement).toBe(mentions);
+		fireEvent.keyDown(mentions, { key: "ArrowLeft" });
+		expect(onChange).toHaveBeenLastCalledWith("unread");
+		expect(document.activeElement).toBe(unread);
+	});
+
+	it("links each tab to the list panel both ways", () => {
+		const onChange = vi.fn();
+		const { rerender } = render(
+			<>
+				<InboxFilterTabs
+					filter="all"
+					onChange={onChange}
+					allCount={2}
+					unreadCount={1}
+					mentionCount={0}
+					panelId="panel"
+				/>
+				<div role="tabpanel" id="panel" aria-labelledby="inbox-tab-all" />
+			</>,
+		);
+		const panel = screen.getByRole("tabpanel");
+		const all = screen.getByRole("tab", { name: /Semua/ });
+		expect(all.getAttribute("aria-controls")).toBe(panel.id);
+		expect(panel.getAttribute("aria-labelledby")).toBe(all.id);
+		fireEvent.click(screen.getByRole("tab", { name: /Belum dibaca/ }));
+		expect(onChange).toHaveBeenCalledWith("unread");
+		rerender(
+			<>
+				<InboxFilterTabs
+					filter="unread"
+					onChange={onChange}
+					allCount={2}
+					unreadCount={1}
+					mentionCount={0}
+					panelId="panel"
+				/>
+				<div role="tabpanel" id="panel" aria-labelledby="inbox-tab-unread" />
+			</>,
+		);
+		expect(panel.getAttribute("aria-labelledby")).toBe(
+			screen.getByRole("tab", { name: /Belum dibaca/ }).id,
+		);
 	});
 
 	it("show.back: Kembali stays visible only when showBack is set", () => {

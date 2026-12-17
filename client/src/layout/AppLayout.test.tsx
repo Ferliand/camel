@@ -502,6 +502,14 @@ describe("AppLayout My Work detail overlay", () => {
 		expect(focusShell?.classList.contains("overflow-hidden")).toBe(false);
 	});
 
+	it("hides the global issue FAB on a conversation and keeps it on Messages", () => {
+		renderLayout("/messages/7");
+		expect(screen.queryByTestId("floating-chat-button")).toBeNull();
+		cleanup();
+		renderLayout("/messages");
+		expect(screen.getByTestId("floating-chat-button")).toBeTruthy();
+	});
+
 	it("keeps the global issue FAB on My Work without an open detail", () => {
 		renderLayout("/my-work");
 

@@ -1,6 +1,6 @@
 // End-to-end check of #253 (workspace accessibility): skip link, keyboard
 // workspace picker, the compact rail at 900px, popovers inside a 320×350
-// viewport, My Work titles at 320px and at 200% font, Inbox status and
+// viewport, My Work titles at 320px and at 200% font, notification bell status and
 // language, and the Dashboard WIP chart's name and weekly data table.
 //
 // Auth budget: every /api/auth/* request shares 100 per IP per 15 minutes,
@@ -347,17 +347,18 @@ test("My Work titles keep room at 320px and at 640px with 200% text", async () =
 	}
 });
 
-test("Inbox is marked Indonesian and rows say whether they are read", async (t) => {
-	await navigate("/inbox");
-	const root = page.locator('main [lang="id"][aria-label="Notifikasi"]');
-	await root.waitFor();
-	await page
-		.getByText(/notifikasi belum dibaca|Semua notifikasi sudah dibaca/)
-		.first()
-		.waitFor({ timeout: 15_000 });
-	const descriptions = await page
-		.locator("main button[data-id][aria-describedby]")
-		.evaluateAll((rows) =>
+test("Notification bell is marked Indonesian and rows say whether they are read", async (t) => {
+	await navigate("/messages");
+	await page.getByRole("button", { name: /^Notifikasi/ }).click();
+	const dialog = page.locator(
+		'[role="dialog"][lang="id"][aria-label="Notifikasi"]',
+	);
+	await dialog.waitFor();
+	const rows = dialog.locator("button[data-id][aria-describedby]");
+	const emptyText = dialog.getByText("Inbox kamu kosong");
+	try {
+		await rows.or(emptyText).first().waitFor({ timeout: 15_000 });
+		const descriptions = await rows.evaluateAll((rows) =>
 			rows.map((row) =>
 				row
 					.getAttribute("aria-describedby")
@@ -367,12 +368,18 @@ test("Inbox is marked Indonesian and rows say whether they are read", async (t) 
 					.trim(),
 			),
 		);
-	if (descriptions.length === 0) {
-		t.skip("demo has no notifications in this run");
-		return;
+		if (descriptions.length === 0) {
+			t.skip("demo has no notifications in this run");
+			return;
+		}
+		for (const text of descriptions)
+			assert.match(text, /^(Belum dibaca|Dibaca),/);
+	} finally {
+		await page.keyboard.press("Escape");
+		await dialog.waitFor({ state: "detached" }).catch(() => {
+			// Preserve any earlier failure if cleanup cannot finish.
+		});
 	}
-	for (const text of descriptions)
-		assert.match(text, /^(Belum dibaca|Dibaca),/);
 });
 
 test("the Dashboard WIP chart has a name and a weekly data table", async () => {

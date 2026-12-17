@@ -3,6 +3,15 @@ import type { NotificationsResponse } from "../../types";
 
 export function createNotificationsApi(request: ApiRequest) {
 	return {
+		markCardNotificationsAsRead: (workspaceId: number, cardId: number) =>
+			request<{
+				ok: true;
+				markedCount: number;
+				markedIds: number[];
+				unreadCount: number;
+			}>(`/workspaces/${workspaceId}/notifications/cards/${cardId}/read`, {
+				method: "POST",
+			}),
 		getNotifications: (
 			workspaceId: number,
 			opts?: { cursor?: number; limit?: number },

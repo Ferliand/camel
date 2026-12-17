@@ -4,7 +4,11 @@ import { db } from "../../db/kysely.js";
 import { domainBus, EVENTS } from "../../events.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
-import { trimmedRequired } from "../../validators/schemas.js";
+import { positiveIdParam, trimmedRequired } from "../../validators/schemas.js";
+import {
+	countUnreadNotifications,
+	markCardCommentNotificationsRead,
+} from "./card-read-data.js";
 import { registerPush } from "./service.js";
 import {
 	pushNotificationToUser,
@@ -18,6 +22,28 @@ registerPush(pushNotificationToUser);
 export const notificationsRouter = Router({ mergeParams: true });
 
 notificationsRouter.use(requireWorkspaceMember);
+
+notificationsRouter.post("/cards/:cardId/read", async (req, res) => {
+	const parsed = parseWith(
+		positiveIdParam("cardId must be a valid card id").refine(
+			(value) => value <= 2147483647,
+			{ error: "cardId must be a valid card id" },
+		),
+		req.params.cardId,
+	);
+	if (!parsed.ok) return sendValidationError(res, parsed.body);
+	const workspaceId = req.workspace!.workspaceId;
+	const userId = req.user!.id;
+	const ids = await markCardCommentNotificationsRead(
+		db,
+		workspaceId,
+		userId,
+		parsed.data,
+	);
+	const unreadCount = await countUnreadNotifications(db, workspaceId, userId);
+	for (const id of ids) pushReadEvent(userId, workspaceId, id);
+	res.json({ ok: true, markedCount: ids.length, markedIds: ids, unreadCount });
+});
 
 notificationsRouter.get("/", async (req, res) => {
 	const workspaceId = Number(

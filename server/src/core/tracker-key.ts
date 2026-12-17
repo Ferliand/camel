@@ -31,6 +31,15 @@ export function formatKey(prefix: string, keyNumber: number): string {
 	return `${prefix}-${keyNumber}`;
 }
 
+/** A card's display key, or null when it has no key number or workspace name. */
+export function formatCardKey(
+	workspaceName: string | null | undefined,
+	keyNumber: number | null | undefined,
+): string | null {
+	if (keyNumber == null || workspaceName == null) return null;
+	return formatKey(derivePrefix(workspaceName), keyNumber);
+}
+
 export function parseKeyFromUrl(
 	key: string,
 ): { prefix: string; keyNumber: number } | null {

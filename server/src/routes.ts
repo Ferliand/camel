@@ -20,6 +20,7 @@ import {
 	focusSessionRouter,
 } from "./modules/focus/index.js";
 import { createGithubConnectionRouter } from "./modules/github/index.js";
+import { messagesRouter } from "./modules/messages/index.js";
 import {
 	createMyWorkPreAuthObservabilityMiddleware,
 	myWorkRouter,
@@ -86,6 +87,7 @@ api.use("/workspaces/:workspaceId", boardRouter);
 api.use("/workspaces/:workspaceId", cardsRouter);
 api.use("/workspaces/:workspaceId", cardAttachmentsRouter);
 api.use("/workspaces/:workspaceId", commentsRouter);
+api.use("/workspaces/:workspaceId", messagesRouter);
 api.use("/workspaces/:workspaceId", checklistRouter);
 api.use("/workspaces/:workspaceId", columnsRouter);
 api.use("/workspaces/:workspaceId", invitesRouter);

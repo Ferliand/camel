@@ -10,6 +10,7 @@ const src = fileURLToPath(new URL("../client/src/", import.meta.url));
 const DIRS = [
 	"features/tracker",
 	"features/my-work",
+	"features/messages",
 	"features/notifications",
 	"features/starred",
 	"layout/sidebar",
@@ -20,7 +21,6 @@ const FILES = [
 	"features/board/DashboardTrendCharts.tsx",
 	"features/board/DashboardView.tsx",
 	"features/board/dashboardMetrics.ts",
-	"pages/InboxPage.tsx",
 	"pages/MyWorkPage.tsx",
 	"pages/DashboardPage.tsx",
 	"pages/TrackerDetailPage.tsx",

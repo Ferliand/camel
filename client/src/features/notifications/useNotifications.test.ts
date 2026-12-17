@@ -1,11 +1,13 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../shared/apiRequest";
 import type { AppNotification } from "../../types";
 import type { NotificationsResponse } from "./notificationTypes";
 
 const mockGetNotifications = vi.fn();
 const mockMarkNotificationAsRead = vi.fn();
 const mockMarkAllNotificationsAsRead = vi.fn();
+const mockMarkCardNotificationsAsRead = vi.fn();
 
 vi.mock("../../api", () => ({
 	api: {
@@ -14,6 +16,8 @@ vi.mock("../../api", () => ({
 			mockMarkNotificationAsRead(...args),
 		markAllNotificationsAsRead: (...args: unknown[]) =>
 			mockMarkAllNotificationsAsRead(...args),
+		markCardNotificationsAsRead: (...args: unknown[]) =>
+			mockMarkCardNotificationsAsRead(...args),
 	},
 }));
 
@@ -80,6 +84,7 @@ describe("useNotifications", () => {
 		mockGetNotifications.mockReset();
 		mockMarkNotificationAsRead.mockReset();
 		mockMarkAllNotificationsAsRead.mockReset();
+		mockMarkCardNotificationsAsRead.mockReset();
 		mockGetNotifications.mockResolvedValue({
 			notifications: [sampleNotification],
 			unreadCount: 1,
@@ -90,10 +95,73 @@ describe("useNotifications", () => {
 			ok: true,
 			markedCount: 1,
 		});
+		mockMarkCardNotificationsAsRead.mockResolvedValue({
+			ok: true,
+			markedCount: 1,
+			markedIds: [10],
+			unreadCount: 0,
+		});
 	});
 
 	afterEach(() => {
 		vi.clearAllMocks();
+	});
+
+	it("notifies subscribers with normalized event data and isolates throwing listeners", async () => {
+		const { useNotifications } = await import("./useNotifications");
+		const { result } = renderHook(() => useNotifications(1));
+		await waitFor(() => expect(result.current.notifications).toHaveLength(1));
+		const first = vi.fn(() => {
+			throw new Error("listener failed");
+		});
+		const second = vi.fn();
+		const unsubscribeFirst = result.current.subscribeCreated(first);
+		const unsubscribeSecond = result.current.subscribeCreated(second);
+		const event = {
+			id: 99,
+			type: "card_assigned",
+			title: "Assigned",
+			body: null,
+			card_id: 42,
+			actor_id: 7,
+			read_at: null,
+			source_deleted: false,
+			created_at: "2026-06-29T12:00:00Z",
+		};
+
+		act(() => MockEventSource.latest()!.emit("notification.created", event));
+		expect(first).toHaveBeenCalledWith({ cardId: 42, type: "card_assigned" });
+		expect(second).toHaveBeenCalledWith({ cardId: 42, type: "card_assigned" });
+		expect(result.current.notifications[0]?.id).toBe(99);
+		expect(result.current.unreadCount).toBe(2);
+
+		unsubscribeFirst();
+		second.mockClear();
+		act(() => MockEventSource.latest()!.emit("notification.created", event));
+		expect(first).toHaveBeenCalledTimes(1);
+		expect(second).toHaveBeenCalledTimes(1);
+		unsubscribeSecond();
+	});
+
+	it("keeps created subscribers scoped to the current workspace", async () => {
+		const { useNotifications } = await import("./useNotifications");
+		const { result, rerender } = renderHook(({ id }) => useNotifications(id), {
+			initialProps: { id: 1 as number | null },
+		});
+		await waitFor(() => expect(result.current.notifications).toHaveLength(1));
+		const listener = vi.fn();
+		result.current.subscribeCreated(listener);
+		rerender({ id: 2 });
+		await waitFor(() => expect(MockEventSource.latest()?.url).toContain("/2/"));
+		act(() =>
+			MockEventSource.instances[0]?.emit("notification.created", {
+				id: 99,
+				type: "welcome",
+				title: "Welcome",
+				created_at: "2026-06-29T12:00:00Z",
+			}),
+		);
+		expect(listener).not.toHaveBeenCalled();
 	});
 
 	it("fetches notifications on mount when workspaceId is set", async () => {
@@ -254,6 +322,40 @@ describe("useNotifications", () => {
 		expect(result.current.notifications.every((n) => n.readAt !== null)).toBe(
 			true,
 		);
+	});
+
+	it("markCardAsRead applies one server snapshot and reports success", async () => {
+		const { useNotifications } = await import("./useNotifications");
+		const { result } = renderHook(() => useNotifications(1));
+		await waitFor(() => expect(result.current.notifications).toHaveLength(1));
+		await act(async () =>
+			expect(await result.current.markCardAsRead(42)).toBe(true),
+		);
+		expect(mockMarkCardNotificationsAsRead).toHaveBeenCalledWith(1, 42);
+		expect(result.current.notifications[0]?.readAt).not.toBeNull();
+		expect(result.current.unreadCount).toBe(0);
+	});
+
+	it("markCardAsRead returns false on failure without retrying", async () => {
+		mockMarkCardNotificationsAsRead.mockRejectedValueOnce(new Error("offline"));
+		const { useNotifications } = await import("./useNotifications");
+		const { result } = renderHook(() => useNotifications(1));
+		await waitFor(() => expect(result.current.notifications).toHaveLength(1));
+		await act(async () =>
+			expect(await result.current.markCardAsRead(42)).toBe(false),
+		);
+		expect(mockGetNotifications).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not retry markAsRead after a 404", async () => {
+		mockMarkNotificationAsRead.mockRejectedValueOnce(
+			new ApiError("already read", 404),
+		);
+		const { useNotifications } = await import("./useNotifications");
+		const { result } = renderHook(() => useNotifications(1));
+		await waitFor(() => expect(result.current.notifications).toHaveLength(1));
+		await act(() => result.current.markAsRead(10));
+		expect(mockGetNotifications).toHaveBeenCalledTimes(1);
 	});
 
 	it("prepends notification and increments unreadCount on SSE notification.created", async () => {

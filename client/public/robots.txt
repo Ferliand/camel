@@ -9,6 +9,7 @@ Disallow: /board
 Disallow: /my-work
 Disallow: /dashboard
 Disallow: /inbox
+Disallow: /messages
 Disallow: /tracker
 Disallow: /agent
 Disallow: /focus

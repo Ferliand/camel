@@ -210,16 +210,22 @@ export async function shootCollaboration({
 				.getByRole("region", { name: "Checklist" })
 				.scrollIntoViewIfNeeded();
 		});
-		await shoot("inbox-thread", "Inbox: mention thread", async () => {
-			await page.goto(`${baseUrl}/inbox`);
-			await settle(page);
-			await page.getByRole("button", { name: /menyebutmu di/ }).click();
-			const thread = page
-				.getByTestId("inbox-detail")
-				.getByRole("region", { name: "Comments" });
-			await thread.getByText("On it, I'll send notes tomorrow.").waitFor();
-			await thread.scrollIntoViewIfNeeded();
-		});
+		await shoot(
+			"notification-thread",
+			"Notifications: mention thread",
+			async () => {
+				await page.goto(`${baseUrl}/messages`);
+				await settle(page);
+				await page.getByRole("button", { name: /^Notifikasi/ }).click();
+				const dialog = page.getByRole("dialog", { name: "Notifikasi" });
+				await dialog.getByRole("button", { name: /menyebutmu di/ }).click();
+				const thread = page
+					.getByTestId("inbox-detail")
+					.getByRole("region", { name: "Comments" });
+				await thread.getByText("On it, I'll send notes tomorrow.").waitFor();
+				await thread.scrollIntoViewIfNeeded();
+			},
+		);
 	}
 
 	let projectId = null;
