@@ -12,8 +12,11 @@ import { CardPhaseChip } from "./CardPhaseChip";
 import { CardPriorityChip } from "./CardPriorityChip";
 import { CardProjectChip } from "./CardProjectChip";
 import { orderCardAttachments } from "./cardAttachmentUtils";
+import { QuickCardTitle } from "./QuickCardTitle";
+import type { CardSaveHandler } from "./CardView";
 export function CardBody({
 	card,
+	onSaveTitle,
 	onDueDateChange,
 	onAssigneesChange,
 	onPriorityChange,
@@ -24,6 +27,7 @@ export function CardBody({
 	commentsInteractive = false,
 }: {
 	card: Card;
+	onSaveTitle?: CardSaveHandler;
 	onDueDateChange?: (dueDate: string | null) => Promise<unknown> | undefined;
 	onAssigneesChange?: (assigneeIds: number[]) => Promise<unknown>;
 	onPriorityChange?: (
@@ -90,13 +94,7 @@ export function CardBody({
 				)}
 			</div>
 			<div className="flex items-start gap-2">
-				<p
-					className={`min-w-0 flex-1 break-words text-md font-semibold ${
-						done ? "text-neutral-600" : "text-ink"
-					}`}
-				>
-					{card.title}
-				</p>
+				<QuickCardTitle card={card} done={done} save={onSaveTitle} />
 				{done && (
 					<span
 						className="mt-px flex size-4 shrink-0 items-center justify-center rounded-full bg-success-100 text-success-900"
