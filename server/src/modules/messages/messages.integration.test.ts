@@ -105,8 +105,8 @@ describe.skipIf(!process.env.RUN_INTEGRATION)("messages threads", () => {
 		await comment(middle, LEO, "middle");
 		await comment(newerMention, LEO, "newer");
 		await comment(unreadOnly, LEO, "unread");
-		await notify(olderMention, fx.member.id, "mentioned");
-		await notify(newerMention, fx.member.id, "mentioned");
+		await notify(olderMention, fx.member.id, "mentioned", { read: true });
+		await notify(newerMention, fx.member.id, "mentioned", { read: true });
 		await notify(unreadOnly, fx.member.id, "commented");
 		const mentionPage = await list(fx.member.id, 1, undefined, "mentions");
 		expect(mentionPage.threads.map((thread) => thread.cardId)).toEqual([

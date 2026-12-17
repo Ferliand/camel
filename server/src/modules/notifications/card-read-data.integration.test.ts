@@ -138,20 +138,56 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 		});
 
 		it("counts unread notifications for only this user and workspace", async () => {
+			const firstCardId = await insertCard(
+				fx.workspaceId,
+				fx.columnId,
+				"First",
+			);
+			const secondCardId = await insertCard(
+				fx.workspaceId,
+				fx.columnId,
+				"Second",
+			);
+			const thirdCardId = await insertCard(
+				fx.workspaceId,
+				fx.columnId,
+				"Third",
+			);
+			const foreignCardId = await insertCard(
+				fx.foreignWorkspaceId,
+				fx.foreignColumnId,
+				"Foreign",
+			);
 			const before = await countUnreadNotifications(
 				db,
 				fx.workspaceId,
 				fx.member.id,
 			);
-			await notification(fx.member.id, fx.workspaceId, 91001, "mentioned");
-			await notification(fx.member.id, fx.workspaceId, 91002, "commented", {
-				readAt: new Date(),
-			});
-			await notification(fx.outsider.id, fx.workspaceId, 91003, "mentioned");
+			await notification(
+				fx.member.id,
+				fx.workspaceId,
+				firstCardId,
+				"mentioned",
+			);
+			await notification(
+				fx.member.id,
+				fx.workspaceId,
+				secondCardId,
+				"commented",
+				{
+					readAt: new Date(),
+				},
+			);
+			await notification(
+				fx.outsider.id,
+				fx.workspaceId,
+				thirdCardId,
+				"mentioned",
+			);
 			await notification(
 				fx.member.id,
 				fx.foreignWorkspaceId,
-				91004,
+				foreignCardId,
 				"mentioned",
 			);
 
