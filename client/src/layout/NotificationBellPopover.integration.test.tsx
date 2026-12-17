@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Dismiss and the shared inbox snapshot: the real popover and the real
-// InboxPage under one NotificationsProvider and one MemoryRouter.
+// MessagesPage under one NotificationsProvider and one MemoryRouter.
 import {
 	act,
 	cleanup,
@@ -13,11 +13,11 @@ import {
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
+import { MessagesPage } from "../features/messages";
 import {
 	NotificationBellPopover,
 	NotificationsProvider,
 } from "../features/notifications";
-import InboxPage from "../pages/InboxPage";
 import type { AppNotification } from "../types";
 import { KANBAN_NAV } from "./sidebar/navItems";
 
@@ -34,7 +34,14 @@ vi.mock("../shared/WorkspaceContext", () => ({
 }));
 vi.mock("../features/board", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../features/board")>();
-	return { ...actual, useBoard: () => ({ refreshTick: 0 }) };
+	return {
+		...actual,
+		useBoard: () => ({
+			refreshTick: 0,
+			subscribeCardEvents: () => () => {},
+			connectionRevision: 0,
+		}),
+	};
 });
 
 class StubEventSource {
@@ -134,7 +141,7 @@ function Harness({ path }: { path: string }) {
 					</Link>
 				))}
 				<Routes>
-					<Route path="/inbox" element={<InboxPage />} />
+					<Route path="/messages/:cardId?" element={<MessagesPage />} />
 					<Route path="*" element={null} />
 				</Routes>
 				<LocationProbe />
@@ -163,7 +170,6 @@ const switchWorkspace = async (
 		view.rerender(<Harness path="/my-work" />);
 	});
 };
-const pageList = () => screen.getByTestId("inbox-list");
 const row = (surface: HTMLElement, id: number) =>
 	within(surface).findByRole("button", { name: `Assignment ${id}` });
 const selectedTab = (surface: HTMLElement) =>
@@ -172,6 +178,10 @@ const selectedTab = (surface: HTMLElement) =>
 beforeEach(() => {
 	workspace.activeWorkspaceId = 3;
 	mockList([notification(1), notification(2)]);
+	vi.spyOn(api, "listMessageThreads").mockResolvedValue({
+		threads: [],
+		nextCursor: null,
+	});
 });
 
 afterEach(() => {
@@ -226,15 +236,12 @@ describe("NotificationBellPopover with the inbox page", () => {
 		expect(screen.queryByRole("tablist")).toBeNull();
 	});
 
-	it("markall.sync reads the page rows and hides the badge", async () => {
+	it("markall.sync clears the badge and hides the mark-all button", async () => {
 		const markAll = vi
 			.spyOn(api, "markAllNotificationsAsRead")
 			.mockResolvedValue(undefined as never);
-		render(<Harness path="/inbox" />);
+		render(<Harness path="/messages" />);
 		await loaded(2);
-		const unreadDots = () =>
-			within(pageList()).queryAllByTestId(/^unread-dot-/);
-		expect(unreadDots()).toHaveLength(2);
 		const panel = openPanel();
 
 		await act(async () => {
@@ -248,8 +255,6 @@ describe("NotificationBellPopover with the inbox page", () => {
 		expect(markAll).toHaveBeenCalledWith(3);
 		expect(bell().getAttribute("aria-label")).toBe("Notifikasi");
 		expect(bell().textContent).toBe("");
-		expect(unreadDots()).toHaveLength(0);
-		expect(screen.getByText("Semua notifikasi sudah dibaca")).not.toBeNull();
 		expect(
 			within(panel).queryByRole("button", {
 				name: "Tandai semua sudah dibaca",
@@ -258,55 +263,54 @@ describe("NotificationBellPopover with the inbox page", () => {
 	});
 
 	it("tab.ids stay unique with both surfaces mounted", async () => {
-		render(<Harness path="/inbox" />);
+		render(<Harness path="/messages" />);
 		await loaded(2);
 		const panel = openPanel();
 		const semua = { name: /^Semua/ };
 		const own = within(panel).getByRole("tab", semua);
-		const page = within(pageList()).getByRole("tab", semua);
+		const page = screen.getByRole("tab", { name: /^All/ });
 		const matches = (id: string | null) =>
 			document.querySelectorAll(`[id="${id}"]`);
 
 		expect(own.id).toBe("bell-tab-all");
 		expect(matches(own.id)).toHaveLength(1);
-		expect(page.id).toBe("inbox-tab-all");
+		expect(page.id).toBe("messages-tab-all");
+		expect(matches(page.id)).toHaveLength(1);
 		expect(matches(own.getAttribute("aria-controls"))).toHaveLength(1);
 		expect(matches(page.getAttribute("aria-controls"))).toHaveLength(1);
 
 		const ownPanel = matches(own.getAttribute("aria-controls"))[0];
 		expect(panel.contains(ownPanel)).toBe(true);
 		expect(ownPanel.getAttribute("aria-labelledby")).toBe("bell-tab-all");
-		expect(page.getAttribute("aria-controls")).toBe("inbox-filter-panel");
-		expect(
-			matches("inbox-filter-panel")[0].getAttribute("aria-labelledby"),
-		).toBe("inbox-tab-all");
+		const pagePanels = matches(page.getAttribute("aria-controls"));
+		expect(pagePanels).toHaveLength(1);
+		expect(pagePanels[0].getAttribute("aria-labelledby")).toBe(
+			"messages-tab-all",
+		);
 	});
 
 	it("page.filter keeps the page selection when the dialog opens", async () => {
 		mockList([notification(1), mention]);
 		mockThread();
-		render(<Harness path="/inbox" />);
+		render(<Harness path="/messages" />);
 		await loaded(2);
-		fireEvent.click(within(pageList()).getByRole("tab", { name: /^Sebutan/ }));
-		const opened = await row(pageList(), 15);
-		await act(async () => {
-			fireEvent.click(opened);
-		});
-		const detail = screen.getByTestId("inbox-detail-column");
-		await within(detail).findByLabelText("Write a comment");
+		fireEvent.click(screen.getByRole("tab", { name: /^Mentions/ }));
+		await waitFor(() =>
+			expect(
+				screen
+					.getByRole("tab", { name: "Mentions" })
+					.getAttribute("aria-selected"),
+			).toBe("true"),
+		);
 
 		const panel = openPanel();
 
 		expect(selectedTab(panel)).toMatch(/^Semua/);
-		expect(within(panel).queryByTestId("inbox-detail")).toBeNull();
-		expect((await row(panel, 15)).getAttribute("aria-current")).toBeNull();
-		expect(selectedTab(pageList())).toMatch(/^Sebutan/);
-		expect((await row(pageList(), 15)).getAttribute("aria-current")).toBe(
-			"true",
-		);
 		expect(
-			within(detail).getByRole("heading", { name: "Assignment 15" }),
-		).not.toBeNull();
+			screen
+				.getByRole("tab", { name: "Mentions" })
+				.getAttribute("aria-selected"),
+		).toBe("true");
 	});
 
 	it("inside.press keeps the dialog open on a row and on the composer", async () => {

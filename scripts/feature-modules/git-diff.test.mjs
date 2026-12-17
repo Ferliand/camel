@@ -1202,7 +1202,7 @@ describe("Cycle Map — map data (unit)", () => {
 		);
 	});
 
-	it("Notifications relocates product files while InboxPage stays a page", () => {
+	it("Notifications relocates product files after InboxPage removal", () => {
 		assert.ok(
 			existsSync(join(repoRoot, "client/src/features/notifications/index.ts")),
 			"expected features/notifications public API client/src/features/notifications/index.ts",
@@ -1251,8 +1251,8 @@ describe("Cycle Map — map data (unit)", () => {
 			);
 		}
 		assert.ok(
-			existsSync(join(repoRoot, "client/src/pages/InboxPage.tsx")),
-			"expected InboxPage to remain under client/src/pages/InboxPage.tsx",
+			!existsSync(join(repoRoot, "client/src/pages/InboxPage.tsx")),
+			"expected client/src/pages/InboxPage.tsx to be removed",
 		);
 	});
 
