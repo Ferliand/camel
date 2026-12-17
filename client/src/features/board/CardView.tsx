@@ -5,6 +5,7 @@ import { memo } from "react";
 import { isCardDone, isDueOverdue } from "../../shared/boardViewUtils";
 import { CardEditingIndicator } from "../../shared/CardEditingIndicator";
 import type { Card } from "../../types";
+import { useCompactLevel } from "../settings";
 import type { BoardContextValue } from "./boardContextDefinition";
 import { CardAssigneeChip } from "./CardAssigneeChip";
 import { CardChecklistChip } from "./CardChecklistChip";
@@ -51,6 +52,9 @@ export function CardBody({
 	/** Lets each comment open in full and be replied to. */
 	commentsInteractive?: boolean;
 }) {
+	const { level } = useCompactLevel();
+	const low = level === "Low";
+	const reminders = level !== "High";
 	const done = isCardDone(card);
 	const overdue = isDueOverdue(card);
 	const commentCount = card.commentCount ?? 0;
@@ -66,7 +70,11 @@ export function CardBody({
 			<CardEditingIndicator cardId={card.id} />
 			<div className="mb-2 flex items-start gap-2">
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-					<CardLabelsChip labels={labels} onChange={onLabelsChange} />
+					<CardLabelsChip
+						hidden={!low && !labels.length}
+						labels={labels}
+						onChange={onLabelsChange}
+					/>
 				</div>
 				{card.key && (
 					<span className="shrink-0 pt-0.5 font-mono text-[11px] leading-tight text-neutral-600 tabular-nums">
@@ -101,7 +109,7 @@ export function CardBody({
 				{/* One slot for both looks, so the chip (and an open popover)
 				    survives the first item landing: a full-width bar on its own
 				    line first, or just the icon after the other chips. */}
-				{(checklist.total > 0 || checklistEditable) && (
+				{(checklist.total > 0 || (low && checklistEditable)) && (
 					<CardChecklistChip
 						cardId={card.id}
 						cardVersion={card.version}
@@ -109,23 +117,28 @@ export function CardBody({
 						editable={checklistEditable}
 					/>
 				)}
-				<CardPriorityChip
-					priority={card.priority}
-					onChange={onPriorityChange}
-				/>
-				<CardProjectChip
-					projectId={card.projectId ?? null}
-					projectName={projectName || null}
-					onChange={onProjectChange}
-				/>
-				{(card.projectId != null || (!onProjectChange && phaseName)) && (
-					<CardPhaseChip
-						projectId={card.projectId ?? 0}
-						phaseId={card.phaseId ?? null}
-						phaseName={phaseName || null}
-						onChange={card.projectId != null ? onPhaseChange : undefined}
+				{(reminders || card.priority) && (
+					<CardPriorityChip
+						priority={card.priority}
+						onChange={onPriorityChange}
 					/>
 				)}
+				{(low || projectName) && (
+					<CardProjectChip
+						projectId={card.projectId ?? null}
+						projectName={projectName || null}
+						onChange={onProjectChange}
+					/>
+				)}
+				{(low || phaseName) &&
+					(card.projectId != null || (!onProjectChange && phaseName)) && (
+						<CardPhaseChip
+							projectId={card.projectId ?? 0}
+							phaseId={card.phaseId ?? null}
+							phaseName={phaseName || null}
+							onChange={card.projectId != null ? onPhaseChange : undefined}
+						/>
+					)}
 			</div>
 			{cover && (
 				<div className="relative mt-2 overflow-hidden rounded-sm border border-neutral-200 bg-neutral-100">
@@ -153,11 +166,13 @@ export function CardBody({
 				</div>
 			)}
 			<div className="mt-2 flex flex-wrap items-center gap-2">
-				<CardDueDateChip
-					dueDate={card.dueDate}
-					overdue={overdue}
-					onChange={onDueDateChange}
-				/>
+				{(reminders || card.dueDate) && (
+					<CardDueDateChip
+						dueDate={card.dueDate}
+						overdue={overdue}
+						onChange={onDueDateChange}
+					/>
+				)}
 				{commentCount > 0 && (
 					<span
 						className="inline-flex items-center gap-1 text-sm text-neutral-600"
@@ -169,6 +184,7 @@ export function CardBody({
 				)}
 				<div className="ml-auto">
 					<CardAssigneeChip
+						hidden={!reminders && !card.assignees.length}
 						assignees={card.assignees}
 						onChange={onAssigneesChange}
 					/>
