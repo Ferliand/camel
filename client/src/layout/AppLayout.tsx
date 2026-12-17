@@ -50,6 +50,7 @@ function AppLayoutInner() {
 	const location = useLocation();
 
 	const onChat = location.pathname.startsWith("/chat");
+	const onMessageThread = location.pathname.startsWith("/messages/");
 	const onFocus = location.pathname.startsWith("/focus");
 	const myWorkDetailOpen =
 		location.pathname === "/my-work" &&
@@ -136,7 +137,7 @@ function AppLayoutInner() {
 				</div>
 
 				<ToastHost />
-				{!onChat && !myWorkDetailOpen && !settingsOpen && (
+				{!onChat && !onMessageThread && !myWorkDetailOpen && !settingsOpen && (
 					<FloatingChatButton />
 				)}
 				<AutoErrorListener />

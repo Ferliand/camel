@@ -5,11 +5,14 @@ import { useWorkspace } from "../../shared/WorkspaceContext";
 import { MessageThreadRow } from "./MessageThreadRow";
 import { ThreadFilterTabs } from "./ThreadFilterTabs";
 import { ThreadListSkeleton } from "./ThreadListSkeleton";
+import { ThreadPane } from "./ThreadPane";
 import { useThreads } from "./useThreads";
 
 export function MessagesPage() {
 	const { cardId } = useParams();
 	const { activeWorkspaceId } = useWorkspace();
+	const parsedCardId =
+		cardId !== undefined && /^[1-9]\d*$/.test(cardId) ? Number(cardId) : null;
 	const [filter, setFilter] = useState<"all" | "mentions" | "unread">("all");
 	const state = useThreads(activeWorkspaceId, filter);
 	return (
@@ -77,8 +80,17 @@ export function MessagesPage() {
 					</div>
 				)}
 			</section>
-			<div className="hidden min-h-40 rounded-lg border border-neutral-200 bg-white p-6 text-sm text-neutral-600 shadow-sm md:block">
-				Select a conversation
+			<div className="hidden min-w-0 rounded-lg border border-neutral-200 bg-white text-sm text-neutral-600 shadow-sm md:sticky md:top-6 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto md:block">
+				{cardId !== undefined ? (
+					<ThreadPane
+						key={`${activeWorkspaceId}:${parsedCardId}`}
+						workspaceId={activeWorkspaceId}
+						cardId={parsedCardId}
+						onRead={state.markRead}
+					/>
+				) : (
+					<div className="p-6">Select a conversation</div>
+				)}
 			</div>
 		</div>
 	);

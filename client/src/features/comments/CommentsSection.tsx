@@ -18,9 +18,11 @@ import { useCommentPost, useWorkspaceMembers } from "./useCommentPost";
 export function CommentsSection({
 	cardId,
 	refreshTick,
+	variant = "default",
 }: {
 	cardId: number;
 	refreshTick: number;
+	variant?: "default" | "thread";
 }) {
 	const { activeWorkspaceId } = useWorkspace();
 	const [comments, setComments] = useState<CardComment[] | null>(null);
@@ -66,9 +68,19 @@ export function CommentsSection({
 	return (
 		<section
 			aria-label="Comments"
-			className="border-t border-neutral-200 px-4 py-4"
+			className={
+				variant === "thread"
+					? "px-6 py-4"
+					: "border-t border-neutral-200 px-4 py-4"
+			}
 		>
-			<h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-neutral-500">
+			<h3
+				className={
+					variant === "thread"
+						? "sr-only"
+						: "text-xs font-semibold uppercase tracking-[0.08em] text-neutral-500"
+				}
+			>
 				Comments
 			</h3>
 			{loadFailed && (
@@ -86,7 +98,7 @@ export function CommentsSection({
 				<ol className="mt-3 space-y-3">
 					{comments.map((c) => (
 						<li key={c.id} className="text-sm">
-							<CommentItem comment={c} />
+							<CommentItem comment={c} variant={variant} />
 						</li>
 					))}
 				</ol>

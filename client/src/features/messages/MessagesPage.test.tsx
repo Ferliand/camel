@@ -1,9 +1,21 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MessagesPage } from "./MessagesPage";
 
 const useThreads = vi.fn();
+const threadPane = vi.fn((_props: unknown) => (
+	<div data-testid="thread-pane" />
+));
+vi.mock("./ThreadPane", () => ({
+	ThreadPane: (props: unknown) => threadPane(props),
+}));
 vi.mock("./useThreads", () => ({
 	useThreads: (...args: unknown[]) => useThreads(...args),
 }));
@@ -30,8 +42,25 @@ function mount(path = "/messages") {
 	);
 }
 
-beforeEach(() => useThreads.mockReset());
+afterEach(cleanup);
+beforeEach(() => {
+	useThreads.mockReset();
+	threadPane.mockClear();
+});
 describe("MessagesPage", () => {
+	it("renders the selected conversation pane and keeps the placeholder without a param", () => {
+		useThreads.mockReturnValue(emptyState());
+		const view = mount("/messages/7");
+		expect(screen.getByTestId("thread-pane")).toBeTruthy();
+		expect(threadPane).toHaveBeenCalledWith(
+			expect.objectContaining({ cardId: 7 }),
+		);
+		view.unmount();
+		threadPane.mockClear();
+		mount("/messages");
+		expect(screen.getByText("Select a conversation")).toBeTruthy();
+		expect(threadPane).not.toHaveBeenCalled();
+	});
 	it("marks the selected row as the current page", () => {
 		useThreads.mockReturnValue({
 			...emptyState(),
