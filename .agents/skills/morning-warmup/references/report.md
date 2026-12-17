@@ -30,7 +30,7 @@ Pending triage (over the 15-issue limit): #301, #298
 - #370 <title> — S, ready. <why it is quick>
 
 ## 2. Bugs
-- #369 <title> — P2, root cause known → pocketto:hotfix
+- #369 <title> — P2, M, root cause known → pocketto:hotfix-in-loop
 - #352 <title> — P2, root cause unknown → pocketto:bug-hunting
 
 ## 3. Other ready work
@@ -58,16 +58,17 @@ Every open issue lands in exactly one bucket. Check the buckets in this order an
 | 1st | 5. Close as not planned | A stale-check close verdict, or no product benefit with a stated reason (below). Never a P1 issue, and never one with an open PR |
 | 2nd | 4. Decisions and clarifications | Status `needs-decision` or `question` |
 | 3rd | 1. Quick wins | Status `ready`, size S, no `schema` or `seam` flag, and not a bug with unknown root cause |
-| 4th | 2. Bugs | Label `bug`, any other status; sort P1 → P3, then oldest first |
-| 5th | 3. Other ready work | Status `ready`, size M or L; sort by priority |
+| 4th | 2. Bugs | Label `bug` and status `ready` or none; sort P1 → P3, then oldest first |
+| 5th | 3. Other ready work | Status `ready` and not matched above: size M or L, or size S with a `schema` or `seam` flag; sort by priority |
 
-Issues that match none (`blocked`, `epic`, umbrella, or pending triage) go on one line at the end: "Not actionable today: #347 (blocked by #349), #321 (umbrella)". Empty buckets say "none".
+Issues that match none (`blocked`, including blocked bugs, `epic`, umbrella, or pending triage) go on one line at the end: "Not actionable today: #347 (blocked by #349), #321 (umbrella)". Empty buckets say "none".
 
 ## Choosing today's plan
 
 - A red `main` CI or a P1 issue comes first.
 - Then quick wins, at most two, preferring ones that unblock other issues.
 - Then one bug or one item from "Other ready work", not both.
+- At most four items in total.
 - A decision the user can make in a minute may be a plan item; name it.
 - Never plan an issue with an open PR; list the PR instead.
 - Use the route from the issue's latest triage comment.

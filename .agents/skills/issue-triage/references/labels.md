@@ -82,6 +82,6 @@ Post one comment per triage pass. Start it with the marker line so later passes 
 
 Rules for the comment:
 
-- Find an earlier triage comment with `gh issue view N --json comments --jq '.comments[] | select(.body | startswith("<!-- camel-triage -->")) | .url'`. If one exists, post a new comment that says what changed instead of repeating unchanged sections.
+- Find an earlier triage comment with `gh issue view N --json comments --jq ".comments[] | select(.author.login == \"$(gh api user --jq .login)\" and (.body | startswith(\"<!-- camel-triage -->\"))) | .url"`. If one exists, post a new comment that says what changed instead of repeating unchanged sections.
 - Use `#M` for issue links and backticks for paths, roles and code. Never write a bare `@name`.
 - Keep it short enough to read in a minute. Details belong in the spec, not the triage comment.
