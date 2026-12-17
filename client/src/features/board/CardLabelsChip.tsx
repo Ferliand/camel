@@ -13,6 +13,7 @@ import { labelIdsEqual } from "./contextPanelPrimitives";
 import { useQueuedSave } from "./useQueuedSave";
 
 interface Props {
+	hidden?: boolean;
 	labels: TrackerVocabulary[];
 	/** Omit for a read-only chip (drag overlay, previews). */
 	/** Called per toggle; resolve "saved" on success (see useQueuedSave). */
@@ -37,7 +38,8 @@ function LabelPills({ labels }: { labels: TrackerVocabulary[] }) {
  * Label pills on a board card. With `onChange` the pills (or the
  * "Add label" chip) open a label picker in place.
  */
-export function CardLabelsChip({ labels, onChange }: Props) {
+export function CardLabelsChip({ labels, onChange, hidden = false }: Props) {
+	if (hidden && !onChange) return null;
 	if (!onChange) {
 		if (labels.length > 0) return <LabelPills labels={labels} />;
 		return (
@@ -47,10 +49,16 @@ export function CardLabelsChip({ labels, onChange }: Props) {
 			</span>
 		);
 	}
-	return <InteractiveLabelsChip labels={labels} onChange={onChange} />;
+	return (
+		<InteractiveLabelsChip
+			hidden={hidden}
+			labels={labels}
+			onChange={onChange}
+		/>
+	);
 }
 
-function InteractiveLabelsChip({ labels, onChange }: Required<Props>) {
+function InteractiveLabelsChip({ labels, onChange, hidden }: Required<Props>) {
 	const chipRef = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
 	const currentKey = labels
@@ -82,6 +90,11 @@ function InteractiveLabelsChip({ labels, onChange }: Required<Props>) {
 		}
 	};
 
+	// Keep the save queue mounted while removing the trigger and its portal.
+	if (hidden) {
+		if (open) setOpen(false);
+		return null;
+	}
 	const accessibleName =
 		labels.length === 0
 			? "Labels: none"

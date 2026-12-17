@@ -2,6 +2,7 @@ import { createSettingsApi } from "./settingsApi";
 
 export { AvatarSection } from "./AvatarSection";
 export { default as ChangePasswordSection } from "./ChangePasswordSection";
+export { useCompactLevel } from "./CompactLevelProvider";
 export { DangerZoneSection } from "./DangerZoneSection";
 export { GithubSyncSection } from "./GithubSyncSection";
 export { InviteMemberSection } from "./InviteMemberSection";
