@@ -41,4 +41,14 @@ describe("createMessagesApi", () => {
 			"/workspaces/12/messages/threads?filter=unread&cursor=43",
 		);
 	});
+
+	it("gets a single message thread", () => {
+		const request = Object.assign(vi.fn(), {
+			stream: vi.fn(),
+			blob: vi.fn(),
+			raw: vi.fn(),
+		}) as unknown as ApiRequest;
+		createMessagesApi(request).getMessageThread(12, 34);
+		expect(request).toHaveBeenCalledWith("/workspaces/12/messages/threads/34");
+	});
 });

@@ -1,8 +1,12 @@
 import type { ApiRequest } from "../../shared/apiRequest";
-import type { MessageThreadsResponse } from "./messagesTypes";
+import type { MessageThread, MessageThreadsResponse } from "./messagesTypes";
 
 export function createMessagesApi(request: ApiRequest) {
 	return {
+		getMessageThread: (workspaceId: number, cardId: number) =>
+			request<{ thread: MessageThread }>(
+				`/workspaces/${workspaceId}/messages/threads/${cardId}`,
+			),
 		listMessageThreads: (
 			workspaceId: number,
 			opts?: { cursor?: number; filter?: "all" | "mentions" | "unread" },

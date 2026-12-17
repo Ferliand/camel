@@ -16,8 +16,32 @@ export function useThreads(
 	const [nextCursor, setNextCursor] = useState<number | null>(null);
 	const [retryKey, setRetryKey] = useState(0);
 	const scope = useRef(0);
+	const readThrough = useRef({
+		key: `${workspaceId}:${filter}`,
+		ids: new Map<number, number>(),
+	});
+	const readScopeKey = `${workspaceId}:${filter}`;
+	if (readThrough.current.key !== readScopeKey)
+		readThrough.current = { key: readScopeKey, ids: new Map() };
 	const morePending = useRef(false);
 	const retry = useCallback(() => setRetryKey((v) => v + 1), []);
+	const applyReadThrough = useCallback(
+		(rows: MessageThread[]) =>
+			rows.map((row) => {
+				const lastReadId = readThrough.current.ids.get(row.cardId);
+				return lastReadId !== undefined && row.lastComment.id <= lastReadId
+					? { ...row, unread: false }
+					: row;
+			}),
+		[],
+	);
+	const markRead = useCallback(
+		(cardId: number, lastCommentId: number) => {
+			readThrough.current.ids.set(cardId, lastCommentId);
+			setThreads((rows) => applyReadThrough(rows));
+		},
+		[applyReadThrough],
+	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: retryKey intentionally reloads the first page.
 	useEffect(() => {
@@ -34,7 +58,7 @@ export function useThreads(
 			.listMessageThreads(workspaceId, { filter })
 			.then((data) => {
 				if (scope.current !== current) return;
-				setThreads(data.threads);
+				setThreads(applyReadThrough(data.threads));
 				setNextCursor(data.nextCursor);
 			})
 			.catch(() => {
@@ -46,7 +70,7 @@ export function useThreads(
 		return () => {
 			if (scope.current === current) scope.current++;
 		};
-	}, [workspaceId, filter, retryKey]);
+	}, [workspaceId, filter, retryKey, applyReadThrough]);
 
 	const loadMore = useCallback(async () => {
 		if (workspaceId === null || nextCursor === null || morePending.current)
@@ -65,7 +89,9 @@ export function useThreads(
 				const seen = new Set(previous.map((thread) => thread.cardId));
 				return [
 					...previous,
-					...data.threads.filter((thread) => !seen.has(thread.cardId)),
+					...applyReadThrough(data.threads).filter(
+						(thread) => !seen.has(thread.cardId),
+					),
 				];
 			});
 			setNextCursor(data.nextCursor);
@@ -77,7 +103,7 @@ export function useThreads(
 				setLoadingMore(false);
 			}
 		}
-	}, [workspaceId, filter, nextCursor]);
+	}, [workspaceId, filter, nextCursor, applyReadThrough]);
 
 	return {
 		threads,
@@ -88,5 +114,6 @@ export function useThreads(
 		hasMore: nextCursor !== null,
 		retry,
 		loadMore,
+		markRead,
 	};
 }

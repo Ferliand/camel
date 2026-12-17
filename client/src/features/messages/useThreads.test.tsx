@@ -52,6 +52,51 @@ describe("useThreads", () => {
 		expect(result.current.loading).toBe(false);
 	});
 
+	it("keeps a card read when its first page arrives after markRead", async () => {
+		const first = deferred<{
+			threads: ReturnType<typeof thread>[];
+			nextCursor: number | null;
+		}>();
+		listMessageThreads.mockReturnValue(first.promise);
+		const { result } = renderHook(() => useThreads(1));
+		act(() => result.current.markRead(7, 20));
+		await act(async () =>
+			first.resolve({
+				threads: [
+					{
+						...thread(7),
+						unread: true,
+						lastComment: { ...thread(7).lastComment, id: 20 },
+					},
+				],
+				nextCursor: null,
+			}),
+		);
+		expect(result.current.threads[0]?.unread).toBe(false);
+	});
+
+	it("does not mark a newer comment read when loading a later page", async () => {
+		listMessageThreads
+			.mockResolvedValueOnce({ threads: [thread(1)], nextCursor: 8 })
+			.mockResolvedValueOnce({
+				threads: [
+					{
+						...thread(7),
+						unread: true,
+						lastComment: { ...thread(7).lastComment, id: 21 },
+					},
+				],
+				nextCursor: null,
+			});
+		const { result } = renderHook(() => useThreads(1));
+		await waitFor(() => expect(result.current.hasMore).toBe(true));
+		act(() => result.current.markRead(7, 20));
+		await act(() => result.current.loadMore());
+		expect(result.current.threads.find((row) => row.cardId === 7)?.unread).toBe(
+			true,
+		);
+	});
+
 	it("appends later rows and deduplicates by card id", async () => {
 		listMessageThreads
 			.mockResolvedValueOnce({ threads: [thread(1)], nextCursor: 20 })
