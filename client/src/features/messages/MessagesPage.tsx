@@ -1,5 +1,6 @@
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { buttonSecondaryClass } from "../../shared/atomClasses";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { useBoard } from "../board";
@@ -8,6 +9,7 @@ import { MessageThreadRow } from "./MessageThreadRow";
 import { ThreadFilterTabs } from "./ThreadFilterTabs";
 import { ThreadListSkeleton } from "./ThreadListSkeleton";
 import { ThreadPane } from "./ThreadPane";
+import { useMessageDetailNavigation } from "./useMessageDetailNavigation";
 import { useThreadLiveUpdates } from "./useThreadLiveUpdates";
 import { useThreads } from "./useThreads";
 
@@ -16,6 +18,7 @@ export function MessagesPage() {
 	const { activeWorkspaceId } = useWorkspace();
 	const parsedCardId =
 		cardId !== undefined && /^[1-9]\d*$/.test(cardId) ? Number(cardId) : null;
+	const paneRef = useMessageDetailNavigation(cardId);
 	const [filter, setFilter] = useState<"all" | "mentions" | "unread">("all");
 	const state = useThreads(activeWorkspaceId, filter);
 	const { subscribeCardEvents, connectionRevision } = useBoard();
@@ -34,7 +37,9 @@ export function MessagesPage() {
 	});
 	return (
 		<div className="grid min-w-0 gap-6 px-4 py-6 md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:px-6">
-			<section className="min-w-0 rounded-lg border border-neutral-200 bg-white shadow-sm">
+			<section
+				className={`min-w-0 rounded-lg border border-neutral-200 bg-white shadow-sm ${cardId !== undefined ? "hidden md:block" : ""}`}
+			>
 				<h2 className="sr-only">Messages</h2>
 				<div className="border-b border-neutral-200 px-4 py-3">
 					<ThreadFilterTabs filter={filter} onChange={setFilter} />
@@ -97,14 +102,27 @@ export function MessagesPage() {
 					</div>
 				)}
 			</section>
-			<div className="hidden min-w-0 rounded-lg border border-neutral-200 bg-white text-sm text-neutral-600 shadow-sm md:sticky md:top-6 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto md:block">
+			<div
+				ref={paneRef}
+				tabIndex={-1}
+				className={`min-w-0 w-full rounded-lg border border-neutral-200 bg-white text-sm text-neutral-600 shadow-sm outline-none ${cardId === undefined ? "hidden md:block" : ""} md:sticky md:top-6 md:max-h-[calc(100dvh-10rem)] md:overflow-y-auto md:block`}
+			>
 				{cardId !== undefined ? (
-					<ThreadPane
-						key={`${activeWorkspaceId}:${parsedCardId}`}
-						workspaceId={activeWorkspaceId}
-						cardId={parsedCardId}
-						onRead={state.markRead}
-					/>
+					<>
+						<Link
+							to="/messages"
+							className="flex min-h-11 items-center gap-2 px-6 text-primary-600 md:hidden"
+						>
+							<ArrowLeft size={16} aria-hidden />
+							Back
+						</Link>
+						<ThreadPane
+							key={`${activeWorkspaceId}:${parsedCardId}`}
+							workspaceId={activeWorkspaceId}
+							cardId={parsedCardId}
+							onRead={state.markRead}
+						/>
+					</>
 				) : (
 					<div className="p-6">Select a conversation</div>
 				)}

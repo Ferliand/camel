@@ -20,6 +20,7 @@ export function MessageThreadRow({
 		<li>
 			<Link
 				to={`/messages/${thread.cardId}`}
+				data-thread-row={thread.cardId}
 				aria-current={selected ? "page" : undefined}
 				className={`flex min-w-0 gap-3 rounded-lg p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${selected ? "bg-primary-100" : "hover:bg-neutral-100"}`}
 			>

@@ -146,7 +146,9 @@ export function ThreadPane({ workspaceId, cardId, onRead }: ThreadPaneProps) {
 					)}
 				</div>
 				<div className="flex flex-wrap items-start justify-between gap-3">
-					<h2 className="text-xl font-bold text-ink">{thread.title}</h2>
+					<h2 className="min-w-0 break-words text-xl font-bold text-ink">
+						{thread.title}
+					</h2>
 					<Link className={buttonSecondaryClass} to={`/board/card/${cardId}`}>
 						Open task
 					</Link>

@@ -5,7 +5,7 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MessagesPage } from "./MessagesPage";
 
@@ -51,6 +51,10 @@ function mount(path = "/messages") {
 		</MemoryRouter>,
 	);
 }
+function RouteControls() {
+	const navigate = useNavigate();
+	return <button onClick={() => navigate("/messages/7")}>Open route</button>;
+}
 
 afterEach(cleanup);
 beforeEach(() => {
@@ -70,6 +74,85 @@ describe("MessagesPage", () => {
 		mount("/messages");
 		expect(screen.getByText("Select a conversation")).toBeTruthy();
 		expect(threadPane).not.toHaveBeenCalled();
+	});
+	it("shows mobile list/detail classes and Back link", () => {
+		useThreads.mockReturnValue(emptyState());
+		const detail = mount("/messages/7");
+		expect(document.querySelector("section")?.className).toContain(
+			"hidden md:block",
+		);
+		const pane = screen.getByTestId("thread-pane").parentElement!;
+		expect(pane.className).toContain("w-full");
+		expect(pane.className).toContain("md:sticky");
+		expect(
+			screen.getByRole("link", { name: "Back" }).getAttribute("href"),
+		).toBe("/messages");
+		detail.unmount();
+		const list = mount();
+		expect(document.querySelector("section")?.className).not.toContain(
+			"hidden md:block",
+		);
+		const placeholder = screen.getByText("Select a conversation")
+			.parentElement!;
+		expect(placeholder.className).toContain("hidden");
+		expect(placeholder.className).toContain("md:sticky");
+		list.unmount();
+	});
+	it("moves mobile scroll and focus into detail and restores them on back", () => {
+		useThreads.mockReturnValue({
+			...emptyState(),
+			threads: [
+				{
+					cardId: 7,
+					key: "T-7",
+					title: "Seven",
+					status: null,
+					commentCount: 1,
+					unread: false,
+					mentioned: false,
+					lastComment: {
+						id: 1,
+						excerpt: "Hi",
+						createdAt: "2026-12-01",
+						author: null,
+					},
+				},
+			],
+		});
+		vi.stubGlobal(
+			"matchMedia",
+			vi.fn(() => ({ matches: false })),
+		);
+		const { container } = render(
+			<MemoryRouter initialEntries={["/messages"]}>
+				<main>
+					<Routes>
+						<Route
+							path="/messages/:cardId?"
+							element={
+								<>
+									<RouteControls />
+									<MessagesPage />
+								</>
+							}
+						/>
+					</Routes>
+				</main>
+			</MemoryRouter>,
+		);
+		const main = container.querySelector("main")!;
+		main.scrollTop = 246;
+		fireEvent.click(screen.getByRole("link", { name: /Seven/ }));
+		expect(main.scrollTop).toBe(0);
+		expect(document.activeElement).toBe(
+			screen.getByTestId("thread-pane").parentElement,
+		);
+		fireEvent.click(screen.getByRole("link", { name: "Back" }));
+		expect(main.scrollTop).toBe(246);
+		expect(document.activeElement).toBe(
+			screen.getByRole("link", { name: /Seven/ }),
+		);
+		vi.unstubAllGlobals();
 	});
 	it("marks the selected row as the current page", () => {
 		useThreads.mockReturnValue({
