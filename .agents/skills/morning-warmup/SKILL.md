@@ -1,6 +1,6 @@
 ---
 name: morning-warmup
-description: Start Camel's working day. Autonomously reviews open pull requests and posts one review comment per new head commit, triages new or changed issues (labels plus triage comment), then recommends today's work in four buckets - quick wins, bugs, decisions or clarifications, and close-as-not-planned candidates. Use when the user says "morning warmup", "warmup", "start the day", "pagi", "mulai hari", "what's on today", or invokes /morning-warmup.
+description: Start Camel's working day. Autonomously reviews open pull requests and posts one review comment per new head commit, triages new or changed issues (labels plus triage comment), then recommends today's work in four buckets - quick wins, bugs, decisions or clarifications, and close-as-not-planned candidates. Use when the user says "morning warmup", "warmup", "start the day", "mulai hari", "what's on today", or invokes /morning-warmup. Never run it unprompted or as a session-start routine; it writes to GitHub.
 ---
 
 # Camel Morning Warmup
