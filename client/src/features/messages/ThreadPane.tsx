@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { api } from "../../api";
 import { buttonSecondaryClass, tagClass } from "../../shared/atomClasses";
 import { useBoard } from "../board";
 import { CommentsSection } from "../comments";
@@ -14,10 +15,69 @@ interface ThreadPaneProps {
 
 export function ThreadPane({ workspaceId, cardId, onRead }: ThreadPaneProps) {
 	const result = useThread(workspaceId, cardId);
-	const { refreshTick } = useBoard();
-	const { markCardAsRead } = useNotificationsContext();
+	const { refreshTick, subscribeCardEvents } = useBoard();
+	const { markCardAsRead, subscribeCreated } = useNotificationsContext();
 	const marked = useRef(new Set<string>());
+	const [localTick, setLocalTick] = useState(0);
 	const thread = result.thread;
+
+	useEffect(() => {
+		if (cardId === null || workspaceId === null) return;
+		return subscribeCardEvents((event) => {
+			const eventWorkspaceId = (
+				event as typeof event & { workspaceId?: number }
+			).workspaceId;
+			if (
+				event.type === "comment.created" &&
+				event.cardId === cardId &&
+				eventWorkspaceId === workspaceId
+			)
+				setLocalTick((tick) => tick + 1);
+		});
+	}, [workspaceId, cardId, subscribeCardEvents]);
+
+	const identityRef = useRef(0);
+	useEffect(() => {
+		const identity = ++identityRef.current;
+		if (cardId === null || workspaceId === null) return;
+		let active = true;
+		let running = false;
+		let trailing = false;
+		const run = async () => {
+			if (!active || identityRef.current !== identity) return;
+			if (running) {
+				trailing = true;
+				return;
+			}
+			running = true;
+			do {
+				trailing = false;
+				try {
+					const result = await api.getMessageThread(workspaceId, cardId);
+					if (!active || identityRef.current !== identity) break;
+					const ok = await markCardAsRead(cardId);
+					if (ok && active && identityRef.current === identity)
+						onRead(cardId, result.thread.lastComment.id);
+				} catch {
+					// Live updates are best effort; a later notification can retry.
+				}
+			} while (trailing && active && identityRef.current === identity);
+			running = false;
+		};
+		const unsubscribe = subscribeCreated((event) => {
+			if (
+				event.cardId === cardId &&
+				(event.type === "mentioned" ||
+					event.type === "replied" ||
+					event.type === "commented")
+			)
+				void run();
+		});
+		return () => {
+			active = false;
+			unsubscribe();
+		};
+	}, [workspaceId, cardId, markCardAsRead, onRead, subscribeCreated]);
 
 	useEffect(() => {
 		if (
@@ -95,7 +155,7 @@ export function ThreadPane({ workspaceId, cardId, onRead }: ThreadPaneProps) {
 			<CommentsSection
 				variant="thread"
 				cardId={cardId}
-				refreshTick={refreshTick}
+				refreshTick={refreshTick + localTick}
 			/>
 		</div>
 	);
