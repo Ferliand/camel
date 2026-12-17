@@ -56,7 +56,66 @@ function RouteControls() {
 	return <button onClick={() => navigate("/messages/7")}>Open route</button>;
 }
 
-afterEach(cleanup);
+const row = (cardId: number, title: string, unread: boolean) => ({
+	cardId,
+	key: null,
+	title,
+	status: null,
+	commentCount: 1,
+	unread,
+	mentioned: false,
+	lastComment: {
+		id: cardId,
+		excerpt: "Hi",
+		createdAt: "2026-12-01",
+		author: null,
+	},
+});
+const withThreads = (threads: ReturnType<typeof row>[], hasMore = false) =>
+	useThreads.mockReturnValue({ ...emptyState(), threads, hasMore });
+function NavigateControls() {
+	const navigate = useNavigate();
+	return (
+		<>
+			{["/messages", "/messages/7", "/messages/8"].map((to) => (
+				<button key={to} onClick={() => navigate(to)}>
+					Go {to}
+				</button>
+			))}
+		</>
+	);
+}
+function unreadTab() {
+	const page = () => (
+		<MemoryRouter initialEntries={["/messages"]}>
+			<main>
+				<Routes>
+					<Route
+						path="/messages/:cardId?"
+						element={
+							<>
+								<NavigateControls />
+								<MessagesPage />
+							</>
+						}
+					/>
+				</Routes>
+			</main>
+		</MemoryRouter>
+	);
+	const view = render(page());
+	fireEvent.click(screen.getByRole("tab", { name: "Unread" }));
+	return {
+		go: (to: string) =>
+			fireEvent.click(screen.getByRole("button", { name: `Go ${to}` })),
+		update: () => view.rerender(page()),
+	};
+}
+
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 beforeEach(() => {
 	useThreads.mockReset();
 	threadPane.mockClear();
@@ -235,6 +294,95 @@ describe("MessagesPage", () => {
 		fireEvent.click(screen.getAllByRole("tab", { name: tab })[0]!);
 		expect(screen.getByText(copy)).toBeTruthy();
 		expect(useThreads).toHaveBeenLastCalledWith(1, tab.toLowerCase());
+	});
+	describe("Unread tab", () => {
+		const link = (name: string) =>
+			screen.queryByRole("link", { name: new RegExp(name) });
+
+		it("hides a read conversation that is not open, but All keeps it", () => {
+			withThreads([row(7, "Seven", false), row(8, "Eight", true)]);
+			unreadTab();
+			expect(link("Seven")).toBeNull();
+			expect(link("Eight")).not.toBeNull();
+			fireEvent.click(screen.getByRole("tab", { name: "All" }));
+			expect(link("Seven")).not.toBeNull();
+		});
+		it("keeps the open conversation listed until another one is selected", () => {
+			withThreads([row(7, "Seven", true), row(8, "Eight", true)]);
+			const { go, update } = unreadTab();
+			go("/messages/7");
+			withThreads([row(7, "Seven", false), row(8, "Eight", true)]);
+			update();
+			expect(link("Seven")).not.toBeNull();
+			go("/messages/8");
+			expect(link("Seven")).toBeNull();
+			expect(screen.getByTestId("thread-pane")).toBeTruthy();
+		});
+		it("shows the caught-up copy after leaving the last unread conversation", () => {
+			withThreads([row(7, "Seven", true)]);
+			const { go, update } = unreadTab();
+			go("/messages/7");
+			withThreads([row(7, "Seven", false)]);
+			update();
+			expect(screen.queryByText("You're all caught up.")).toBeNull();
+			go("/messages");
+			expect(screen.getByText("You're all caught up.")).toBeTruthy();
+		});
+		it("does not claim to be caught up while more pages exist", () => {
+			withThreads([row(7, "Seven", false)], true);
+			unreadTab();
+			expect(link("Seven")).toBeNull();
+			expect(screen.queryByText("You're all caught up.")).toBeNull();
+			expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
+		});
+		it("focuses the Unread tab on mobile Back when the row left the list", () => {
+			vi.stubGlobal(
+				"matchMedia",
+				vi.fn(() => ({ matches: false })),
+			);
+			withThreads([row(7, "Seven", true)]);
+			const { go, update } = unreadTab();
+			go("/messages/7");
+			withThreads([row(7, "Seven", false)]);
+			update();
+			fireEvent.click(screen.getByRole("link", { name: "Back" }));
+			expect(link("Seven")).toBeNull();
+			expect(document.activeElement).toBe(
+				screen.getByRole("tab", { name: "Unread" }),
+			);
+		});
+		it("focuses the Unread tab on mobile when the row leaves after Back", () => {
+			vi.stubGlobal(
+				"matchMedia",
+				vi.fn(() => ({ matches: false })),
+			);
+			withThreads([row(7, "Seven", true)]);
+			const { go, update } = unreadTab();
+			go("/messages/7");
+			fireEvent.click(screen.getByRole("link", { name: "Back" }));
+			expect(document.activeElement).toBe(link("Seven"));
+			withThreads([row(7, "Seven", false)]);
+			update();
+			expect(link("Seven")).toBeNull();
+			expect(document.activeElement).toBe(
+				screen.getByRole("tab", { name: "Unread" }),
+			);
+		});
+		it("does not take focus from another control when the restored row leaves", () => {
+			vi.stubGlobal(
+				"matchMedia",
+				vi.fn(() => ({ matches: false })),
+			);
+			withThreads([row(7, "Seven", true)]);
+			const { go, update } = unreadTab();
+			go("/messages/7");
+			fireEvent.click(screen.getByRole("link", { name: "Back" }));
+			const other = screen.getByRole("button", { name: "Go /messages/8" });
+			other.focus();
+			withThreads([row(7, "Seven", false)]);
+			update();
+			expect(document.activeElement).toBe(other);
+		});
 	});
 	it("shows Load more only when more pages exist and reports failure", async () => {
 		const state = { ...emptyState(), hasMore: true, loadMoreError: true };

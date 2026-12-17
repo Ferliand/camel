@@ -9,6 +9,7 @@ import { MessageThreadRow } from "./MessageThreadRow";
 import { ThreadFilterTabs } from "./ThreadFilterTabs";
 import { ThreadListSkeleton } from "./ThreadListSkeleton";
 import { ThreadPane } from "./ThreadPane";
+import { visibleThreads } from "./threadListMerge";
 import { useMessageDetailNavigation } from "./useMessageDetailNavigation";
 import { useThreadLiveUpdates } from "./useThreadLiveUpdates";
 import { useThreads } from "./useThreads";
@@ -21,6 +22,7 @@ export function MessagesPage() {
 	const { paneRef, onListClickCapture } = useMessageDetailNavigation(cardId);
 	const [filter, setFilter] = useState<"all" | "mentions" | "unread">("all");
 	const state = useThreads(activeWorkspaceId, filter);
+	const threads = visibleThreads(state.threads, filter, parsedCardId);
 	const { subscribeCardEvents, connectionRevision } = useBoard();
 	const { subscribeCreated } = useNotificationsContext();
 	useThreadLiveUpdates({
@@ -62,17 +64,19 @@ export function MessagesPage() {
 								Try again
 							</button>
 						</div>
-					) : state.threads.length === 0 ? (
-						<p className="p-4 text-sm text-neutral-600">
-							{filter === "mentions"
-								? "No mentions yet."
-								: filter === "unread"
-									? "You're all caught up."
-									: "No conversations yet."}
-						</p>
+					) : threads.length === 0 ? (
+						filter === "unread" && state.hasMore ? null : (
+							<p className="p-4 text-sm text-neutral-600">
+								{filter === "mentions"
+									? "No mentions yet."
+									: filter === "unread"
+										? "You're all caught up."
+										: "No conversations yet."}
+							</p>
+						)
 					) : (
 						<ul className="space-y-1 p-2">
-							{state.threads.map((thread) => (
+							{threads.map((thread) => (
 								<MessageThreadRow
 									key={thread.cardId}
 									thread={thread}
