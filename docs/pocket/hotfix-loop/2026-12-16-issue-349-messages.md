@@ -26,7 +26,7 @@
 | # | Scope | Completes | Advances | Status | Commit |
 |---|-------|-----------|----------|--------|--------|
 | C1 | Server threads endpoint (new `messages` module) | AC2 | — | DONE | 4a3428e4 |
-| C2 | Server mark-read notifications by card | — | AC5 | TODO | — |
+| C2 | Server mark-read notifications by card | — | AC5 | DONE | 4b739998 |
 | C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | TODO | — |
 | C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | TODO | — |
 | C5 | Thread pane + composer + mark-read on open | AC4, AC5 | — | TODO | — |
@@ -50,3 +50,7 @@
   Round 2 warnings applied: deleted-author + mentioned-then-read integration cases; `source_deleted=false` on mentioned; slice extra row before nextCursor + exactly-limit case; real guard in route test; run feature-module tests early.
 - 2026-12-16 C1 PAUSED by user before commit (uncommitted, staged partially — re-run `git add -A` after format). Implemented per reviewed plan: `server/src/modules/messages/{index,threads-data,threads-format,threads-schemas}.ts` + tests, `formatCardKey` in `core/tracker-key.ts` used by `lib/card-response.ts`, mount in `routes.ts`, "messages" in `map.mjs` + `git-diff.test.mjs`. Verified so far: typecheck green; `make check` green; `npm run test:feature-modules` 192 pass; focused tests tracker-key 3, card-response 7, threads-format 3, threads-schemas 11, routes 8 pass; read-only probe of `listThreads` on shared DB returned correct shape (key RW-1, vocabulary status, author). Integration test is RUN_INTEGRATION-gated (CI only). Remaining for C1: re-run `make check` after biome format, commit `feat(messages): add threads endpoint (refs #349)`, mark DONE.
 - 2026-12-17 C1 DONE (4a3428e4). After format: `make check`, `make typecheck`, `npm run test:feature-modules` and the 5 focused server test files green. No soft-delete column on `card_comments`. Read-only probe on shared DB (READ ONLY transaction, limit=1 walk vs independent SQL): 0 mismatches, but data has only 1 thread and no tracker/deleted cards with comments, so AC2 stays unproven until the integration test runs in CI. Branch is 44 commits behind main; merge main before the closing gate.
+- 2026-12-17 C2 started. Implementation delegated via foreman to codex `gpt-6-luna` (user request), worktree `~/.foreman/worktrees/messages-349/349-c2`. Plan APPROVED by independent review (0 critical): `POST /notifications/cards/:cardId/read`, data fn in `card-read-data.ts`, `pushReadEvent` per id, shared `COMMENT_NOTIFICATION_TYPES`, mocked route test with real guard + CI-only integration test (fixture base 2420).
+- Requirements carried to C5 from the C2 review: (a) client `readNotification` ignores ids outside the loaded page, so the bell's `useNotifications` instance must refresh its count after a card read; (b) clicking a notification while the thread open marks it read can make `PATCH /:id/read` return 404 and trigger client `retry()`; handle or avoid the double read.
+- 2026-12-17 C2 DONE (4b739998). One worker round; foreman read the diff and ran the checks: `make check`, `make typecheck`, `npm run test:feature-modules`, focused notification and messages tests green. Integration test is CI-only. AC5 stays FAILING until C5.
+- 2026-12-17 User approved local merge of C2 and asked for C3 with worker `gpt-6-luna`.
