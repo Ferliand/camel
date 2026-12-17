@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	lookupMembership: vi.fn(),
+	requireBoardCard: vi.fn(),
 	markCardCommentNotificationsRead: vi.fn(),
 	countUnreadNotifications: vi.fn(),
 	pushReadEvent: vi.fn(),
@@ -15,6 +16,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../db/kysely.js", () => ({ db: {} }));
 vi.mock("../../lib/helpers.js", () => ({
 	lookupMembership: mocks.lookupMembership,
+}));
+vi.mock("../board/index.js", () => ({
+	requireBoardCard: mocks.requireBoardCard,
 }));
 vi.mock("./card-read-data.js", () => ({
 	countUnreadNotifications: mocks.countUnreadNotifications,
@@ -42,6 +46,7 @@ function createApp() {
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.lookupMembership.mockResolvedValue("member");
+	mocks.requireBoardCard.mockResolvedValue({ id: 9, column_id: 3 });
 	mocks.markCardCommentNotificationsRead.mockResolvedValue([11, 12]);
 	mocks.countUnreadNotifications.mockResolvedValue(4);
 });
@@ -98,5 +103,22 @@ describe("POST /notifications/cards/:cardId/read", () => {
 		);
 		expect(res.status).toBe(404);
 		expect(mocks.markCardCommentNotificationsRead).not.toHaveBeenCalled();
+	});
+
+	it("returns the thread endpoint's 404 when the card is not a live board card in this workspace", async () => {
+		mocks.requireBoardCard.mockResolvedValue(null);
+		const res = await request(createApp()).post(
+			"/api/workspaces/5/notifications/cards/9/read",
+		);
+		expect(res.status).toBe(404);
+		expect(res.body).toEqual({ error: "Not found" });
+		expect(mocks.requireBoardCard).toHaveBeenCalledWith(
+			expect.anything(),
+			5,
+			9,
+		);
+		expect(mocks.markCardCommentNotificationsRead).not.toHaveBeenCalled();
+		expect(mocks.countUnreadNotifications).not.toHaveBeenCalled();
+		expect(mocks.pushReadEvent).not.toHaveBeenCalled();
 	});
 });
