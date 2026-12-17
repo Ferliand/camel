@@ -178,7 +178,8 @@ describe("BoardPageSurface filters", () => {
 				name: "Card density",
 			}) as HTMLSelectElement;
 		fireEvent.change(density(), { target: { value: "Compact" } });
-		click("Collapse Doing column");
+		click("Edit Doing column");
+		click("Fold Doing column");
 		expect(screen.queryByText("Polish header")).toBeNull();
 		chooseLabel("Bug");
 		expect(

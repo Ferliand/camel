@@ -20,6 +20,7 @@ export interface ColumnSettingsProps {
 	onUpdateColumn: (id: number, patch: ColumnPatch) => Promise<void>;
 	onDeleteColumn: (id: number) => Promise<void>;
 	onClose: () => void;
+	onFold?: () => void;
 }
 
 export default function ColumnSettings({
@@ -27,6 +28,7 @@ export default function ColumnSettings({
 	onUpdateColumn,
 	onDeleteColumn,
 	onClose,
+	onFold,
 }: ColumnSettingsProps) {
 	const { activeWorkspaceId } = useWorkspace();
 	const [title, setTitle] = useState(column.title);
@@ -248,7 +250,17 @@ export default function ColumnSettings({
 					)}
 				</label>
 			)}
-			<div className="flex gap-2">
+			<div className="flex flex-wrap gap-2">
+				{onFold && (
+					<button
+						type="button"
+						onClick={onFold}
+						aria-label={`Fold ${column.title} column`}
+						className="rounded-full border border-neutral-300 bg-neutral-100 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+					>
+						Fold column
+					</button>
+				)}
 				<button
 					onClick={save}
 					className="bg-ink px-3 py-1.5 text-sm text-white rounded-full font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-neutral-900 hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"

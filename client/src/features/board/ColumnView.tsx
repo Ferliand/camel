@@ -222,6 +222,9 @@ function ColumnView({
 									onUpdateColumn={onUpdateColumn}
 									onDeleteColumn={onDeleteColumn}
 									onClose={() => setEditing(false)}
+									onFold={
+										onToggleColumn ? () => onToggleColumn(id) : undefined
+									}
 								/>
 							</div>
 						)}
