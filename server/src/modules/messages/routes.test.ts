@@ -60,6 +60,7 @@ describe("GET /workspaces/:workspaceId/messages/threads", () => {
 		expect(mockListThreads).toHaveBeenCalledWith(expect.anything(), 5, 7, {
 			limit: 10,
 			cursor: 40,
+			filter: "all",
 		});
 	});
 
@@ -71,6 +72,7 @@ describe("GET /workspaces/:workspaceId/messages/threads", () => {
 	});
 
 	it.each([
+		"filter=bad",
 		"limit=0",
 		"limit=51",
 		"cursor=0",

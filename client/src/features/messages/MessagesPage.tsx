@@ -1,45 +1,61 @@
+import { useState } from "react";
 import { useParams } from "react-router";
 import { buttonSecondaryClass } from "../../shared/atomClasses";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { MessageThreadRow } from "./MessageThreadRow";
+import { ThreadFilterTabs } from "./ThreadFilterTabs";
+import { ThreadListSkeleton } from "./ThreadListSkeleton";
 import { useThreads } from "./useThreads";
 
 export function MessagesPage() {
 	const { cardId } = useParams();
 	const { activeWorkspaceId } = useWorkspace();
-	const state = useThreads(activeWorkspaceId);
+	const [filter, setFilter] = useState<"all" | "mentions" | "unread">("all");
+	const state = useThreads(activeWorkspaceId, filter);
 	return (
 		<div className="grid min-w-0 gap-6 px-4 py-6 md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:px-6">
 			<section className="min-w-0 rounded-lg border border-neutral-200 bg-white shadow-sm">
-				<h2 className="border-b border-neutral-200 px-4 py-4 text-xl font-bold text-ink">
-					Messages
-				</h2>
-				{state.loading ? (
-					<p role="status" className="p-4 text-sm text-neutral-600">
-						Loading conversations…
-					</p>
-				) : state.error ? (
-					<div className="space-y-3 p-4">
-						<p role="alert" className="text-sm text-neutral-600">
-							Couldn't load conversations. Check your connection and try again.
+				<h2 className="sr-only">Messages</h2>
+				<div className="border-b border-neutral-200 px-4 py-3">
+					<ThreadFilterTabs filter={filter} onChange={setFilter} />
+				</div>
+				<div
+					role="tabpanel"
+					id="messages-panel"
+					aria-labelledby={`messages-tab-${filter}`}
+				>
+					{state.loading ? (
+						<ThreadListSkeleton />
+					) : state.error ? (
+						<div className="space-y-3 p-4">
+							<p role="alert" className="text-sm text-neutral-600">
+								Couldn't load conversations. Check your connection and try
+								again.
+							</p>
+							<button className={buttonSecondaryClass} onClick={state.retry}>
+								Try again
+							</button>
+						</div>
+					) : state.threads.length === 0 ? (
+						<p className="p-4 text-sm text-neutral-600">
+							{filter === "mentions"
+								? "No mentions yet."
+								: filter === "unread"
+									? "You're all caught up."
+									: "No conversations yet."}
 						</p>
-						<button className={buttonSecondaryClass} onClick={state.retry}>
-							Try again
-						</button>
-					</div>
-				) : state.threads.length === 0 ? (
-					<p className="p-4 text-sm text-neutral-600">No conversations yet.</p>
-				) : (
-					<ul className="space-y-1 p-2">
-						{state.threads.map((thread) => (
-							<MessageThreadRow
-								key={thread.cardId}
-								thread={thread}
-								selected={cardId === String(thread.cardId)}
-							/>
-						))}
-					</ul>
-				)}
+					) : (
+						<ul className="space-y-1 p-2">
+							{state.threads.map((thread) => (
+								<MessageThreadRow
+									key={thread.cardId}
+									thread={thread}
+									selected={cardId === String(thread.cardId)}
+								/>
+							))}
+						</ul>
+					)}
+				</div>
 				{state.hasMore && (
 					<div className="space-y-2 border-t border-neutral-200 p-4">
 						{state.loadMoreError && (

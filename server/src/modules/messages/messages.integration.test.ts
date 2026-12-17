@@ -55,8 +55,12 @@ async function notify(
 	);
 }
 
-const list = (userId: number, limit = 30, cursor?: number) =>
-	listThreads(db, fx.workspaceId, userId, { limit, cursor });
+const list = (
+	userId: number,
+	limit = 30,
+	cursor?: number,
+	filter: "all" | "mentions" | "unread" = "all",
+) => listThreads(db, fx.workspaceId, userId, { limit, cursor, filter });
 
 beforeEach(async () => {
 	fx = await setupCollabFixture(BASE);
@@ -76,6 +80,52 @@ afterAll(async () => {
 });
 
 describe.skipIf(!process.env.RUN_INTEGRATION)("messages threads", () => {
+	it("filters mentions and unread before paginating interleaved threads", async () => {
+		const olderMention = await insertCard(
+			fx.workspaceId,
+			fx.columnId,
+			"Older mention",
+		);
+		const middle = await insertCard(
+			fx.workspaceId,
+			fx.columnId,
+			"Middle unfiltered",
+		);
+		const newerMention = await insertCard(
+			fx.workspaceId,
+			fx.columnId,
+			"Newer mention",
+		);
+		const unreadOnly = await insertCard(
+			fx.workspaceId,
+			fx.columnId,
+			"Unread only",
+		);
+		await comment(olderMention, LEO, "older");
+		await comment(middle, LEO, "middle");
+		await comment(newerMention, LEO, "newer");
+		await comment(unreadOnly, LEO, "unread");
+		await notify(olderMention, fx.member.id, "mentioned");
+		await notify(newerMention, fx.member.id, "mentioned");
+		await notify(unreadOnly, fx.member.id, "commented");
+		const mentionPage = await list(fx.member.id, 1, undefined, "mentions");
+		expect(mentionPage.threads.map((thread) => thread.cardId)).toEqual([
+			newerMention,
+		]);
+		expect(mentionPage.nextCursor).toBeTruthy();
+		const mentionNext = await list(
+			fx.member.id,
+			1,
+			mentionPage.nextCursor!,
+			"mentions",
+		);
+		expect(mentionNext.threads.map((thread) => thread.cardId)).toEqual([
+			olderMention,
+		]);
+		expect(mentionNext.nextCursor).toBeNull();
+		const unread = await list(fx.member.id, 10, undefined, "unread");
+		expect(unread.threads.map((thread) => thread.cardId)).toEqual([unreadOnly]);
+	});
 	it("lists only live board cards with comments, newest conversation first", async () => {
 		const older = await insertCard(fx.workspaceId, fx.columnId, "Older");
 		const newer = await insertCard(fx.workspaceId, fx.columnId, "Newer");

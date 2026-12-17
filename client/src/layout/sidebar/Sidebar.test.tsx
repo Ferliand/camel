@@ -141,14 +141,11 @@ describe("sidebar scroll boundaries", () => {
 		expect(screen.queryByText("Nudge card")).toBeNull();
 	});
 
-	it("shows unread Messages count in the shared neutral badge", () => {
+	it("does not show a Messages unread badge", () => {
 		notifications.unreadCount = 12;
 		try {
 			render(sidebarElement());
-			const badge = screen.getByLabelText("12 unread notifications");
-			expect(badge.textContent).toBe("9+");
-			expect(badge.className).toContain("bg-surface");
-			expect(badge.className).not.toContain("bg-error-500");
+			expect(screen.queryByLabelText(/unread notifications/)).toBeNull();
 		} finally {
 			notifications.unreadCount = 0;
 		}
@@ -160,11 +157,6 @@ describe("sidebar scroll boundaries", () => {
 		expect(aside?.className).toContain("transition-[width]");
 		expect(aside?.className).toContain("ease-[cubic-bezier(0.23,1,0.32,1)]");
 		expect(aside?.className).toContain("motion-reduce:transition-none");
-	});
-
-	it("hides the Messages badge when nothing is unread", () => {
-		render(sidebarElement());
-		expect(screen.queryByLabelText(/unread notifications/)).toBeNull();
 	});
 
 	it("scrolls the desktop navigation without clipping sidebar popovers", () => {

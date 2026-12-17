@@ -22,6 +22,7 @@ export const threadsQuery = z.object({
 	limit: boundedInt(LIMIT_MESSAGE, MAX_THREAD_LIMIT).default(
 		DEFAULT_THREAD_LIMIT,
 	),
+	filter: z.enum(["all", "mentions", "unread"]).default("all"),
 });
 
 export type ThreadsQuery = z.output<typeof threadsQuery>;

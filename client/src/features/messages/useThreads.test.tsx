@@ -127,4 +127,61 @@ describe("useThreads", () => {
 			expect(result.current.threads.map((row) => row.cardId)).toEqual([4]),
 		);
 	});
+	it("requests the filtered first and later pages and discards pending work on filter change", async () => {
+		const stale = deferred<{
+			threads: ReturnType<typeof thread>[];
+			nextCursor: number | null;
+		}>();
+		listMessageThreads
+			.mockReturnValueOnce(stale.promise)
+			.mockResolvedValueOnce({ threads: [thread(2)], nextCursor: 8 });
+		const { result, rerender } = renderHook(
+			({ filter }) => useThreads(1, filter),
+			{ initialProps: { filter: "all" as "all" | "mentions" | "unread" } },
+		);
+		rerender({ filter: "mentions" });
+		await waitFor(() =>
+			expect(result.current.threads.map((row) => row.cardId)).toEqual([2]),
+		);
+		await act(async () =>
+			stale.resolve({ threads: [thread(1)], nextCursor: null }),
+		);
+		expect(result.current.threads.map((row) => row.cardId)).toEqual([2]);
+		expect(listMessageThreads).toHaveBeenNthCalledWith(1, 1, { filter: "all" });
+		expect(listMessageThreads).toHaveBeenNthCalledWith(2, 1, {
+			filter: "mentions",
+		});
+	});
+	it("discards a pending loadMore after a filter change", async () => {
+		const more = deferred<{
+			threads: ReturnType<typeof thread>[];
+			nextCursor: number | null;
+		}>();
+		listMessageThreads
+			.mockResolvedValueOnce({ threads: [thread(1)], nextCursor: 9 })
+			.mockReturnValueOnce(more.promise)
+			.mockResolvedValueOnce({ threads: [thread(3)], nextCursor: null });
+		const { result, rerender } = renderHook(
+			({ filter }) => useThreads(1, filter),
+			{ initialProps: { filter: "all" as "all" | "mentions" | "unread" } },
+		);
+		await waitFor(() => expect(result.current.hasMore).toBe(true));
+		let load!: Promise<void>;
+		act(() => {
+			load = result.current.loadMore();
+		});
+		rerender({ filter: "unread" });
+		await waitFor(() =>
+			expect(result.current.threads.map((row) => row.cardId)).toEqual([3]),
+		);
+		await act(async () => {
+			more.resolve({ threads: [thread(2)], nextCursor: null });
+			await load;
+		});
+		expect(result.current.threads.map((row) => row.cardId)).toEqual([3]);
+		expect(listMessageThreads).toHaveBeenNthCalledWith(2, 1, {
+			cursor: 9,
+			filter: "all",
+		});
+	});
 });

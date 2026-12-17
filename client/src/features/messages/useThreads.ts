@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { MessageThread } from "./messagesTypes";
 
-export function useThreads(workspaceId: number | null) {
+export type ThreadFilter = "all" | "mentions" | "unread";
+
+export function useThreads(
+	workspaceId: number | null,
+	filter: ThreadFilter = "all",
+) {
 	const [threads, setThreads] = useState<MessageThread[]>([]);
 	const [loading, setLoading] = useState(workspaceId !== null);
 	const [error, setError] = useState(false);
@@ -26,7 +31,7 @@ export function useThreads(workspaceId: number | null) {
 		morePending.current = false;
 		if (workspaceId === null) return;
 		void api
-			.listMessageThreads(workspaceId)
+			.listMessageThreads(workspaceId, { filter })
 			.then((data) => {
 				if (scope.current !== current) return;
 				setThreads(data.threads);
@@ -41,7 +46,7 @@ export function useThreads(workspaceId: number | null) {
 		return () => {
 			if (scope.current === current) scope.current++;
 		};
-	}, [workspaceId, retryKey]);
+	}, [workspaceId, filter, retryKey]);
 
 	const loadMore = useCallback(async () => {
 		if (workspaceId === null || nextCursor === null || morePending.current)
@@ -53,6 +58,7 @@ export function useThreads(workspaceId: number | null) {
 		try {
 			const data = await api.listMessageThreads(workspaceId, {
 				cursor: nextCursor,
+				filter,
 			});
 			if (scope.current !== current) return;
 			setThreads((previous) => {
@@ -71,7 +77,7 @@ export function useThreads(workspaceId: number | null) {
 				setLoadingMore(false);
 			}
 		}
-	}, [workspaceId, nextCursor]);
+	}, [workspaceId, filter, nextCursor]);
 
 	return {
 		threads,

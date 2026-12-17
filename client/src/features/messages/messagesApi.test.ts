@@ -23,4 +23,22 @@ describe("createMessagesApi", () => {
 			"/workspaces/12/messages/threads?cursor=43",
 		);
 	});
+	it("passes a filter and combines it with the cursor", () => {
+		const request = Object.assign(vi.fn(), {
+			stream: vi.fn(),
+			blob: vi.fn(),
+			raw: vi.fn(),
+		}) as unknown as ApiRequest;
+		const api = createMessagesApi(request);
+		api.listMessageThreads(12, { filter: "mentions" });
+		api.listMessageThreads(12, { cursor: 43, filter: "unread" });
+		expect(request).toHaveBeenNthCalledWith(
+			1,
+			"/workspaces/12/messages/threads?filter=mentions",
+		);
+		expect(request).toHaveBeenNthCalledWith(
+			2,
+			"/workspaces/12/messages/threads?filter=unread&cursor=43",
+		);
+	});
 });

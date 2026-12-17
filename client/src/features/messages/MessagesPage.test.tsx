@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MessagesPage } from "./MessagesPage";
 
 const useThreads = vi.fn();
-vi.mock("./useThreads", () => ({ useThreads: () => useThreads() }));
+vi.mock("./useThreads", () => ({
+	useThreads: (...args: unknown[]) => useThreads(...args),
+}));
 vi.mock("../../shared/WorkspaceContext", () => ({
 	useWorkspace: () => ({ activeWorkspaceId: 1 }),
 }));
@@ -56,12 +58,15 @@ describe("MessagesPage", () => {
 			screen.getByRole("link", { name: /Seven/ }).getAttribute("aria-current"),
 		).toBe("page");
 	});
-	it("shows loading, error, and empty copy", () => {
+	it("shows the loading skeleton", () => {
 		useThreads.mockReturnValue({ ...emptyState(), loading: true });
 		mount();
-		expect(screen.getByRole("status").textContent).toBe(
+		expect(screen.getByRole("status").textContent).toContain(
 			"Loading conversations…",
 		);
+		expect(
+			screen.getByRole("status").querySelectorAll(".animate-pulse"),
+		).toHaveLength(4);
 	});
 	it("shows the first-page error and empty state", () => {
 		useThreads.mockReturnValue({ ...emptyState(), error: true });
@@ -76,6 +81,16 @@ describe("MessagesPage", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getByText("No conversations yet.")).toBeTruthy();
+	});
+	it.each([
+		["Mentions", "No mentions yet."],
+		["Unread", "You're all caught up."],
+	] as const)("shows %s empty copy and filters the list", (tab, copy) => {
+		useThreads.mockReturnValue(emptyState());
+		mount();
+		fireEvent.click(screen.getAllByRole("tab", { name: tab })[0]!);
+		expect(screen.getByText(copy)).toBeTruthy();
+		expect(useThreads).toHaveBeenLastCalledWith(1, tab.toLowerCase());
 	});
 	it("shows Load more only when more pages exist and reports failure", async () => {
 		const state = { ...emptyState(), hasMore: true, loadMoreError: true };

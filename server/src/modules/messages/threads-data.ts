@@ -88,8 +88,14 @@ export async function listThreads(
 		if (unreadOnly) q = q.where("n.read_at", "is", null);
 		return eb.exists(q);
 	};
+	const mentionedPredicate = (
+		eb: ExpressionBuilder<DB & { c: DB["cards"] }, "c">,
+	) => notificationFor(eb, ["mentioned"], false);
+	const unreadPredicate = (
+		eb: ExpressionBuilder<DB & { c: DB["cards"] }, "c">,
+	) => notificationFor(eb, COMMENT_NOTIFICATION_TYPES, true);
 
-	const rows = await dbExec
+	let filteredQuery = dbExec
 		.selectFrom(latest.as("latest"))
 		.innerJoin("cards as c", "c.id", "latest.card_id")
 		.innerJoin("card_comments as last", "last.id", "latest.last_id")
@@ -119,10 +125,15 @@ export async function listThreads(
 			"u.username as author_username",
 			"u.display_name as author_display_name",
 			eb.fn.coalesce("st.name", "col.title").as("status"),
-			notificationFor(eb, COMMENT_NOTIFICATION_TYPES, true).as("unread"),
-			notificationFor(eb, ["mentioned"], false).as("mentioned"),
+			unreadPredicate(eb).as("unread"),
+			mentionedPredicate(eb).as("mentioned"),
 		])
-		.where("c.workspace_id", "=", workspaceId)
+		.where("c.workspace_id", "=", workspaceId);
+	if (query.filter === "mentions")
+		filteredQuery = filteredQuery.where(mentionedPredicate);
+	if (query.filter === "unread")
+		filteredQuery = filteredQuery.where(unreadPredicate);
+	const rows = await filteredQuery
 		.orderBy("latest.last_id", "desc")
 		.limit(query.limit + 1)
 		.execute();

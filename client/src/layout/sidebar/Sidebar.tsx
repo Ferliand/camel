@@ -2,11 +2,9 @@ import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { NavLink } from "react-router";
 import { MyWorkCountBadge, MyWorkNudgeCard } from "../../features/my-work";
-import { useNotificationsContext } from "../../features/notifications";
 import { SearchButton } from "../../features/search";
 import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
-import { CountBadge } from "../../shared/CountBadge";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
@@ -33,7 +31,6 @@ export default function Sidebar({
 	onModeChange,
 }: SidebarProps) {
 	const { activeWorkspaceId, logout, settings } = useWorkspace();
-	const { unreadCount } = useNotificationsContext();
 	const labelClass = collapsed
 		? "hidden"
 		: "hidden lg:inline whitespace-nowrap";
@@ -94,13 +91,6 @@ export default function Sidebar({
 							<Icon size={18} className="shrink-0" aria-hidden />
 							<span className={labelClass}>{label}</span>
 							{to === "/my-work" && <MyWorkCountBadge />}
-							{to === "/messages" && (
-								<CountBadge
-									count={unreadCount}
-									max={9}
-									label={`${unreadCount} unread notifications`}
-								/>
-							)}
 						</NavLink>
 					);
 					// Projects carries its own project list as an accordion.
