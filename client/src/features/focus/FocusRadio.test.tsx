@@ -81,3 +81,45 @@ it("persists opt-in and zero volume and follows Start, Pause, Resume and Finish"
 	render(view("running"));
 	expect(play).toHaveBeenCalledTimes(2);
 });
+it.each([
+	"manifest",
+	"blocked",
+	"media",
+])("retries a %s failure", async (kind) => {
+	if (kind === "manifest") vi.mocked(fetch).mockRejectedValueOnce(Error());
+	if (kind === "blocked") play.mockRejectedValueOnce(Error());
+	render(view("running"));
+	await act(async () => {
+		click("Play Lo-fi radio");
+	});
+	if (kind === "media")
+		act(() => {
+			audio.onerror?.(new Event("error"));
+		});
+	expect(screen.getByRole("status").textContent).toContain("unavailable");
+	await act(async () => {
+		click("Retry radio");
+	});
+	expect(screen.queryByRole("status")).toBeNull();
+	expect(load).toHaveBeenCalledTimes(kind === "media" ? 1 : 0);
+	expect(play).toHaveBeenCalledTimes(kind === "manifest" ? 1 : 2);
+	expect(fetch).toHaveBeenCalledTimes(kind === "manifest" ? 2 : 1);
+});
+it("ignores a rejected retry after pause", async () => {
+	play.mockRejectedValueOnce(Error());
+	const h = render(view("running"));
+	await act(async () => {
+		click("Play Lo-fi radio");
+	});
+	let reject!: (reason: Error) => void;
+	play.mockImplementationOnce(
+		() =>
+			new Promise<void>((_, fail) => {
+				reject = fail;
+			}),
+	);
+	click("Retry radio");
+	h.rerender(view("paused"));
+	await act(async () => reject(Error()));
+	expect(screen.queryByRole("status")).toBeNull();
+});

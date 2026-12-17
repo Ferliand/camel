@@ -62,6 +62,7 @@ export function useFocusRadio(id?: number, state?: FocusSessionState) {
 	const [muted, setMuted] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const [title, setTitle] = useState("");
+	const retryAction = useRef<(() => void) | null>(null);
 	const player = useRef<HTMLAudioElement | null>(null);
 	const activeId =
 		enabled && (state === "running" || state === "paused") ? id : undefined;
@@ -98,7 +99,11 @@ export function useFocusRadio(id?: number, state?: FocusSessionState) {
 		function fail() {
 			if (!signal.aborted) setFailed(true);
 		}
-		audio.onerror = fail;
+		let mediaFailed = Boolean(audio.error);
+		audio.onerror = () => {
+			mediaFailed = true;
+			fail();
+		};
 		async function start(element: HTMLAudioElement) {
 			if (!element.src) {
 				const tracks = await playlist(signal);
@@ -118,8 +123,18 @@ export function useFocusRadio(id?: number, state?: FocusSessionState) {
 			setTitle(track.title);
 			audio.play().catch(fail);
 		};
-		void start(audio).catch(fail);
+		const attempt = () => {
+			setFailed(false);
+			if (mediaFailed) {
+				mediaFailed = false;
+				audio.load();
+			}
+			void start(audio).catch(fail);
+		};
+		retryAction.current = attempt;
+		attempt();
 		return () => {
+			retryAction.current = null;
 			controller.abort();
 			audio.onended = null;
 			audio.onerror = null;
@@ -133,6 +148,9 @@ export function useFocusRadio(id?: number, state?: FocusSessionState) {
 		failed,
 		title,
 		running,
+		retry() {
+			retryAction.current?.();
+		},
 		toggle() {
 			save("enabled", !enabled);
 			setEnabled(!enabled);

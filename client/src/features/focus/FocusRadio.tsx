@@ -41,7 +41,7 @@ export function FocusRadio() {
 				</button>
 				<div className="min-w-0 flex-1">
 					<p className="text-sm font-semibold text-neutral-900">Lo-fi radio</p>
-					{enabled && (
+					{enabled && !(running && radio.failed) && (
 						<p className="truncate text-xs text-neutral-600">
 							{running ? title || "Loading…" : "Plays with timer"}
 						</p>
@@ -67,6 +67,20 @@ export function FocusRadio() {
 					className="h-10 w-1/4 accent-primary-600 focus-visible:outline-primary-600"
 				/>
 			</div>
+			{enabled && running && radio.failed && (
+				<div className="mt-2 flex items-center justify-center gap-2 text-sm">
+					<span role="status" className="text-neutral-700">
+						Radio unavailable.
+					</span>
+					<button
+						type="button"
+						className="rounded-full px-2 py-2 font-medium text-primary-700 hover:bg-primary-100 focus-visible:outline-primary-600"
+						onClick={radio.retry}
+					>
+						Retry radio
+					</button>
+				</div>
+			)}
 		</section>
 	);
 }
