@@ -59,6 +59,7 @@ export default function Sidebar({
 	const activeNav = visibleNav(
 		mode === "kanban" ? KANBAN_NAV : AGENT_NAV,
 		focusModeEnabled,
+		hasActiveFocusSession,
 	);
 
 	return (

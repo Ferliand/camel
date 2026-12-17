@@ -766,4 +766,18 @@ describe("Focus nav item (#363)", () => {
 		expect(link.getAttribute("href")).toBe("/focus");
 		expect(link.querySelector("[data-focus-active-dot]")).toBeTruthy();
 	});
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("keeps the way back to a live session in the %s when focus mode is off", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: false, hasActiveFocusSession: true });
+		mount();
+		expect(
+			screen
+				.getByRole("link", { name: "Focus, session active" })
+				.getAttribute("href"),
+		).toBe("/focus");
+	});
 });

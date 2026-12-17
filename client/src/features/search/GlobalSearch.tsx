@@ -68,8 +68,12 @@ export function SearchButton({
 	);
 }
 export function GlobalSearch() {
-	const { activeWorkspaceId, activeWorkspace, focusModeEnabled } =
-		useWorkspace();
+	const {
+		activeWorkspaceId,
+		activeWorkspace,
+		focusModeEnabled,
+		hasActiveFocusSession,
+	} = useWorkspace();
 	const [open, setOpen] = useState(false),
 		[query, setQuery] = useState(""),
 		[selected, setSelected] = useState(0);
@@ -80,7 +84,7 @@ export function GlobalSearch() {
 	const remote = useSearchResults(open, activeWorkspaceId, query);
 	const { openSettings } = useSettingsModal();
 	const term = query.trim().toLowerCase();
-	const pages = visibleNav(NAV_ITEMS, focusModeEnabled)
+	const pages = visibleNav(NAV_ITEMS, focusModeEnabled, hasActiveFocusSession)
 		.filter((page) => page.label.toLowerCase().includes(term))
 		.map((page) => ({ title: page.label, href: page.to, kind: "page" }));
 	const rows: Row[] = [...pages, ...remote.rows];

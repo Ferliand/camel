@@ -84,4 +84,8 @@ describe("visibleNav (#363)", () => {
 			"/history",
 		]);
 	});
+
+	it("keeps Focus when focus mode is off but a session is still live", () => {
+		expect(visibleNav(AGENT_NAV, false, true)).toEqual(AGENT_NAV);
+	});
 });

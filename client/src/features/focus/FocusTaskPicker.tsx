@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { api } from "../../api";
 import type { MyWorkItem } from "../../shared/myWorkTypes";
 import { useWorkspace } from "../../shared/WorkspaceContext";
@@ -87,6 +93,12 @@ export type FocusTaskPickerProps = {
 	onPicked?: () => void;
 	/** Put the cursor in the search box on open (picker opened on purpose). */
 	autoFocusSearch?: boolean;
+	/**
+	 * Told whether a pick is in flight or its "Switch focus?" prompt is open,
+	 * so the page can keep this picker mounted while a session another tab
+	 * started is adopted. Pass a stable callback.
+	 */
+	onHoldChange?: (hold: boolean) => void;
 };
 
 const noop = () => undefined;
@@ -94,6 +106,7 @@ const noop = () => undefined;
 export default function FocusTaskPicker({
 	onPicked = noop,
 	autoFocusSearch = false,
+	onHoldChange,
 }: FocusTaskPickerProps) {
 	const { activeWorkspaceId } = useWorkspace();
 	const { choose, pending, dialog } = useFocusTaskChoice({
@@ -105,6 +118,14 @@ export default function FocusTaskPicker({
 	const boxRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const searching = query.trim() !== "";
+	const hold = pending || dialog !== null;
+
+	// Layout effect, so the page drops the hold before paint after a pick.
+	useLayoutEffect(() => {
+		if (!onHoldChange) return;
+		onHoldChange(hold);
+		return () => onHoldChange(false);
+	}, [onHoldChange, hold]);
 
 	useEffect(() => {
 		if (autoFocusSearch) boxRef.current?.focus();

@@ -92,6 +92,7 @@ export function MobileNav({
 	const activeNav = visibleNav(
 		mode === "kanban" ? KANBAN_NAV : AGENT_NAV,
 		focusModeEnabled,
+		hasActiveFocusSession,
 	);
 
 	if (!open || workspaceDialogOpen) return null;

@@ -106,12 +106,19 @@ export const AGENT_NAV = NAV_ITEMS.filter((i) =>
 	["/my-work", "/focus", "/agent", "/chat", "/history"].includes(i.to),
 );
 
-/** Focus is listed only while the workspace has focus mode on (#363). */
+/**
+ * Focus is listed while the workspace has focus mode on (#363), and also while
+ * a session is still live, so a timer started before the flag went off can
+ * still be found and finished.
+ */
 export function visibleNav(
 	items: NavItem[],
 	focusModeEnabled: boolean,
+	hasActiveFocusSession = false,
 ): NavItem[] {
-	return focusModeEnabled ? items : items.filter((i) => i.to !== "/focus");
+	return focusModeEnabled || hasActiveFocusSession
+		? items
+		: items.filter((i) => i.to !== "/focus");
 }
 export const AGENT_PATHS = ["/agent", "/chat", "/history"];
 export const SETTINGS_ITEM = NAV_ITEMS.find((i) => i.to === "/settings")!;

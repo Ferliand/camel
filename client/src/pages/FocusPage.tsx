@@ -33,6 +33,10 @@ export default function FocusPage() {
 		useFocusSession();
 
 	const finishingRef = useRef(false);
+	// A pick from the no-session picker that is still in flight or asking
+	// "Switch focus?". It keeps that picker up while a session another tab
+	// started is adopted, so the prompt for the picked task is not lost.
+	const [holdPicker, setHoldPicker] = useState(false);
 	const [pending, setPending] = useState(false);
 	const [task, setTask] = useState<TaskContent | null>(null);
 	const [taskLoading, setTaskLoading] = useState(false);
@@ -173,14 +177,15 @@ export default function FocusPage() {
 		return focusLoadingScreen;
 	}
 
-	if (session === null) {
-		// Finish clears the session before it navigates away; keep the loading
-		// screen up so the picker does not flash (and fetch) on the way out.
-		if (finishingRef.current) return focusLoadingScreen;
+	// Finish clears the session before it navigates away; keep the loading
+	// screen up so the picker does not flash (and fetch) on the way out.
+	if (session === null && finishingRef.current) return focusLoadingScreen;
+
+	if (session === null || (holdPicker && !choosing)) {
 		return pickerScreen(
 			<BackBar label="Back to board" onBack={() => navigate("/board")} />,
 			focusModeEnabled ? (
-				<FocusTaskPicker />
+				<FocusTaskPicker onHoldChange={setHoldPicker} />
 			) : (
 				<p className="text-sm text-neutral-600">Focus mode is off.</p>
 			),

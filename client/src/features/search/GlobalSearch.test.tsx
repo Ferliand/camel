@@ -13,6 +13,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	workspaceId: 1,
 	focusMode: true,
+	focusActive: false,
 	search: vi.fn(),
 }));
 vi.mock("../../shared/WorkspaceContext", () => ({
@@ -20,6 +21,7 @@ vi.mock("../../shared/WorkspaceContext", () => ({
 		activeWorkspaceId: mocks.workspaceId,
 		activeWorkspace: { name: "Search workspace" },
 		focusModeEnabled: mocks.focusMode,
+		hasActiveFocusSession: mocks.focusActive,
 	}),
 }));
 vi.mock("./searchApi", () => ({ searchApi: { search: mocks.search } }));
@@ -328,4 +330,12 @@ it("offers the Focus route whenever focus mode is on (#363)", async () => {
 	view.rerender(<App />);
 	await screen.findByText("No results. Try another search.");
 	expect(screen.queryByRole("option", { name: /Focus/ })).toBeNull();
+	// A session that is still live keeps the route, so it can be finished.
+	mocks.focusActive = true;
+	view.rerender(<App />);
+	expect(
+		(await screen.findByRole("option", { name: /Focus/ })).getAttribute("href"),
+	).toBe("/focus");
+	mocks.focusMode = true;
+	mocks.focusActive = false;
 });
