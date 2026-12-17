@@ -256,3 +256,45 @@ test("local Vitest worker configuration remains untouched", () => {
 		assert.match(text, /maxWorkers:\s*1/);
 	}
 });
+
+test("the UI job runs the focus picker e2e with focus mode on, after its own login-limit reset (#363)", () => {
+	const uiWorkflow = yaml.load(
+		readFileSync(
+			new URL("../.github/workflows/ui-screenshots.yml", import.meta.url),
+			"utf8",
+		),
+	);
+	const job = uiWorkflow.jobs.screenshots;
+	assert.equal(job.env.FOCUS_MODE_ENABLED, "true");
+
+	const pkg = JSON.parse(
+		readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+	);
+	assert.equal(
+		pkg.scripts["test:e2e:focus"],
+		'node --test "scripts/e2e/focus/*.e2e.mjs"',
+	);
+
+	const names = job.steps.map((step) => step.name);
+	const mainE2e = names.indexOf("Run e2e tests");
+	const reset = names.indexOf(
+		"Reset the auth rate limit again (CI Redis only)",
+	);
+	const focus = names.indexOf("Run focus e2e tests");
+	assert.ok(mainE2e >= 0, "the main e2e step exists");
+	assert.ok(reset > mainE2e, "a second reset follows the main e2e run");
+	assert.ok(focus > reset, "the focus e2e runs after the second reset");
+
+	const resetStep = job.steps[reset];
+	const focusStep = job.steps[focus];
+	assert.match(resetStep.run, /ratelimit:auth:ip:\*/);
+	assert.match(focusStep.run, /npm run test:e2e:focus/);
+	assert.equal(focusStep.env.BASE_URL, "http://127.0.0.1:5173");
+	for (const step of [resetStep, focusStep]) {
+		assert.equal(
+			step.if,
+			"${{ !cancelled() }}",
+			`${step.name} runs after a failed main e2e`,
+		);
+	}
+});

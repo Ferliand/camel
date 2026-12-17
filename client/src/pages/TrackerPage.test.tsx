@@ -305,9 +305,17 @@ describe("TrackerPage", () => {
 		expect(
 			screen.getByRole("button", { name: "Group by: Status" }).textContent,
 		).toContain("Group by: Status");
-		expect(screen.getByTestId("tracker-list-columns").textContent).toContain(
+		const columns = screen.getByTestId("tracker-list-columns").children;
+		expect(Array.from(columns, (column) => column.textContent)).toEqual([
+			"Priority",
+			"Status",
+			"Item",
+			"Project",
+			"Phase",
+			"Labels",
 			"Assignees",
-		);
+			"Dates",
+		]);
 		expect(screen.getByTestId("toggle-section-Done")).toBeTruthy();
 	});
 

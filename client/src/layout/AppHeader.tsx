@@ -10,7 +10,6 @@ import { StarButton } from "../features/starred";
 import PresenceBar from "../shared/PresenceBar";
 import { usePresence } from "../shared/PresenceContext";
 import { useWorkspace } from "../shared/WorkspaceContext";
-import FocusIndicator from "./FocusIndicator";
 import PageIdentity from "./PageIdentity";
 import { usePageHeaderSlot } from "./pageHeaderSlot";
 import { NAV_ITEMS } from "./sidebar";
@@ -84,7 +83,6 @@ export default function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
 						size="header"
 					/>
 				)}
-				<FocusIndicator />
 				<NotificationBellPopover />
 				<PresenceBar users={presence} self={user} />
 				{canInvite && (

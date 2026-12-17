@@ -55,6 +55,20 @@ export const reorderNeighborKeys = z
 export const projectIdParam = positiveIdParam("invalid project id");
 export const phaseIdParam = positiveIdParam("invalid phase id");
 export const nameField = trimmedRequired("name is required");
+
+const PROJECT_ICON_MESSAGE = "icon must be a Lucide icon name";
+
+/**
+ * Optional kebab-case Lucide icon name (e.g. `calendar-days`). Only the shape
+ * is checked; the client falls back when a name is not a known icon.
+ * `undefined` leaves the icon unchanged and `null` clears it.
+ */
+export const projectIconField = z
+	.string({ error: PROJECT_ICON_MESSAGE })
+	.max(64, { error: PROJECT_ICON_MESSAGE })
+	.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, { error: PROJECT_ICON_MESSAGE })
+	.nullable()
+	.optional();
 export { requiredVersion };
 export const titleField = trimmedRequired("title is required");
 export const statusIdField = intField("statusId must be an integer");

@@ -2,27 +2,31 @@ import { useDroppable } from "@dnd-kit/core";
 import { Trash2 } from "lucide-react";
 
 /**
- * Drag-to-delete target. A small circle pinned to the bottom-center of the
- * board; it stays mounted (so the droppable is always registered) and only
- * becomes visible while a card is being dragged. Dropping a card here soft
- * deletes it — the drop is handled in BoardPage's onDragEnd via over.id.
+ * Drag-to-delete target. The droppable is an invisible strip over the page
+ * header (`h-24` on mobile where the header starts at the top; `md:h-27` on
+ * desktop, where the header card sits 12px down and ends near 108px). It is
+ * always mounted so the droppable stays registered, and `pointer-events-none`
+ * so header controls stay clickable. The red circle only appears while a
+ * dragged card is over the strip, so the trash never sits on top of the cards.
+ * Dropping anywhere in the strip soft deletes the card — the drop is handled in
+ * useBoardDragInteractions' onDragEnd via over.id. Keyboard drags never reach
+ * it (see boardCollisionDetection).
  */
 export default function TrashZone({ visible }: { visible: boolean }) {
 	const { setNodeRef, isOver } = useDroppable({ id: "trash" });
+	const shown = visible && isOver;
 
 	return (
 		<div
 			ref={setNodeRef}
-			aria-hidden={!visible}
-			className={`fixed bottom-8 left-1/2 z-50 -translate-x-1/2 transition-opacity duration-150 ${
-				visible ? "opacity-100" : "pointer-events-none opacity-0"
-			}`}
+			aria-hidden
+			className="pointer-events-none fixed inset-x-0 top-0 z-50 h-24 md:h-27"
 		>
 			<div
-				className={`flex h-16 w-16 items-center justify-center rounded-full border shadow-md transition-transform duration-150 ${
-					isOver
-						? "scale-110 border-error-500 bg-error-100 text-error-900"
-						: "border-neutral-300 bg-white text-neutral-500"
+				data-trash-circle
+				aria-hidden={!shown}
+				className={`absolute top-7 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-error-500 text-white shadow-lg ring-4 ring-error-500/30 transition-[opacity,scale] duration-150 motion-reduce:transition-none ${
+					shown ? "scale-100 opacity-100" : "scale-75 opacity-0"
 				}`}
 			>
 				<Trash2 size={24} aria-hidden />

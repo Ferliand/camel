@@ -1,23 +1,23 @@
-import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api";
 import { useBoard } from "../features/board";
-import { FocusTimer, useFocusSession } from "../features/focus";
+import {
+	BackBar,
+	errorScreen,
+	exitButtonClass,
+	FocusTaskPicker,
+	FocusTimer,
+	focusLoadingScreen,
+	pickerScreen,
+	useChooseAnotherTask,
+	useFocusSession,
+} from "../features/focus";
 import { useWorkspace } from "../shared/WorkspaceContext";
 import type { FocusSession } from "../types";
 
 const TASK_LOAD_ERROR =
 	"Couldn't load this task. Check your connection and try again.";
-
-const exitButtonClass =
-	"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-neutral-600 transition-colors duration-150 ease-out hover:bg-neutral-200 hover:text-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600";
-
-const focusLoadingScreen = (
-	<div className="focus-field flex min-h-full items-center justify-center px-6">
-		<p className="text-sm text-neutral-500">Loading…</p>
-	</div>
-);
 
 type TaskContent = {
 	title: string;
@@ -26,37 +26,37 @@ type TaskContent = {
 
 export default function FocusPage() {
 	const navigate = useNavigate();
-	const { activeWorkspaceId, focusSessionHydrated } = useWorkspace();
+	const { activeWorkspaceId, focusSessionHydrated, focusModeEnabled } =
+		useWorkspace();
 	const { subscribeCardEvents, subscribeTrackerEvents } = useBoard();
 	const { session, loading, actionError, start, pause, resume, finish } =
 		useFocusSession();
 
 	const finishingRef = useRef(false);
+	// A pick from the no-session picker that is still in flight or asking
+	// "Switch focus?". It keeps that picker up while a session another tab
+	// started is adopted, so the prompt for the picked task is not lost.
+	const [holdPicker, setHoldPicker] = useState(false);
 	const [pending, setPending] = useState(false);
 	const [task, setTask] = useState<TaskContent | null>(null);
 	const [taskLoading, setTaskLoading] = useState(false);
 	const [taskError, setTaskError] = useState<string | null>(null);
 	const taskLoadGeneration = useRef(0);
+	const {
+		choosing,
+		open: openPicker,
+		close: closePicker,
+		chooseButtonRef,
+	} = useChooseAnotherTask(session);
 
-	// Redirect only once the session fetch has actually settled. `loading`
-	// alone is not enough: workspace selection and workspacesReady commit
-	// together, so this page can mount while the provider still reports the
-	// loading=false it set on its no-workspace branch. Child effects run
-	// before parent effects, so the guard would fire before the fetch began
-	// and a reload on /focus would bounce to /board with a live session.
+	// A switch lands as a different session: drop the old task's text.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: id and task are the session's identity.
 	useEffect(() => {
-		if (
-			!loading &&
-			focusSessionHydrated &&
-			session === null &&
-			!finishingRef.current
-		) {
-			navigate("/board", { replace: true });
-		}
-	}, [loading, focusSessionHydrated, session, navigate]);
+		setTask(null);
+	}, [session?.id, session?.taskId]);
 
 	// This surface hides the app chrome, so it needs its own way out. Leaving
-	// does not finish the session — it stays live and the header indicator
+	// does not finish the session — it stays live and the sidebar Focus item
 	// brings the user back.
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -65,13 +65,17 @@ export default function FocusPage() {
 			// invite render on this surface too, and dismissing one must not
 			// also route the user off the page.
 			if (document.querySelector('[role="dialog"]')) return;
+			if (choosing) {
+				closePicker();
+				return;
+			}
 			navigate("/board");
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => {
 			window.removeEventListener("keydown", onKeyDown);
 		};
-	}, [navigate]);
+	}, [navigate, choosing, closePicker]);
 
 	const loadTask = useCallback(
 		async (sess: FocusSession) => {
@@ -166,29 +170,33 @@ export default function FocusPage() {
 	// The app chrome that used to signal "still loading" is gone on this
 	// surface, so an empty return would read as a broken white window.
 	if (actionError && !focusSessionHydrated) {
-		return (
-			<div className="focus-field flex min-h-full flex-col items-center justify-center gap-5 px-6">
-				<p className="max-w-[46ch] rounded-md border border-error-500 bg-error-100 px-4 py-3 text-center text-sm text-error-900">
-					{actionError}
-				</p>
-				<button
-					type="button"
-					onClick={() => navigate("/board")}
-					className={exitButtonClass}
-				>
-					<ArrowLeft size={15} aria-hidden />
-					Back to board
-				</button>
-			</div>
-		);
+		return errorScreen(actionError, () => navigate("/board"));
 	}
 
 	if (loading || !focusSessionHydrated) {
 		return focusLoadingScreen;
 	}
 
-	if (session === null) {
-		return null;
+	// Finish clears the session before it navigates away; keep the loading
+	// screen up so the picker does not flash (and fetch) on the way out.
+	if (session === null && finishingRef.current) return focusLoadingScreen;
+
+	if (session === null || (holdPicker && !choosing)) {
+		return pickerScreen(
+			<BackBar label="Back to board" onBack={() => navigate("/board")} />,
+			focusModeEnabled ? (
+				<FocusTaskPicker onHoldChange={setHoldPicker} />
+			) : (
+				<p className="text-sm text-neutral-600">Focus mode is off.</p>
+			),
+		);
+	}
+
+	if (choosing) {
+		return pickerScreen(
+			<BackBar label="Back to focus" onBack={closePicker} />,
+			<FocusTaskPicker onPicked={closePicker} autoFocusSearch />,
+		);
 	}
 
 	if (taskLoading && task === null && taskError === null) {
@@ -196,35 +204,12 @@ export default function FocusPage() {
 	}
 
 	if (taskError) {
-		return (
-			<div className="focus-field flex min-h-full flex-col items-center justify-center gap-5 px-6">
-				<p className="max-w-[46ch] rounded-md border border-error-500 bg-error-100 px-4 py-3 text-center text-sm text-error-900">
-					{taskError}
-				</p>
-				<button
-					type="button"
-					onClick={() => navigate("/board")}
-					className={exitButtonClass}
-				>
-					<ArrowLeft size={15} aria-hidden />
-					Back to board
-				</button>
-			</div>
-		);
+		return errorScreen(taskError, () => navigate("/board"));
 	}
 
 	return (
 		<div className="focus-field flex min-h-full flex-col">
-			<div className="flex shrink-0 items-center px-4 py-4 md:px-6">
-				<button
-					type="button"
-					onClick={() => navigate("/board")}
-					className={`-ml-2.5 ${exitButtonClass}`}
-				>
-					<ArrowLeft size={15} aria-hidden />
-					Back to board
-				</button>
-			</div>
+			<BackBar label="Back to board" onBack={() => navigate("/board")} />
 
 			<div className="flex flex-1 flex-col items-center justify-center px-6 pb-20">
 				<h1 className="focus-enter max-w-[22ch] text-balance text-center font-sans text-lg font-medium leading-[1.3] tracking-[-0.01em] text-neutral-900 md:text-xl">
@@ -247,6 +232,17 @@ export default function FocusPage() {
 						onFinish={handleFinish}
 					/>
 				</div>
+
+				{focusModeEnabled ? (
+					<button
+						ref={chooseButtonRef}
+						type="button"
+						onClick={openPicker}
+						className={`mt-6 ${exitButtonClass}`}
+					>
+						Choose another task
+					</button>
+				) : null}
 
 				{task?.description ? (
 					<div

@@ -68,7 +68,7 @@ export default function TrackerListToolbar({
 							type="search"
 							value={search}
 							onChange={(e) => onSearchChange(e.target.value)}
-							className="h-9 w-full rounded-md border border-neutral-300 bg-neutral-100 pr-3 pl-8 text-neutral-900 text-sm any-pointer-coarse:h-11 hover:bg-neutral-200/70 focus:bg-white focus-visible:outline-2 focus-visible:outline-primary-600"
+							className="h-9 w-full rounded-md border border-field bg-neutral-100 hover:border-field-hover pr-3 pl-8 text-neutral-900 text-sm any-pointer-coarse:h-11 hover:bg-neutral-200/70 focus:bg-white focus-visible:outline-2 focus-visible:outline-primary-600"
 						/>
 					</span>
 				</label>
@@ -83,6 +83,7 @@ export default function TrackerListToolbar({
 						open={groupByOpen}
 						onOpenChange={setGroupByOpen}
 						onSelect={(id) => groupBy.onChange(id as TrackerGroupBy)}
+						fitViewport
 					/>
 				)}
 				<button

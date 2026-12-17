@@ -60,10 +60,16 @@ vi.mock("../../features/my-work", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../../features/my-work")>()),
 	MyWorkNudgeCard: () => <p>Nudge card</p>,
 }));
-vi.mock("./ModeSwitcher", () => ({ ModeSwitcher: () => null }));
-vi.mock("./WorkspaceSwitcher", () => ({
-	WorkspaceSwitcher: () => <button type="button">Switch workspace</button>,
+vi.mock("./ModeSwitcher", () => ({
+	ModeSwitcher: ({ variant = "segmented" }: { variant?: string }) => (
+		<div data-testid={`mode-${variant}`} />
+	),
 }));
+vi.mock("../../features/starred", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../../features/starred")>()),
+	StarredSidebar: () => <section aria-label="Starred" />,
+}));
+vi.mock("./WorkspaceSwitcher", () => ({ WorkspaceSwitcher: () => null }));
 vi.mock("./SignOutPopover", () => ({ SignOutPopover: () => null }));
 
 vi.mock("../../features/settings/SettingsPanels", () => ({
@@ -107,7 +113,7 @@ function renderMobileNav() {
 	);
 }
 
-describe("sidebar scroll boundaries", () => {
+describe("compact rail between md and lg (#253)", () => {
 	afterEach(cleanup);
 
 	beforeEach(() => {
@@ -122,25 +128,39 @@ describe("sidebar scroll boundaries", () => {
 		});
 	});
 
-	it.each([
-		["desktop", () => render(sidebarElement())],
-		["mobile", () => renderMobileNav()],
-	])("puts workspace selection before primary navigation on %s", (_, renderNav) => {
-		renderNav();
-		const workspace = screen.getByRole("button", { name: "Switch workspace" });
-		const navigation = screen.getByRole("navigation", { name: "Main" });
+	it("keeps a rail mode control below lg and hides Starred there", () => {
+		render(sidebarElement());
+		const segmented = screen.getByTestId("mode-segmented").parentElement;
+		expect(segmented?.classList.contains("hidden")).toBe(true);
+		expect(segmented?.classList.contains("lg:block")).toBe(true);
+		expect(screen.getByTestId("mode-rail").parentElement?.className).toContain(
+			"lg:hidden",
+		);
 		expect(
-			workspace.compareDocumentPosition(navigation) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-		const links = within(navigation);
-		expect(
-			links
-				.getByRole("link", { name: "Tracker" })
-				.compareDocumentPosition(
-					links.getByRole("link", { name: "Projects" }),
-				) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
+			screen.getByRole("region", { name: "Starred" }).parentElement?.className,
+		).toContain("hidden lg:block");
+	});
+
+	it("shows only the rail mode control when collapsed", () => {
+		render(sidebarElement({ collapsed: true }));
+		expect(screen.getByTestId("mode-rail")).toBeTruthy();
+		expect(screen.queryByTestId("mode-segmented")).toBeNull();
+	});
+});
+
+describe("sidebar scroll boundaries", () => {
+	afterEach(cleanup);
+
+	beforeEach(() => {
+		mockUseWorkspace.mockReturnValue({
+			createWorkspaceOpen: false,
+			logout: vi.fn(),
+			pendingInvites: [],
+			pickerRequired: false,
+			remindedInviteIds: [],
+			settings: { boardName: "Camel", logoPath: null },
+			switchConfirm: { open: false },
+		});
 	});
 
 	it("puts the nudge card in the footer of the wide, expanded sidebar only", () => {
@@ -368,6 +388,39 @@ describe("sidebar project rows", () => {
 		expect(renamed.querySelector('[aria-hidden="true"]')?.className).toBe(
 			dotClass,
 		);
+	});
+
+	it("shows a project's chosen icon instead of its dot", async () => {
+		vi.spyOn(api, "listTrackerProjects").mockResolvedValue([
+			{ ...project(7, "Alpha"), icon: "rocket" },
+			{ ...project(8, "Beta"), icon: "not-a-lucide-icon" },
+			{ ...project(9, "Gamma"), icon: null },
+		]);
+		vi.spyOn(api, "listWorkItems").mockResolvedValue([]);
+		render(sidebarElement());
+
+		const alpha = await screen.findByRole("link", { name: /Alpha/ });
+		await waitFor(
+			() =>
+				expect(
+					alpha.querySelector('svg[data-project-icon="rocket"]'),
+				).not.toBeNull(),
+			{ timeout: 5000 },
+		);
+		expect(alpha.querySelector(".rounded-pill.size-2")).toBeNull();
+
+		for (const name of ["Beta", "Gamma"]) {
+			const row = screen.getByRole("link", { name: new RegExp(name) });
+			await waitFor(() =>
+				expect(row.querySelector(".rounded-pill.size-2")).not.toBeNull(),
+			);
+			expect(row.querySelector("[data-project-icon]")).toBeNull();
+		}
+		// A project without an icon keeps today's bare dot (no icon slot).
+		const gamma = screen.getByRole("link", { name: /Gamma/ });
+		expect(
+			gamma.querySelector(".rounded-pill.size-2")?.parentElement?.tagName,
+		).toBe("DIV");
 	});
 
 	it("keeps the latest project rows when an earlier workspace response arrives last", async () => {
@@ -657,5 +710,74 @@ describe("sidebar Settings button", () => {
 		expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
 		expect(screen.getByText("Profile panel")).toBeTruthy();
 		expect(screen.getByTestId("location").textContent).toBe("/board");
+	});
+});
+
+describe("Focus nav item (#363)", () => {
+	afterEach(cleanup);
+
+	function mockWorkspace(focus: {
+		focusModeEnabled: boolean;
+		hasActiveFocusSession?: boolean;
+	}) {
+		mockUseWorkspace.mockReturnValue({
+			createWorkspaceOpen: false,
+			logout: vi.fn(),
+			pendingInvites: [],
+			pickerRequired: false,
+			remindedInviteIds: [],
+			settings: { boardName: "Camel", logoPath: null },
+			switchConfirm: { open: false },
+			hasActiveFocusSession: false,
+			...focus,
+		});
+	}
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("links to /focus in the %s when focus mode is on", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: true });
+		mount();
+		expect(
+			screen.getByRole("link", { name: "Focus" }).getAttribute("href"),
+		).toBe("/focus");
+	});
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("hides Focus in the %s when focus mode is off", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: false });
+		mount();
+		expect(screen.queryByRole("link", { name: /^Focus/ })).toBeNull();
+	});
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("marks Focus as active in the %s while a session is live", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: true, hasActiveFocusSession: true });
+		mount();
+		const link = screen.getByRole("link", { name: "Focus, session active" });
+		expect(link.getAttribute("href")).toBe("/focus");
+		expect(link.querySelector("[data-focus-active-dot]")).toBeTruthy();
+	});
+
+	it.each([
+		["expanded sidebar", () => render(sidebarElement())],
+		["collapsed sidebar", () => render(sidebarElement({ collapsed: true }))],
+		["mobile nav", () => renderMobileNav()],
+	])("keeps the way back to a live session in the %s when focus mode is off", (_name, mount) => {
+		mockWorkspace({ focusModeEnabled: false, hasActiveFocusSession: true });
+		mount();
+		expect(
+			screen
+				.getByRole("link", { name: "Focus, session active" })
+				.getAttribute("href"),
+		).toBe("/focus");
 	});
 });

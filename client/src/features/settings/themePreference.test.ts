@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readTheme, saveTheme } from "./themePreference";
+import { type Appearance, readTheme, saveTheme } from "./themePreference";
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -7,23 +7,26 @@ afterEach(() => {
 	localStorage.removeItem("camel:theme:2");
 });
 
-it("defaults to Pastel without a preference", () => {
-	expect(readTheme(1)).toBe("pastel");
+const fallback: Appearance = { theme: "pastel", mode: "light" };
+it("defaults to Pastel Light", () => expect(readTheme(1)).toEqual(fallback));
+it.each(["pastel", "apple", "dark"])("reads legacy %s", (value) => {
+	localStorage.setItem("camel:theme:1", value);
+	expect(readTheme(1)).toEqual({
+		theme: value === "pastel" ? "pastel" : "apple",
+		mode: value === "dark" ? "dark" : "light",
+	});
 });
-
-it.each([
-	"pastel",
-	"dark",
-	"apple",
-] as const)("restores %s for its owner only", (theme) => {
-	expect(saveTheme(1, theme)).toBe(theme);
-	expect(localStorage.getItem("camel:theme:1")).toBe(theme);
-	saveTheme(2, "dark");
-	expect(readTheme(1)).toBe(theme);
-	expect(readTheme(2)).toBe("dark");
+it.each(["light", "dark", "system"] as const)("round trips %s", (mode) => {
+	const pair = { theme: "apple", mode } as const;
+	saveTheme(1, pair);
+	expect(readTheme(1)).toEqual(pair);
+	expect(readTheme(2)).toEqual(fallback);
 });
-
 it.each([
+	"null",
+	"{}",
+	'{"theme":"apple","mode":"bad"}',
+	'{"theme":"dark","mode":"light"}',
 	"",
 	"Dark",
 	" dark",
@@ -32,7 +35,7 @@ it.each([
 	"{",
 ])("rejects %j", (value) => {
 	localStorage.setItem("camel:theme:1", value);
-	expect(readTheme(1)).toBe("pastel");
+	expect(readTheme(1)).toEqual(fallback);
 });
 
 function denied(): never {
@@ -41,13 +44,13 @@ function denied(): never {
 
 it("handles a denied storage getter", () => {
 	vi.spyOn(window, "localStorage", "get").mockImplementation(denied);
-	expect(readTheme(1)).toBe("pastel");
-	expect(saveTheme(1, "dark")).toBe("pastel");
+	expect(readTheme(1)).toEqual(fallback);
+	expect(() => saveTheme(1, fallback)).not.toThrow();
 });
 
 it("handles read and write errors", () => {
 	vi.spyOn(localStorage, "getItem").mockImplementation(denied);
 	vi.spyOn(localStorage, "setItem").mockImplementation(denied);
-	expect(readTheme(1)).toBe("pastel");
-	expect(saveTheme(1, "apple")).toBe("pastel");
+	expect(readTheme(1)).toEqual(fallback);
+	expect(() => saveTheme(1, fallback)).not.toThrow();
 });

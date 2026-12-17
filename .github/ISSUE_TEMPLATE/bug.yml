@@ -1,0 +1,74 @@
+name: Bug report
+description: Something in Camel behaves differently from what it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A bug that someone else can reproduce gets fixed first.
+        Fill in what you know; triage will ask for the rest.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: One or two sentences. What is broken, and for whom?
+      placeholder: Moving a card to Done returns an error and the card jumps back.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a known state (which workspace, board, view) so someone else can follow.
+      placeholder: |
+        1. Open a board with at least two columns
+        2. Drag a card into "Done"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the visible error message if there is one.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did it happen?
+      options:
+        - Production (camel.ggfsystem.com)
+        - Local main checkout
+        - Local worktree
+        - CI
+        - Other (describe below)
+    validations:
+      required: true
+  - type: textarea
+    id: signal
+    attributes:
+      label: Technical signal
+      description: |
+        For API failures: method, path and status (for example `PATCH /api/cards/42 → 409`).
+        For CI: the job name and a log excerpt. For UI: attach a screenshot.
+      render: text
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often?
+      options:
+        - Every time
+        - Sometimes
+        - Happened once
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Browser, related issues or PRs, when it started.

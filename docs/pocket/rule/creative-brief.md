@@ -167,12 +167,12 @@ Non-text pairs (focus ring, borders, dots, disabled) need ≥3:1. Text pairs nee
 
 ## Typography Scale
 
-**Font:** Plus Jakarta Sans | **Base:** 16px | **Ratio:** 1.25 (Major Third)
+**Font:** Plus Jakarta Sans | **Base:** 16px (1rem) | **Ratio:** 1.25 (Major Third) from base up; xs and sm sit at the 12px / 14px readability floor (#253). Tokens are in rem so text follows the browser font size.
 
 | Name | Size | Line-height | Weight | Use |
 |---|---|---|---|---|
-| xs | 10px | 1.5 | 800, uppercase, +0.08em | section labels ("PROJECTS") |
-| sm | 13px | 1.5 | 600 | meta, captions, labels |
+| xs | 12px (0.75rem) | 1.5 | 800, uppercase, +0.08em | section labels ("PROJECTS") |
+| sm | 14px (0.875rem) | 1.5 | 600 | meta, captions, labels |
 | **base** | 16px | 1.5 | 500 | body text |
 | md | 20px | 1.3 | 700 | card titles, subheadings |
 | lg | 25px | 1.3 | 800 | section headings, column titles |
@@ -308,7 +308,7 @@ People's avatars use the Avatartion parts (DrawKit artwork) that the server comp
 - Button Primary (ink) in Default state, label "Search"
 
 ### 2. Form Group = Label + Input + Error Text
-- Label: neutral-700, sm (13px), weight 700
+- Label: neutral-700, sm (14px), weight 700
 - Input in **Error** state (error-500 border + halo)
 - Helper text: error-500, sm — "That name's already taken. Try another."
 
@@ -318,5 +318,5 @@ People's avatars use the Avatartion parts (DrawKit artwork) that the server comp
 
 ### 4. Board Column (composition reference)
 - Column: `{cat}-100` surface, radius lg (18px), padding 10px; header ink 700 15px + count pill (white bg, neutral-700) + status icon in `{cat}-700`
-- Card: white, radius lg, shadow-md; tags row + key (neutral-600, 11px); title md weight 700; progress bar (neutral-100 track, ink fill, pill); meta neutral-600 13px; avatars 24px with 2px white border
+- Card: white, radius lg, shadow-md; tags row + key (neutral-600, 11px); title md weight 700; progress bar (neutral-100 track, ink fill, pill); meta neutral-600 14px; avatars 24px with 2px white border
 - Board sits inside the white content panel (the canvas frames it)

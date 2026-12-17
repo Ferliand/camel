@@ -98,15 +98,15 @@ export default function KpiCard({
 			}`}
 		>
 			<h3
-				className={`font-medium text-[13px] ${featured ? "text-on-action" : "text-muted"}`}
+				className={`font-medium text-sm ${featured ? "text-on-action" : "text-muted"}`}
 			>
 				{label}
 			</h3>
 			<p
 				className={`mt-1.5 font-bold tabular-nums tracking-tight ${
 					featured
-						? "text-[31px] leading-[1.2]"
-						: "text-[25px] text-content leading-[1.3]"
+						? "text-[1.9375rem] leading-[1.2]"
+						: "text-[1.5625rem] text-content leading-[1.3]"
 				}`}
 			>
 				{value}

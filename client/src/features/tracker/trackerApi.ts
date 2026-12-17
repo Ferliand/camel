@@ -122,7 +122,10 @@ export function createTrackerApi(request: ApiRequest) {
 		listTrackerProjects: (workspaceId: number) =>
 			request<TrackerProject[]>(`/workspaces/${workspaceId}/tracker/projects`),
 
-		createTrackerProject: (workspaceId: number, body: { name: string }) =>
+		createTrackerProject: (
+			workspaceId: number,
+			body: { name: string; icon?: string | null },
+		) =>
 			request<TrackerProject>(`/workspaces/${workspaceId}/tracker/projects`, {
 				method: "POST",
 				body: JSON.stringify(body),
@@ -131,7 +134,7 @@ export function createTrackerApi(request: ApiRequest) {
 		updateTrackerProject: (
 			workspaceId: number,
 			id: number,
-			patch: { name: string; version: number },
+			patch: { name: string; version: number; icon?: string | null },
 		) =>
 			request<TrackerProject>(
 				`/workspaces/${workspaceId}/tracker/projects/${id}`,

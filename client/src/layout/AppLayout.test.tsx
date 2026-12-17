@@ -200,6 +200,22 @@ describe("AppLayout My Work detail overlay", () => {
 		});
 	});
 
+	it("starts the shell with a skip link that focuses main (#253)", () => {
+		const { container } = renderLayout("/inbox");
+		const tabbable = container.querySelector<HTMLElement>(
+			'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+		);
+		expect(tabbable?.textContent).toBe("Skip to main content");
+		const link = screen.getByRole("link", { name: "Skip to main content" });
+		expect(link.getAttribute("href")).toBe("#main-content");
+
+		expect(fireEvent.click(link)).toBe(false);
+		const main = container.querySelector("main");
+		expect(main?.id).toBe("main-content");
+		expect(main?.getAttribute("tabindex")).toBe("-1");
+		expect(document.activeElement).toBe(main);
+	});
+
 	it("keeps My Work scrolling inside the main viewport", () => {
 		const { container } = renderLayout("/my-work");
 		const shell = container.querySelector(".flex.h-dvh");
@@ -380,23 +396,18 @@ describe("AppLayout My Work detail overlay", () => {
 		).toBeTruthy();
 	});
 
-	it("shows the focus indicator beside Inbox on Board", () => {
+	it("keeps the header free of a Focus control while a session is live (#363)", () => {
+		mockUseWorkspace.mockReturnValue({
+			user: null,
+			settings: { boardName: "Camel", logoPath: null },
+			focusModeEnabled: true,
+			hasActiveFocusSession: true,
+		});
 		mockFocusSession.mockReturnValue({ session: { id: 1 }, loading: false });
 		renderLayout("/board");
 		const header = within(screen.getByRole("banner"));
-		const focus = header.getByRole("button", { name: "Focus active" });
-		expect(focus.nextElementSibling).toBe(
-			header.getByRole("button", { name: "Notifikasi" }),
-		);
-	});
-
-	it("keeps the focus indicator usable outside Board", () => {
-		mockFocusSession.mockReturnValue({ session: { id: 1 }, loading: false });
-		renderLayout("/my-work");
-		fireEvent.click(screen.getByRole("button", { name: "Focus active" }));
-		expect(
-			screen.getByRole("heading", { name: "Focus destination" }),
-		).toBeTruthy();
+		expect(header.queryByRole("button", { name: /focus/i })).toBeNull();
+		expect(header.queryByRole("link", { name: /focus/i })).toBeNull();
 	});
 
 	it.each([
@@ -441,7 +452,7 @@ describe("AppLayout My Work detail overlay", () => {
 		const dialog = screen.getByRole("dialog", { name: "Settings" });
 		expect(
 			within(dialog)
-				.getByRole("button", { name: "Workspace" })
+				.getByRole("button", { name: "Members" })
 				.getAttribute("aria-current"),
 		).toBe("page");
 		expect(outlet.dataset.path).toBe("/my-work");
@@ -690,7 +701,7 @@ describe("AppLayout Settings modal", () => {
 		const dialog = screen.getByRole("dialog", { name: "Settings" });
 		expect(
 			within(dialog)
-				.getByRole("button", { name: "Workspace" })
+				.getByRole("button", { name: "Members" })
 				.getAttribute("aria-current"),
 		).toBe("page");
 		expect(document.activeElement).toBe(

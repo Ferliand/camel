@@ -12,6 +12,7 @@ import { assigneeIdsEqual } from "./contextPanelPrimitives";
 import { useQueuedSave } from "./useQueuedSave";
 
 interface Props {
+	hidden?: boolean;
 	assignees: CardAssignee[];
 	/** Omit for a read-only chip (drag overlay, previews). */
 	/** Called per toggle; resolve "saved" on success (see useQueuedSave). */
@@ -65,12 +66,27 @@ function ChipFace({ assignees }: { assignees: CardAssignee[] }) {
  * Assignee avatars on a board card. With `onChange` the stack (or the
  * "Unassigned" chip) opens a member picker in place.
  */
-export function CardAssigneeChip({ assignees, onChange }: Props) {
+export function CardAssigneeChip({
+	assignees,
+	onChange,
+	hidden = false,
+}: Props) {
+	if (hidden && !onChange) return null;
 	if (!onChange) return <ChipFace assignees={assignees} />;
-	return <InteractiveAssigneeChip assignees={assignees} onChange={onChange} />;
+	return (
+		<InteractiveAssigneeChip
+			hidden={hidden}
+			assignees={assignees}
+			onChange={onChange}
+		/>
+	);
 }
 
-function InteractiveAssigneeChip({ assignees, onChange }: Required<Props>) {
+function InteractiveAssigneeChip({
+	assignees,
+	onChange,
+	hidden,
+}: Required<Props>) {
 	const chipRef = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
 	const currentKey = assignees
@@ -104,6 +120,11 @@ function InteractiveAssigneeChip({ assignees, onChange }: Required<Props>) {
 		if (reason !== "outside") focusChip();
 	};
 
+	// Keep the save queue mounted while removing the trigger and its portal.
+	if (hidden) {
+		if (open) setOpen(false);
+		return null;
+	}
 	const accessibleName =
 		assignees.length === 0
 			? "Assignees: none"

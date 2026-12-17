@@ -26,7 +26,7 @@ export function WorkspaceSwitchConfirmation({
 				<button
 					type="button"
 					onClick={cancelPendingSwitch}
-					className="flex-1 rounded-pill px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+					className="flex-1 rounded-pill px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Cancel
 				</button>
@@ -36,7 +36,7 @@ export function WorkspaceSwitchConfirmation({
 						confirmPendingSwitch();
 						onConfirm?.();
 					}}
-					className="flex-1 bg-action px-2.5 py-1.5 text-xs text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+					className="flex-1 bg-action px-2.5 py-1.5 text-sm text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 				>
 					Switch
 				</button>

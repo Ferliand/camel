@@ -73,11 +73,38 @@ describe.skipIf(!process.env.RUN_INTEGRATION)(
 					workspaceId: ws,
 					title: "Search task",
 					href: "/tracker/SW-2",
+					source: "tracker",
 				},
 			]);
 			expect(await searchTargets(scratch.client, alice, ws, "XX-2")).toEqual(
 				[],
 			);
+		});
+		it("tells task rows apart by source so the focus picker can open them (#363)", async () => {
+			const q = scratch.client;
+			const {
+				rows: [card],
+			} = await q.query(
+				`WITH col AS (
+					INSERT INTO columns(workspace_id,board_id,title,position)
+					VALUES ($1,NULL,'Board column',1) RETURNING id
+				)
+				INSERT INTO cards(workspace_id,column_id,status_id,key_number,title,position)
+				SELECT $1,col.id,c.status_id,4,'Board focus target',1 FROM col, cards c WHERE c.id=$2
+				RETURNING id`,
+				[ws, taskId],
+			);
+			const [board] = await searchTargets(q, alice, ws, "Board focus target");
+			expect(board).toMatchObject({
+				kind: "task",
+				targetId: card.id,
+				source: "board",
+			});
+			const [tracker] = await searchTargets(q, alice, ws, "Search task");
+			expect(tracker).toMatchObject({ targetId: taskId, source: "tracker" });
+			const [project] = await searchTargets(q, alice, ws, "100% ready");
+			expect(project).not.toHaveProperty("source");
+			await q.query("UPDATE cards SET deleted_at=now() WHERE id=$1", [card.id]);
 		});
 		it("excludes agent-board cards from task destinations", async () => {
 			const q = scratch.client;

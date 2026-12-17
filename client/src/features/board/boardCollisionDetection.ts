@@ -34,7 +34,14 @@ export function boardCollisionDetection(
 		const rect = droppableRects.get(container.id);
 		return id !== null && rect ? [{ id, container, rect }] : [];
 	});
-	if (!pointerCoordinates || columns.length === 0) return closestCorners(args);
+	if (!pointerCoordinates || columns.length === 0) {
+		// The trash is a full-width strip over the header; keyboard drags
+		// (no pointer) must never land on it, or Up + Enter deletes the card.
+		return closestCorners({
+			...args,
+			droppableContainers: droppableContainers.filter((c) => c.id !== "trash"),
+		});
+	}
 
 	const trash = pointerWithin({
 		...args,

@@ -7,9 +7,15 @@ import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
-import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
+import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM, visibleNav } from "./navItems";
 import { SignOutPopover } from "./SignOutPopover";
-import { type Mode, navLinkClass, workspaceOverlayRequired } from "./shared";
+import {
+	FocusActiveDot,
+	focusNavLabel,
+	type Mode,
+	navLinkClass,
+	workspaceOverlayRequired,
+} from "./shared";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 interface MobileNavProps {
@@ -26,7 +32,12 @@ export function MobileNav({
 	onModeChange,
 }: MobileNavProps) {
 	const workspace = useWorkspace();
-	const { logout, settings } = workspace;
+	const {
+		logout,
+		settings,
+		focusModeEnabled = false,
+		hasActiveFocusSession = false,
+	} = workspace;
 	const { isOpen: settingsOpen, openSettings } = useSettingsModal();
 	// The drawer's trigger, so Settings can hand focus back to it on close.
 	const drawerOpenerRef = useRef<HTMLElement | null>(null);
@@ -78,7 +89,11 @@ export function MobileNav({
 		void logout();
 	};
 
-	const activeNav = mode === "kanban" ? KANBAN_NAV : AGENT_NAV;
+	const activeNav = visibleNav(
+		mode === "kanban" ? KANBAN_NAV : AGENT_NAV,
+		focusModeEnabled,
+		hasActiveFocusSession,
+	);
 
 	if (!open || workspaceDialogOpen) return null;
 	return (
@@ -124,38 +139,38 @@ export function MobileNav({
 					</button>
 				</div>
 
-				<div className="shrink-0 space-y-2 px-3 py-2">
-					<WorkspaceSwitcher
-						menuDirection="down"
-						placement="top"
-						renderConfirmation={false}
-					/>
+				<div className="px-3 py-2">
 					<SearchButton onOpen={close} />
 				</div>
 				{/* Mode switcher */}
-				<div className="shrink-0 border-b border-line px-3 pb-2">
-					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
+				<div className="border-b border-line px-3 py-2">
+					<ModeSwitcher variant="touch" mode={mode} onSwitch={onModeChange} />
 				</div>
 
 				{/* Nav items */}
 				<nav
-					className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-2"
+					className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
 					aria-label="Main"
 				>
-					{activeNav.map(({ to, label, icon: Icon }) => (
-						<NavLink
-							key={to}
-							to={to}
-							onClick={close}
-							className={({ isActive }) =>
-								`${navLinkClass({ isActive })} min-h-11 text-sm ${to === "/inbox" ? "mt-2" : ""}`
-							}
-						>
-							<Icon size={20} className="shrink-0" aria-hidden />
-							{label}
-							{to === "/my-work" && <MyWorkCountBadge />}
-						</NavLink>
-					))}
+					{activeNav.map(({ to, label, icon: Icon }) => {
+						const focusActive = to === "/focus" && hasActiveFocusSession;
+						return (
+							<NavLink
+								key={to}
+								to={to}
+								onClick={close}
+								aria-label={focusActive ? focusNavLabel(true) : undefined}
+								className={({ isActive }) =>
+									`${navLinkClass({ isActive })} relative min-h-11 text-base`
+								}
+							>
+								<Icon size={20} className="shrink-0" aria-hidden />
+								{focusActive && <FocusActiveDot />}
+								{label}
+								{to === "/my-work" && <MyWorkCountBadge />}
+							</NavLink>
+						);
+					})}
 					<StarredSidebar onNavigate={close} />
 				</nav>
 
@@ -175,12 +190,14 @@ export function MobileNav({
 						{SETTINGS_ITEM.label}
 					</button>
 
+					<WorkspaceSwitcher placement="top" renderConfirmation={false} />
+
 					<div className="relative">
 						<button
 							onClick={() => setShowSignOutPopover((prev) => !prev)}
-							className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-label hover:bg-contrast hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+							className="flex min-h-11 w-full items-center gap-3 rounded-md px-2.5 py-2 text-base text-label hover:bg-contrast hover:text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 						>
-							<LogOut size={18} className="shrink-0" aria-hidden />
+							<LogOut size={20} className="shrink-0" aria-hidden />
 							Sign out
 						</button>
 						<SignOutPopover

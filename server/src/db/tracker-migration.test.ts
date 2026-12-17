@@ -96,6 +96,9 @@ describe("project, phase and item scheduling columns", () => {
 		expect(schemaSql).toMatch(
 			/tracker_phases[\s\S]*?project_id\s+INTEGER NOT NULL REFERENCES tracker_projects/,
 		);
+		expect(schemaSql).toMatch(
+			/ALTER TABLE tracker_projects ADD COLUMN IF NOT EXISTS icon TEXT;/,
+		);
 	});
 
 	it("adds a nullable category column to tracker_vocabularies", () => {

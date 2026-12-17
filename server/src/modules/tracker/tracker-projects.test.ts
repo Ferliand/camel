@@ -229,6 +229,106 @@ describe("PATCH /tracker/projects/:id", () => {
 	});
 });
 
+describe("project icon", () => {
+	function captureProjectUpdate() {
+		mockUpdateTable.mockImplementation((table: string) => ({
+			set: vi.fn((values: any) => {
+				updatedSets.push({ table, values });
+				return chainable({
+					id: 3,
+					name: "Rilis v3",
+					version: 2,
+					icon: "icon" in values ? values.icon : "rocket",
+				});
+			}),
+		}));
+	}
+
+	it.each([
+		"calendar-days",
+		"arrow-down-0-1",
+		"grid-2x2",
+	])("stores and returns a valid icon name (%s) on create", async (icon) => {
+		useTransactionalTrx();
+		const res = await request(app)
+			.post("/workspaces/7/tracker/projects")
+			.send({ name: "Rilis v2", icon });
+		expect(res.status).toBe(201);
+		expect(insertedValues[0].values.icon).toBe(icon);
+		expect(res.body.icon).toBe(icon);
+	});
+
+	it("stores null and returns icon null when create omits icon", async () => {
+		useTransactionalTrx();
+		const res = await request(app)
+			.post("/workspaces/7/tracker/projects")
+			.send({ name: "Rilis v2" });
+		expect(res.status).toBe(201);
+		expect(insertedValues[0].values.icon).toBeNull();
+		expect(res.body.icon).toBeNull();
+	});
+
+	it.each([
+		["a space", "Bad Icon"],
+		["an empty string", ""],
+		["a number", 5],
+		["a 65-char name", "a".repeat(65)],
+		["a leading hyphen", "-rocket"],
+	])("rejects %s with 400 and opens no transaction", async (_label, icon) => {
+		const res = await request(app)
+			.post("/workspaces/7/tracker/projects")
+			.send({ name: "Rilis v2", icon });
+		expect(res.status).toBe(400);
+		expect(res.body.error).toBe("icon must be a Lucide icon name");
+		expect(mockTransaction).not.toHaveBeenCalled();
+	});
+
+	it("changes the icon on PATCH and keeps the name in the activity payload", async () => {
+		captureProjectUpdate();
+		const res = await request(app)
+			.patch("/workspaces/7/tracker/projects/3")
+			.send({ name: "Rilis v3", version: 1, icon: "rocket" });
+		expect(res.status).toBe(200);
+		expect(updatedSets[0].values.icon).toBe("rocket");
+		expect(res.body.icon).toBe("rocket");
+		expect(vi.mocked(recordActivity).mock.calls[0][4]).toEqual({
+			payload: { projectId: 3, name: "Rilis v3", icon: "rocket" },
+		});
+	});
+
+	it("clears the icon when PATCH sends null", async () => {
+		captureProjectUpdate();
+		const res = await request(app)
+			.patch("/workspaces/7/tracker/projects/3")
+			.send({ name: "Rilis v3", version: 1, icon: null });
+		expect(res.status).toBe(200);
+		expect(updatedSets[0].values).toHaveProperty("icon", null);
+		expect(res.body.icon).toBeNull();
+	});
+
+	it("leaves the icon untouched when PATCH omits the key", async () => {
+		captureProjectUpdate();
+		const res = await request(app)
+			.patch("/workspaces/7/tracker/projects/3")
+			.send({ name: "Rilis v3", version: 1 });
+		expect(res.status).toBe(200);
+		expect(Object.keys(updatedSets[0].values)).not.toContain("icon");
+		expect(vi.mocked(recordActivity).mock.calls[0][4]).toEqual({
+			payload: { projectId: 3, name: "Rilis v3" },
+		});
+	});
+
+	it("rejects an invalid icon on PATCH with 400 before updating", async () => {
+		captureProjectUpdate();
+		const res = await request(app)
+			.patch("/workspaces/7/tracker/projects/3")
+			.send({ name: "Rilis v3", version: 1, icon: "Bad Icon" });
+		expect(res.status).toBe(400);
+		expect(res.body.error).toBe("icon must be a Lucide icon name");
+		expect(mockUpdateTable).not.toHaveBeenCalled();
+	});
+});
+
 describe("DELETE /tracker/projects/:id", () => {
 	// Column-less rows are Tracker items; rows with a column are board cards.
 	const releasedItems = [

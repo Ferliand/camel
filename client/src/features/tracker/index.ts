@@ -26,6 +26,7 @@ export { default as TrackerProgressBar } from "./TrackerProgressBar";
 export { default as TrackerProjectCard } from "./TrackerProjectCard";
 export { default as TrackerProjectCreateModal } from "./TrackerProjectCreateModal";
 export { default as TrackerProjectHeader } from "./TrackerProjectHeader";
+export { default as TrackerProjectIconDialog } from "./TrackerProjectIconDialog";
 export { default as TrackerProjectNotice } from "./TrackerProjectNotice";
 export { default as TrackerProjectPhaseList } from "./TrackerProjectPhaseList";
 export { default as TrackerProjectsTab } from "./TrackerProjectsTab";
@@ -105,6 +106,7 @@ export {
 	type TrackerProjectData,
 	useTrackerProjectData,
 } from "./useTrackerProjectData";
+export { useTrackerProjectIcon } from "./useTrackerProjectIcon";
 export {
 	type OpenPicker,
 	useTrackerRowOpenPicker,

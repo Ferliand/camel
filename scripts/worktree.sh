@@ -214,6 +214,12 @@ cmd_dev() {
 	}
 	set +m
 	echo "Running: http://localhost:$client_port  (API $api_port, logs in $dir/.wt/)"
+	# Google sign-in only works on slot 0: its redirect URI is bound to :3001.
+	if [ "$own_db" = 1 ]; then
+		echo "Login:   demo / password (seeded, verified; use a private window)"
+	else
+		echo "Login:   your username + password (set once in Settings > Password); Google sign-in works only on :3001"
+	fi
 }
 
 # True when the process' working directory is inside this worktree, so a

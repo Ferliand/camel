@@ -117,7 +117,8 @@ export default function InboxPage() {
 			ref={contentRef}
 			tabIndex={-1}
 			aria-label="Notifikasi"
-			className="mx-auto max-w-5xl px-4 py-6 md:px-6"
+			lang="id"
+			className="mx-auto max-w-5xl px-4 py-6 md:px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 		>
 			<PageHeader
 				subtitle={
@@ -188,7 +189,7 @@ export default function InboxPage() {
 						ref={listRef}
 						tabIndex={-1}
 						data-testid="inbox-list"
-						className={`focus:outline-none ${selected ? "hidden md:block" : ""}`}
+						className={`rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${selected ? "hidden md:block" : ""}`}
 					>
 						<InboxFilterTabs
 							filter={filter}
@@ -222,7 +223,7 @@ export default function InboxPage() {
 								<div className="space-y-6">
 									{groups.map(([label, items]) => (
 										<section key={label}>
-											<h2 className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-600">
+											<h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.08em] text-neutral-600">
 												{label}
 											</h2>
 											<ul className="divide-y divide-neutral-200 overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">

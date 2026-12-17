@@ -641,3 +641,134 @@ describe("CardView inline due date", () => {
 		expect(screen.queryByRole("button", { name: /Open details/ })).toBeNull();
 	});
 });
+
+describe("Compact Level", () => {
+	afterEach(() => {
+		cleanup();
+		level.value = "Low";
+	});
+	const filled: Partial<Card> = {
+		labels: [
+			{ id: 5, name: "Bug", kind: "label", position: 1, colour: "#888" },
+		],
+		priority: {
+			id: 12,
+			name: "High",
+			kind: "priority",
+			position: 3,
+			colour: "#888",
+		},
+		projectId: 12,
+		projectName: "Apollo",
+		phaseId: 17,
+		phaseName: "Design",
+		checklist: { done: 0, total: 1 },
+		dueDate: "2026-12-20",
+		assignees: [{ id: 1, username: "ana", displayName: "Ana" }],
+	};
+	const body = (values: Partial<Card>) => (
+		<CardView card={card(values)} onOpen={vi.fn()} onSaveCard={vi.fn()} />
+	);
+	it.each([
+		"Low",
+		"Medium",
+		"High",
+	])("updates every chip as fields fill and clear at %s", (choice) => {
+		level.value = choice;
+		const view = render(body({}));
+		const button = (name: string | RegExp) =>
+			screen.queryByRole("button", { name });
+		const empty = () => {
+			for (const name of [
+				"Priority: none",
+				"Assignees: none",
+				"Due date: not set",
+			])
+				expect(Boolean(button(name)), name).toBe(choice !== "High");
+			for (const name of [
+				"Labels: none",
+				"Project: none",
+				"Checklist: no items, add one",
+			])
+				expect(Boolean(button(name)), name).toBe(choice === "Low");
+		};
+		empty();
+		view.rerender(body(filled));
+		for (const name of [
+			"Labels: Bug",
+			"Priority: High",
+			"Project: Apollo",
+			"Phase: Design",
+			"Checklist: 0 of 1 done",
+			"Assignees: Ana",
+			/^Due date: Dec 20/,
+		])
+			expect(button(name), String(name)).toBeTruthy();
+		view.rerender(body({ projectId: 12, projectName: "Apollo" }));
+		expect(Boolean(button("Phase: none"))).toBe(choice === "Low");
+		view.rerender(body({}));
+		empty();
+	});
+	it.each([
+		"Labels: Bug",
+		"Assignees: Ana",
+	])("dismisses the open picker when %s clears", (name) => {
+		level.value = "High";
+		const view = render(body(filled));
+		fireEvent.click(screen.getByRole("button", { name }));
+		expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+		view.rerender(body({}));
+		expect(screen.queryByRole("option")).toBeNull();
+		view.rerender(body(filled));
+		expect(screen.queryByRole("option")).toBeNull();
+	});
+});
+
+const level = vi.hoisted(() => ({ value: "Low" }));
+vi.mock("../settings", () => ({
+	useCompactLevel: () => ({ level: level.value }),
+}));
+
+describe("Compact rows", () => {
+	afterEach(() => {
+		cleanup();
+		level.value = "Low";
+	});
+	it("collapses all three empty rows without mutating the card", () => {
+		const subject = card({ key: undefined });
+		const before = structuredClone(subject);
+		const save = vi.fn();
+		const tree = () => (
+			<CardView card={subject} onOpen={vi.fn()} onSaveCard={save} />
+		);
+		const view = render(tree());
+		const title = screen.getByText(subject.title).parentElement!;
+		const rows = [
+			title.previousElementSibling,
+			title.nextElementSibling,
+			title.nextElementSibling?.nextElementSibling,
+		] as HTMLElement[];
+		expect(rows.map((row) => row.hidden)).toEqual([false, false, false]);
+		level.value = "High";
+		view.rerender(tree());
+		expect(rows.map((row) => row.hidden)).toEqual([true, true, true]);
+		for (const row of rows) expect(row.classList.contains("flex")).toBe(false);
+		level.value = "Medium";
+		view.rerender(tree());
+		expect(rows.map((row) => row.hidden)).toEqual([true, false, false]);
+		expect(subject).toEqual(before);
+		expect(save).not.toHaveBeenCalled();
+	});
+	it("keeps a lone key, project and comment count without empty chip gaps", () => {
+		level.value = "High";
+		render(
+			<CardBody card={card({ projectName: "Apollo", commentCount: 1 })} />,
+		);
+		const key = screen.getByText("CA-41");
+		const count = screen.getByLabelText("1 comment");
+		for (const node of [key, count, screen.getByText("Apollo")])
+			expect(node.closest("[hidden]")).toBeNull();
+		expect(key.previousElementSibling?.hasAttribute("hidden")).toBe(true);
+		expect(count.nextElementSibling?.hasAttribute("hidden")).toBe(true);
+	});
+});

@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { computePopoverPosition, POPOVER_WIDTH } from "./popoverPlacement";
+import { useChipPanelMaxHeight } from "./usePickerPopoverPlacement";
 import { TrackerPropertyPickerPanel } from "./TrackerPropertyPickerPanel";
 
 export interface PickerOption {
@@ -58,6 +59,8 @@ interface Props {
 	 * (so the popover stays non-portaled).
 	 */
 	iconOnly?: boolean;
+	fitViewport?: boolean;
+	inFlow?: boolean;
 }
 
 export function TrackerPropertyPicker({
@@ -78,6 +81,8 @@ export function TrackerPropertyPicker({
 	portal = false,
 	size = "default",
 	iconOnly = false,
+	fitViewport = false,
+	inFlow = false,
 }: Props) {
 	const [query, setQuery] = useState("");
 	const [active, setActive] = useState(0);
@@ -89,9 +94,19 @@ export function TrackerPropertyPicker({
 	const rootRef = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const popoverRef = useRef<HTMLDivElement>(null);
+	const flowPanelRef = useRef<HTMLDivElement>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const listboxId = useId();
 	const portaled = portal || variant === "inline";
+	const chipMaxHeight = useChipPanelMaxHeight({
+		open,
+		enabled: variant !== "inline" && fitViewport && !inFlow,
+		triggerRef,
+	});
+	const flowOpen = open && inFlow && variant !== "inline";
+	useLayoutEffect(() => {
+		if (flowOpen) flowPanelRef.current?.scrollIntoView?.({ block: "nearest" });
+	}, [flowOpen]);
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();
@@ -185,6 +200,7 @@ export function TrackerPropertyPicker({
 			// The picker only closes itself and restores focus. Owners with their
 			// own Escape handling (a dialog, say) must check whether a picker is
 			// open before acting — this does not stop the event reaching them.
+			e.preventDefault();
 			if (portal) e.stopPropagation();
 			close();
 			return;
@@ -301,7 +317,9 @@ export function TrackerPropertyPicker({
 					)
 				) : (
 					<div
-						className={`absolute top-full z-50 mt-1.5 ${popoverPanelClassName} ${
+						ref={flowPanelRef}
+						style={chipMaxHeight != null ? { maxHeight: chipMaxHeight } : undefined}
+						className={`${inFlow ? "relative mt-1 w-full" : `absolute top-full z-50 mt-1.5 ${popoverPanelClassName}`} ${inFlow ? "overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-[0_8px_24px_rgba(23,42,62,0.12)]" : ""} ${
 							align === "right" ? "right-0" : "left-0"
 						}`}
 					>

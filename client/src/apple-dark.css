@@ -1,0 +1,132 @@
+:root[data-theme="apple"][data-color-mode="dark"] {
+	color-scheme: dark;
+	--ui-canvas: linear-gradient(#000, #000);
+	--ui-surface: #1c1c1e;
+	--ui-elevated: #2c2c2e;
+	--ui-action: #0a84ff;
+	--ui-action-hover: #409cff;
+	--ui-on-action: #000;
+	--ui-link: #70baff;
+	--ui-focus: #70baff;
+	--ui-selected: #143554;
+	--ui-focus-ring: #70baff;
+	--ui-invalid-ring: #ff817a;
+	--color-ink: #f5f5f7;
+	--color-neutral-50: #202022;
+	--color-neutral-100: #141416;
+	--color-neutral-200: #38383a;
+	--color-neutral-300: #58585c;
+	--color-neutral-400: #94949d;
+	--color-neutral-500: #ababaf;
+	--color-neutral-600: #bcbcc2;
+	--color-neutral-700: #ceced2;
+	--color-neutral-800: #e2e2e6;
+	--color-neutral-900: #f2f2f7;
+	--color-primary-100: var(--ui-selected);
+	--color-primary-200: #194675;
+	--color-primary-300: #34669a;
+	--color-primary-400: #499ff5;
+	--color-primary-500: #58a9fb;
+	--color-primary-600: #70baff;
+	--color-primary-700: #98d0ff;
+	--color-primary-800: #b8dfff;
+	--color-primary-900: #d7ebff;
+	--color-accent-100: #44291f;
+	--color-accent-200: #603425;
+	--color-accent-600: #ffaf80;
+	--color-accent-700: #ffc399;
+	--chart-throughput: #70baff;
+	--chart-lead-time: #ffac6b;
+	--chart-cycle-time: #ceacff;
+	--chart-wip: #66df9a;
+	--color-success-100: oklch(26% 0.04 150);
+	--color-success-500: oklch(75% 0.13 150);
+	--color-success-900: oklch(87% 0.08 150);
+	--color-warning-100: oklch(26% 0.04 80);
+	--color-warning-500: oklch(75% 0.13 80);
+	--color-warning-900: oklch(87% 0.08 80);
+	--color-error-100: oklch(26% 0.04 25);
+	--color-error-500: oklch(75% 0.13 25);
+	--color-error-900: oklch(87% 0.08 25);
+	--color-info-100: oklch(26% 0.04 245);
+	--color-info-500: oklch(75% 0.13 245);
+	--color-info-900: oklch(87% 0.08 245);
+	--color-cat-lavender-100: oklch(26% 0.035 290);
+	--color-cat-lavender-200: oklch(32% 0.05 290);
+	--color-cat-lavender-500: oklch(73% 0.13 290);
+	--color-cat-lavender-700: oklch(88% 0.075 290);
+	--color-cat-sky-100: oklch(26% 0.035 240);
+	--color-cat-sky-200: oklch(32% 0.05 240);
+	--color-cat-sky-500: oklch(73% 0.13 240);
+	--color-cat-sky-700: oklch(88% 0.075 240);
+	--color-cat-butter-100: oklch(26% 0.035 90);
+	--color-cat-butter-200: oklch(32% 0.05 90);
+	--color-cat-butter-500: oklch(73% 0.13 90);
+	--color-cat-butter-700: oklch(88% 0.075 90);
+	--color-cat-mint-100: oklch(26% 0.035 165);
+	--color-cat-mint-200: oklch(32% 0.05 165);
+	--color-cat-mint-500: oklch(73% 0.13 165);
+	--color-cat-mint-700: oklch(88% 0.075 165);
+	--color-cat-peach-100: oklch(26% 0.035 40);
+	--color-cat-peach-200: oklch(32% 0.05 40);
+	--color-cat-peach-500: oklch(73% 0.13 40);
+	--color-cat-peach-700: oklch(88% 0.075 40);
+	--color-cat-rose-100: oklch(26% 0.035 355);
+	--color-cat-rose-200: oklch(32% 0.05 355);
+	--color-cat-rose-500: oklch(73% 0.13 355);
+	--color-cat-rose-700: oklch(88% 0.075 355);
+
+	/* Keep white foregrounds independent from older surface utilities. */
+	:is(.bg-white, [class*="bg-white/"], .hover\:bg-white:hover) {
+		--color-white: var(--ui-elevated);
+	}
+	.text-white {
+		--color-white: #fff;
+	}
+	:is(
+			.bg-ink,
+			.bg-neutral-900,
+			.bg-primary-600,
+			.bg-primary-700,
+			.bg-error-500,
+			.bg-success-500,
+			.bg-accent-600
+		).text-white:not(:disabled),
+	.bg-primary-600:not(:disabled) > .text-white {
+		color: var(--ui-on-action);
+	}
+	:is(.fixed, .absolute):is(
+			.bg-neutral-900\/15,
+			.bg-neutral-900\/30,
+			.bg-neutral-900\/40,
+			.bg-body\/40,
+			.bg-body\/50,
+			.bg-body\/80
+		),
+	dialog:not(.backdrop\:bg-transparent)::backdrop {
+		background-color: rgb(0 0 0 / 58%);
+	}
+	/* Override the inline light fill without changing the stored column hue. */
+	.custom-column {
+		background-color: color-mix(
+			in oklab,
+			var(--column-color) 10%,
+			var(--ui-subtle)
+		) !important;
+		border-color: color-mix(
+			in oklab,
+			var(--column-color) 28%,
+			var(--ui-subtle)
+		) !important;
+	}
+
+	.bg-hero {
+		--ui-on-action: #fff;
+	}
+	.tracker-roadmap-bar {
+		--timeline-ink: var(--ui-content);
+	}
+	.tracker-roadmap-done {
+		background: #0066cc;
+	}
+}

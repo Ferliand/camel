@@ -1,5 +1,5 @@
-import { Check, ChevronDown, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import {
 	getInvitePopoverState,
@@ -8,6 +8,10 @@ import {
 } from "../../shared/workspaceSwitcher";
 import type { Workspace, WorkspaceInvite } from "../../types";
 import { PopoverShell } from "./shared";
+import {
+	focusSelectedWorkspaceOption,
+	WorkspacePickerMenu,
+} from "./WorkspacePickerMenu";
 import { WorkspaceSwitchConfirmation } from "./WorkspaceSwitchConfirmation";
 
 /* ------------------------------------------------------------------ */
@@ -32,7 +36,7 @@ export function WorkspaceAvatar({
 	}
 	return (
 		<span
-			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-selected text-[10px] font-semibold text-selected-text"
+			className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-selected text-xs font-semibold text-selected-text"
 			aria-hidden
 		>
 			{workspaceInitials(workspace.name)}
@@ -45,14 +49,12 @@ export function WorkspaceAvatar({
 /* ------------------------------------------------------------------ */
 
 interface WorkspaceSwitcherProps {
-	menuDirection?: "up" | "down";
 	collapsed?: boolean;
 	placement?: "right" | "top";
 	renderConfirmation?: boolean;
 }
 
 export function WorkspaceSwitcher({
-	menuDirection = "up",
 	collapsed = false,
 	placement = "right",
 	renderConfirmation = true,
@@ -81,6 +83,8 @@ export function WorkspaceSwitcher({
 		if (!renderConfirmation && switchConfirm.open) setOpen(false);
 	}, [renderConfirmation, switchConfirm.open]);
 	const rootRef = useRef<HTMLDivElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
+	const listboxId = useId();
 
 	const handleAcceptInvite = async (invite: WorkspaceInvite) => {
 		if (busyInviteId !== null) return;
@@ -129,10 +133,31 @@ export function WorkspaceSwitcher({
 			focusSessionHydrated,
 		});
 		attemptSwitchWorkspace(id);
-		if (state.status !== "confirm-required") setOpen(false);
+		if (state.status !== "confirm-required") {
+			setOpen(false);
+			triggerRef.current?.focus();
+		}
 	};
 
-	const labelHidden = collapsed ? "hidden" : "md:hidden lg:inline";
+	const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+		if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+		event.preventDefault();
+		if (open) focusSelectedWorkspaceOption(listboxId);
+		else setOpen(true);
+	};
+
+	// Escape stays here: the mobile drawer <dialog> and the card panel would
+	// otherwise close on the same key.
+	const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (!open || event.key !== "Escape") return;
+		event.preventDefault();
+		event.stopPropagation();
+		setOpen(false);
+		cancelPendingSwitch();
+		triggerRef.current?.focus();
+	};
+
+	const labelHidden = collapsed ? "hidden" : "hidden lg:inline";
 
 	if (!activeWorkspace) {
 		return (
@@ -148,13 +173,20 @@ export function WorkspaceSwitcher({
 	}
 
 	return (
-		<div ref={rootRef} className="relative min-w-0 flex-1">
+		<div
+			ref={rootRef}
+			className="relative min-w-0 flex-1"
+			onKeyDown={onRootKeyDown}
+		>
 			<button
+				ref={triggerRef}
 				type="button"
 				onClick={() => setOpen((prev) => !prev)}
+				onKeyDown={onTriggerKeyDown}
+				aria-label={`Workspace: ${activeWorkspace.name}`}
 				aria-expanded={open}
 				aria-haspopup="listbox"
-				aria-label={`Switch workspace, current workspace: ${activeWorkspace.name}`}
+				aria-controls={open ? listboxId : undefined}
 				className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-body/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 			>
 				<WorkspaceAvatar
@@ -174,50 +206,25 @@ export function WorkspaceSwitcher({
 			</button>
 
 			{open && (
-				<div
-					className={`absolute left-0 z-50 max-h-[50dvh] w-56 overflow-y-auto rounded-md border border-line bg-elevated py-1 shadow-lg ${menuDirection === "down" ? "top-full mt-1" : "bottom-full mb-1"}`}
-					role="listbox"
-					aria-label="Workspaces"
-				>
-					{workspaces.map((ws) => (
-						<button
-							key={ws.id}
-							type="button"
-							role="option"
-							aria-selected={ws.id === activeWorkspaceId}
-							onClick={() => selectWorkspace(ws.id)}
-							className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${
-								ws.id === activeWorkspaceId
-									? "bg-selected font-medium text-selected-text"
-									: "text-label hover:bg-subtle"
-							}`}
-						>
-							<WorkspaceAvatar workspace={ws} />
-							<span className="min-w-0 truncate">{ws.name}</span>
-							{ws.id === activeWorkspaceId && (
-								<Check size={14} className="ml-auto shrink-0" aria-hidden />
-							)}
-						</button>
-					))}
-					<div className="my-1 border-t border-line" />
-					<button
-						type="button"
-						onClick={() => {
-							setOpen(false);
-							openCreateWorkspace();
-						}}
-						className="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-link hover:bg-selected hover:text-link-hover"
-					>
-						<Plus size={16} aria-hidden />
-						Create workspace
-					</button>
-				</div>
+				<WorkspacePickerMenu
+					listboxId={listboxId}
+					workspaces={workspaces}
+					activeWorkspaceId={activeWorkspaceId}
+					onSelect={selectWorkspace}
+					onCreate={() => {
+						setOpen(false);
+						openCreateWorkspace();
+					}}
+				/>
 			)}
 
 			{renderConfirmation && (
 				<WorkspaceSwitchConfirmation
 					placement={placement}
-					onConfirm={() => setOpen(false)}
+					onConfirm={() => {
+						setOpen(false);
+						triggerRef.current?.focus();
+					}}
 				/>
 			)}
 
@@ -245,7 +252,7 @@ export function WorkspaceSwitcher({
 											type="button"
 											disabled={busy}
 											onClick={() => void handleAcceptInvite(invite)}
-											className="flex-1 bg-action px-2 py-1 text-xs text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
+											className="flex-1 bg-action px-2 py-1 text-sm text-on-action rounded-pill font-semibold shadow-sm transition-[background-color,box-shadow,translate] hover:bg-action-hover hover:shadow-md hover:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:bg-subtle disabled:text-disabled disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed"
 										>
 											{busy ? "…" : "Accept"}
 										</button>
@@ -253,7 +260,7 @@ export function WorkspaceSwitcher({
 											type="button"
 											disabled={busy}
 											onClick={() => void handleDeclineInvite(invite)}
-											className="flex-1 rounded-pill border border-separator bg-subtle px-2 py-1 text-xs font-medium text-link-hover hover:bg-contrast disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+											className="flex-1 rounded-pill border border-separator bg-subtle px-2 py-1 text-sm font-medium text-link-hover hover:bg-contrast disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
 										>
 											Decline
 										</button>

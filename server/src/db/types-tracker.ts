@@ -18,6 +18,7 @@ export interface TrackerProjects {
 	created_at: Generated<Timestamp>;
 	deleted_at: Timestamp | null;
 	end_date: Timestamp | null;
+	icon: string | null;
 	id: Generated<number>;
 	name: string;
 	position: number;

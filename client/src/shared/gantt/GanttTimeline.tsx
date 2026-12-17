@@ -62,6 +62,7 @@ export function GanttHeader({ today }: { today: string }) {
 							key={day}
 							data-testid="gantt-day"
 							data-weekend={weekend || undefined}
+							title={isToday ? "Today" : undefined}
 							className={`flex flex-col items-center justify-end pb-0.5 ${
 								isToday
 									? "bg-ink font-semibold text-white"
@@ -70,10 +71,13 @@ export function GanttHeader({ today }: { today: string }) {
 										: ""
 							}`}
 						>
-							<span className={isToday ? "text-[10px] leading-3" : undefined}>
-								{isToday ? "Today" : weekdayLabel(day).slice(0, 1)}
+							{/* The header is aria-hidden: the sr-only label keeps textContent and
+							    tests stable; the Today line and toolbar announce today. */}
+							<span className="leading-4">
+								{weekdayLabel(day).slice(0, 1)}
+								{isToday && <span className="sr-only">Today</span>}
 							</span>
-							<span className="font-medium tabular-nums">
+							<span className="font-medium leading-4 tabular-nums">
 								{Number(day.slice(8))}
 							</span>
 						</span>

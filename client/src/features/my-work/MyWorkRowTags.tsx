@@ -120,7 +120,7 @@ export function RowAvatars({
 			{hidden.length > 0 && (
 				<span
 					data-testid="my-work-more-assignees"
-					className="flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full border-2 border-white bg-neutral-200 px-1 font-semibold text-[9px] text-neutral-700"
+					className="flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full border-2 border-white bg-neutral-200 px-1 font-semibold text-xs leading-none text-neutral-700"
 					title={hidden.map((assignee) => assignee.displayName).join(", ")}
 				>
 					<span aria-hidden>+{hidden.length}</span>

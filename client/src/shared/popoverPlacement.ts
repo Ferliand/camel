@@ -13,6 +13,8 @@ export interface PopoverPosition {
 	top: number;
 	left: number;
 	placement: "below" | "above";
+	/** Space on the chosen side, so a tall popover can scroll instead of leaving the viewport. */
+	maxHeight: number;
 }
 
 export function computePopoverPosition({
@@ -44,17 +46,23 @@ export function computePopoverPosition({
 		placement = "above";
 	}
 
+	const maxHeight = Math.max(
+		0,
+		(placement === "below" ? spaceBelow : spaceAbove) - gap,
+	);
 	const top =
 		placement === "below"
 			? trigger.bottom + gap
-			: trigger.top - popoverHeight - gap;
+			: Math.max(
+					padding,
+					trigger.top - Math.min(popoverHeight, maxHeight) - gap,
+				);
 
-	let left =
-		align === "right" ? trigger.right - popoverWidth : trigger.left;
+	let left = align === "right" ? trigger.right - popoverWidth : trigger.left;
 	left = Math.max(
 		padding,
 		Math.min(left, viewportWidth - popoverWidth - padding),
 	);
 
-	return { top, left, placement };
+	return { top, left, placement, maxHeight };
 }

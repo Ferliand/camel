@@ -19,6 +19,7 @@ interface Props {
 	onNameDraftChange: (value: string) => void;
 	onMenuOpenChange: (open: boolean) => void;
 	onOpenDelete: () => void;
+	onOpenIcon: () => void;
 }
 
 export default function TrackerProjectHeader({
@@ -33,6 +34,7 @@ export default function TrackerProjectHeader({
 	onNameDraftChange,
 	onMenuOpenChange,
 	onOpenDelete,
+	onOpenIcon,
 }: Props) {
 	const menuRef = useRef<HTMLDivElement>(null);
 
@@ -128,6 +130,17 @@ export default function TrackerProjectHeader({
 								role="menu"
 								className="absolute top-full right-0 z-30 mt-1 min-w-[10rem] rounded-lg border border-neutral-200 bg-white py-1 shadow-lg"
 							>
+								<button
+									type="button"
+									role="menuitem"
+									onClick={() => {
+										onMenuOpenChange(false);
+										onOpenIcon();
+									}}
+									className="w-full px-3 py-1.5 text-left text-neutral-700 text-sm hover:bg-neutral-100"
+								>
+									Change icon
+								</button>
 								<button
 									type="button"
 									role="menuitem"

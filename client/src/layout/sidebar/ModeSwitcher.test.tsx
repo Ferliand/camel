@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ModeSwitcher } from "./ModeSwitcher";
 
@@ -35,5 +41,23 @@ describe("ModeSwitcher", () => {
 			expect(button.className).not.toContain("bg-surface");
 		fireEvent.click(agent);
 		expect(onSwitch).toHaveBeenCalledWith("agent");
+	});
+
+	it("rail variant: named icon buttons in a Mode group (#253)", () => {
+		render(<ModeSwitcher variant="rail" mode="agent" onSwitch={vi.fn()} />);
+		const group = screen.getByRole("group", { name: "Mode" });
+		const kanban = within(group).getByRole("button", { name: "Kanban" });
+		const agent = within(group).getByRole("button", { name: "Agent" });
+		expect(kanban.getAttribute("aria-pressed")).toBe("false");
+		expect(agent.getAttribute("aria-pressed")).toBe("true");
+		expect(kanban.className).toContain("size-10");
+	});
+
+	it("touch variant: 44px mode buttons (#253)", () => {
+		render(<ModeSwitcher variant="touch" mode="kanban" onSwitch={vi.fn()} />);
+		for (const name of ["Kanban", "Agent"])
+			expect(screen.getByRole("button", { name }).className).toContain(
+				"min-h-11",
+			);
 	});
 });

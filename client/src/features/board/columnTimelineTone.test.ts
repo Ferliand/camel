@@ -53,9 +53,14 @@ describe("columnTimelineTone", () => {
 		});
 		expect(tone).toMatchObject({
 			dotClassName: "",
-			bandClassName: "",
+			bandClassName: "custom-column",
 			barClassName: "",
 		});
+		expect(tone.bandStyle).toHaveProperty(
+			"--column-color",
+			"oklch(0.89 0.07 140)",
+		);
+		expect(tone.barStyle?.color).toContain("var(--timeline-ink,");
 		for (const style of [tone.dotStyle, tone.bandStyle, tone.barStyle]) {
 			expect(JSON.stringify(style)).toMatch(/oklch\([^)]* 140\)/);
 		}

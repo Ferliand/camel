@@ -61,6 +61,48 @@ describe("computePopoverPosition", () => {
 
 		expect(position.left).toBe(800 - POPOVER_WIDTH - 8);
 	});
+
+	it("keeps a tall popover inside a short viewport when placed above", () => {
+		const position = computePopoverPosition({
+			trigger: { top: 300, left: 100, right: 124, bottom: 324 },
+			popoverWidth: POPOVER_WIDTH,
+			popoverHeight: 400,
+			viewportWidth: 320,
+			viewportHeight: 350,
+		});
+
+		expect(position.placement).toBe("above");
+		expect(position.top).toBeGreaterThanOrEqual(8);
+		expect(position.top + position.maxHeight).toBeLessThanOrEqual(342);
+		expect(position.maxHeight).toBe(300 - 8 - POPOVER_GAP);
+	});
+
+	it("limits a tall popover placed below to the space under the trigger", () => {
+		const position = computePopoverPosition({
+			trigger: { top: 40, left: 100, right: 124, bottom: 64 },
+			popoverWidth: POPOVER_WIDTH,
+			popoverHeight: 400,
+			viewportWidth: 320,
+			viewportHeight: 350,
+		});
+
+		expect(position.placement).toBe("below");
+		expect(position.top).toBe(64 + POPOVER_GAP);
+		expect(position.maxHeight).toBe(350 - 64 - 8 - POPOVER_GAP);
+	});
+
+	it("never reports a negative max height", () => {
+		const position = computePopoverPosition({
+			trigger: { top: 4, left: 100, right: 124, bottom: 2 },
+			popoverWidth: POPOVER_WIDTH,
+			popoverHeight: 200,
+			viewportWidth: 320,
+			viewportHeight: 0,
+		});
+
+		expect(position.maxHeight).toBeGreaterThanOrEqual(0);
+		expect(position.top).toBeGreaterThanOrEqual(0);
+	});
 });
 
 it("environment contract: node without DOM", () => {
