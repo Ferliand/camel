@@ -25,6 +25,7 @@ class Player {
 	play = play;
 	pause = pause;
 	load = load;
+	onerror: (() => void) | null = null;
 	onended: (() => void) | null = null;
 	removeAttribute() {
 		this.src = "";
@@ -115,3 +116,67 @@ function deferred<T>() {
 	});
 	return { resolve, reject, promise };
 }
+
+it("advances once per media retry and ignores stale play failures", async () => {
+	const pending = deferred<void>();
+	play.mockReturnValueOnce(pending.promise);
+	const h = mount();
+	await act(async () => h.result.current.toggle());
+	const p = players[0];
+	act(() => p.onerror?.());
+	expect(h.result.current.failed).toBe(true);
+	await act(async () => h.result.current.retry());
+	expect(p.src).toContain("B.mp3");
+	await act(async () => pending.reject(Error()));
+	expect(h.result.current.failed).toBe(false);
+	act(() => p.onerror?.());
+	expect(play).toHaveBeenCalledTimes(2);
+	await act(async () => h.result.current.retry());
+	expect(p.src).toContain("A%20song");
+	expect(play).toHaveBeenCalledTimes(3);
+});
+it("retries browser denial without skipping", async () => {
+	play.mockRejectedValueOnce(Error());
+	const h = mount();
+	await act(async () => h.result.current.toggle());
+	const src = players[0].src;
+	await act(async () => h.result.current.retry());
+	expect(players[0].src).toBe(src);
+	expect(play).toHaveBeenCalledTimes(2);
+});
+function storage(
+	key: string | null,
+	newValue: string | null,
+	storageArea = localStorage,
+) {
+	act(() => {
+		window.dispatchEvent(
+			new StorageEvent("storage", { key, newValue, storageArea }),
+		);
+	});
+}
+it.each([
+	["focus.radio.enabled", "false"],
+	["focus.radio.enabled", null],
+	[null, null],
+])("stops playback on remote opt-out %s %s", async (key, value) => {
+	const h = mount();
+	storage("focus.radio.enabled", "true");
+	expect(players).toHaveLength(0);
+	await act(async () => h.result.current.toggle());
+	storage("focus.radio.enabled", "false", sessionStorage);
+	storage("unrelated", null);
+	expect(h.result.current.enabled).toBe(true);
+	storage(key, value);
+	expect(h.result.current.enabled).toBe(false);
+	expect(players[0].src).toBe("");
+});
+it("cancels pending playback on remote opt-out", async () => {
+	const pending = deferred<Response>();
+	fetchList.mockReturnValueOnce(pending.promise);
+	const h = mount();
+	await act(async () => h.result.current.toggle());
+	storage("focus.radio.enabled", "false");
+	await act(async () => pending.resolve(manifest()));
+	expect(play).not.toHaveBeenCalled();
+});

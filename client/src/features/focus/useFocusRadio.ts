@@ -53,6 +53,19 @@ async function playlist(signal: AbortSignal) {
 
 export function useFocusRadio(id?: number, state?: FocusSessionState) {
 	const [enabled, setEnabled] = useState(() => read("enabled") === "true");
+	useEffect(() => {
+		function stopOnOptOut(event: StorageEvent) {
+			if (event.storageArea && event.storageArea !== window.localStorage)
+				return;
+			if (
+				event.key === null ||
+				(event.key === "focus.radio.enabled" && event.newValue !== "true")
+			)
+				setEnabled(false);
+		}
+		window.addEventListener("storage", stopOnOptOut);
+		return () => window.removeEventListener("storage", stopOnOptOut);
+	}, []);
 	const [volume, setVolume] = useState(() => {
 		const raw = read("volume");
 		return raw?.trim() && Number(raw) >= 0 && Number(raw) <= 1
@@ -114,24 +127,29 @@ export function useFocusRadio(id?: number, state?: FocusSessionState) {
 			}
 			await element.play();
 		}
-		audio.onended = () => {
+		let generation = 0;
+		function advance(element: HTMLAudioElement) {
 			const list = queue.current;
-			if (signal.aborted || !list) return;
+			if (!list || list.tracks.length < 2) return false;
 			list.index = (list.index + 1) % list.tracks.length;
 			const track = list.tracks[list.index];
-			audio.src = track.src;
+			element.src = track.src;
 			setTitle(track.title);
-			audio.play().catch(fail);
-		};
-		const attempt = () => {
+			return true;
+		}
+		const attempt = (next = false) => {
+			if (signal.aborted) return;
+			const current = ++generation;
 			setFailed(false);
-			if (mediaFailed) {
-				mediaFailed = false;
-				audio.load();
-			}
-			void start(audio).catch(fail);
+			const advanced = next && advance(audio);
+			if (mediaFailed && !advanced) audio.load();
+			mediaFailed = false;
+			void start(audio).catch(() => {
+				if (current === generation) fail();
+			});
 		};
-		retryAction.current = attempt;
+		audio.onended = () => attempt(true);
+		retryAction.current = () => attempt(mediaFailed);
 		attempt();
 		return () => {
 			retryAction.current = null;
