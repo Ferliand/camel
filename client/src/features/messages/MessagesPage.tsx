@@ -18,7 +18,7 @@ export function MessagesPage() {
 	const { activeWorkspaceId } = useWorkspace();
 	const parsedCardId =
 		cardId !== undefined && /^[1-9]\d*$/.test(cardId) ? Number(cardId) : null;
-	const paneRef = useMessageDetailNavigation(cardId);
+	const { paneRef, onListClickCapture } = useMessageDetailNavigation(cardId);
 	const [filter, setFilter] = useState<"all" | "mentions" | "unread">("all");
 	const state = useThreads(activeWorkspaceId, filter);
 	const { subscribeCardEvents, connectionRevision } = useBoard();
@@ -38,6 +38,7 @@ export function MessagesPage() {
 	return (
 		<div className="grid min-w-0 gap-6 px-4 py-6 md:grid-cols-[360px_minmax(0,1fr)] md:items-start md:px-6">
 			<section
+				onClickCapture={onListClickCapture}
 				className={`min-w-0 rounded-lg border border-neutral-200 bg-white shadow-sm ${cardId !== undefined ? "hidden md:block" : ""}`}
 			>
 				<h2 className="sr-only">Messages</h2>

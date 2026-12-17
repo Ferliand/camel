@@ -5,6 +5,13 @@ export function useMessageDetailNavigation(cardId: string | undefined) {
 	const previousCardId = useRef<string | undefined>(undefined);
 	const openCardId = useRef<string | undefined>(undefined);
 	const savedScrollTop = useRef(0);
+	const onListClickCapture = (event: React.MouseEvent<HTMLElement>) => {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		const row = target.closest<HTMLAnchorElement>("a[data-thread-row]");
+		if (!row) return;
+		savedScrollTop.current = row.closest("main")?.scrollTop ?? 0;
+	};
 
 	useEffect(() => {
 		const wasOpen = previousCardId.current !== undefined;
@@ -17,7 +24,6 @@ export function useMessageDetailNavigation(cardId: string | undefined) {
 		const main = paneRef.current?.closest("main");
 		if (isOpen && !wasOpen && main) {
 			openCardId.current = cardId;
-			savedScrollTop.current = main.scrollTop;
 			main.scrollTop = 0;
 			paneRef.current?.focus({ preventScroll: true });
 		} else if (!isOpen && wasOpen && main) {
@@ -30,5 +36,5 @@ export function useMessageDetailNavigation(cardId: string | undefined) {
 		previousCardId.current = cardId;
 	}, [cardId]);
 
-	return paneRef;
+	return { paneRef, onListClickCapture };
 }

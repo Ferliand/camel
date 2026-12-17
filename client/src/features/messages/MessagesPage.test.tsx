@@ -141,7 +141,17 @@ describe("MessagesPage", () => {
 			</MemoryRouter>,
 		);
 		const main = container.querySelector("main")!;
-		main.scrollTop = 246;
+		let storedScrollTop = 246;
+		Object.defineProperty(main, "scrollTop", {
+			configurable: true,
+			get: () =>
+				container.querySelector("section")?.classList.contains("hidden")
+					? 0
+					: storedScrollTop,
+			set: (value: number) => {
+				storedScrollTop = value;
+			},
+		});
 		fireEvent.click(screen.getByRole("link", { name: /Seven/ }));
 		expect(main.scrollTop).toBe(0);
 		expect(document.activeElement).toBe(
