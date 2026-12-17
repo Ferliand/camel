@@ -19,7 +19,7 @@
 | AC5 | Opening a thread marks the user's unread comment notifications for that card as read; the bell unread count drops. | PASS | 20d0dc24, b3a64653, afba0b96: route + hook + pane tests green; browser on 5233 with notification responses stubbed in the page: bell 3, opening RW-1 sent one card-read POST and the bell dropped to 1. SQL (mark + count) is covered by integration tests that run in CI |
 | AC6 | A `comment.created` SSE event from another user moves that thread to the top with the new excerpt, and an open thread shows the new comment without reload. | PASS | a8585b51, 85387307, 17b08e3b: dispatch, list and pane tests green (incl. comment-then-notification order); browser on 5233: a `comment.created` for RW-1 from another actor, injected into the page's board EventSource with API responses stubbed, moved RW-1 to the top with the new excerpt and showed the comment in the open pane without reload. Not exercised with a second real account |
 | AC7 | At 375px width only the list shows; tapping a thread opens it full width with Back, no horizontal scroll. | PASS | 935e8f1c, ce0dbe8a: MessagesPage tests green; browser at a 375px viewport (same-origin iframe, 16 rows, unbroken long title, API responses stubbed): list only, tap opens the conversation full width with a 44px Back, `main.scrollWidth` 375 = `clientWidth` on both views, Back restores scrollTop 1072.5 and focuses the row |
-| AC8 | `InboxPage` removed, notification bell keeps working (bell tests green), `make check`, typecheck and lint pass. | FAILING | — |
+| AC8 | `InboxPage` removed, notification bell keeps working (bell tests green), `make check`, typecheck and lint pass. | PASS | b65fa85a: `InboxPage` and its test deleted; bell suites green (31 popover + 11 integration), thread and filter-tab coverage ported to the notifications feature; `make check`, `make typecheck`, `make lint`, `npm run test:feature-modules` green on the branch |
 
 ## Chunks
 
@@ -36,7 +36,7 @@
 | C6b | Live thread list | — | AC6 | DONE | 85387307 |
 | C6c | Live open conversation + re-mark read | AC6 | — | DONE | 17b08e3b |
 | C7a | Mobile list/detail with Back | AC7 | — | DONE | 935e8f1c, ce0dbe8a |
-| C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | IN_PROGRESS | — |
+| C7b | Remove `InboxPage`, port shared coverage, retarget bell tests | AC8 | — | DONE | b65fa85a |
 
 ## Log
 
@@ -74,6 +74,7 @@
 - 2026-12-17 C6 DONE (a8585b51, 85387307, 17b08e3b). C6b took two worker rounds (round 1 left red tests and lost in-flight results on thread switch). `make check`, `make typecheck`, `npm run test:feature-modules` and focused tests green per commit; AC6 checked in the browser.
 - 2026-12-17 C7 plan APPROVED, split into C7a/C7b. Review additions: port the `InboxFilterTabs` roving-focus and tab/panel tests (only covered by `InboxPage.test.tsx`), measure overflow on `<main>`, handle shared scroll position and focus on open/Back. C7a started.
 - 2026-12-17 C7a DONE (935e8f1c + fix ce0dbe8a). The browser check caught a scroll-restore bug the unit test could not see (jsdom does not clamp `scrollTop`); fixed in the second commit. C7b started.
+- 2026-12-17 C7b DONE (b65fa85a), one worker round. All chunks done. Remaining before a PR: AC2 integration run (CI), merge `origin/main`, closing gate (re-verify ACs on HEAD, independent AC audit, `make test-gate`). Push and PR not authorized yet.
 
 ## Amendments
 
