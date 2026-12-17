@@ -7,13 +7,23 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockListMyWork, mockUseFocusSession, mockUseWorkspace, mockShowToast } =
-	vi.hoisted(() => ({
-		mockListMyWork: vi.fn(),
-		mockUseFocusSession: vi.fn(),
-		mockUseWorkspace: vi.fn(),
-		mockShowToast: vi.fn(),
-	}));
+const {
+	mockListMyWork,
+	mockUseFocusSession,
+	mockUseWorkspace,
+	mockShowToast,
+	mockUseSearchResults,
+} = vi.hoisted(() => ({
+	mockListMyWork: vi.fn(),
+	mockUseFocusSession: vi.fn(),
+	mockUseWorkspace: vi.fn(),
+	mockShowToast: vi.fn(),
+	mockUseSearchResults: vi.fn(),
+}));
+
+vi.mock("../search", () => ({
+	useSearchResults: (...a: unknown[]) => mockUseSearchResults(...a),
+}));
 
 vi.mock("../../api", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../../api")>();
@@ -68,6 +78,12 @@ beforeEach(() => {
 		start,
 	});
 	mockUseWorkspace.mockReturnValue({ activeWorkspaceId: WORKSPACE_ID });
+	mockUseSearchResults.mockReset();
+	mockUseSearchResults.mockReturnValue({
+		rows: [],
+		loading: false,
+		error: false,
+	});
 });
 
 afterEach(() => {
@@ -197,5 +213,127 @@ describe("FocusTaskPicker (#363)", () => {
 		await waitFor(() => expect(focus).toHaveBeenCalled());
 		await Promise.resolve();
 		expect(mockShowToast).not.toHaveBeenCalled();
+	});
+});
+
+describe("FocusTaskPicker search (#363)", () => {
+	const unassigned = {
+		kind: "task",
+		targetId: 900,
+		workspaceId: WORKSPACE_ID,
+		title: "Somebody else's bug",
+		href: "/board/card/900",
+		source: "board",
+	};
+	const project = {
+		kind: "project",
+		targetId: 5,
+		workspaceId: WORKSPACE_ID,
+		title: "Somebody's project",
+		href: "/projects/5",
+	};
+
+	function searchFor(term: string) {
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search tasks" }), {
+			target: { value: term },
+		});
+	}
+
+	beforeEach(() => {
+		mockListMyWork.mockResolvedValue({
+			items: [boardItem, trackerItem],
+			nextCursor: null,
+		});
+	});
+
+	it("finds any task in the workspace, including unassigned ones, and opens it", async () => {
+		mockUseSearchResults.mockImplementation(
+			(_open: boolean, _ws: number, query: string) =>
+				query.trim()
+					? { rows: [project, unassigned], loading: false, error: false }
+					: { rows: [], loading: false, error: false },
+		);
+		render(<FocusTaskPicker />);
+		await screen.findByRole("button", { name: /Fix the login form/ });
+		const box = screen.getByRole("searchbox", { name: "Search tasks" });
+		expect(box.getAttribute("placeholder")).toBe("Search tasks…");
+		expect(box.getAttribute("maxlength")).toBe("120");
+
+		searchFor("bug");
+
+		const row = screen.getByRole("button", { name: /Somebody else's bug/ });
+		expect(row.textContent).toContain("Board");
+		expect(screen.queryByText("Somebody's project")).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: /Fix the login form/ }),
+		).toBeNull();
+		expect(mockUseSearchResults).toHaveBeenLastCalledWith(
+			true,
+			WORKSPACE_ID,
+			"bug",
+		);
+		fireEvent.click(row);
+		expect(focus).toHaveBeenCalledWith({ source: "board", taskId: 900 });
+
+		searchFor("   ");
+		expect(
+			screen.getByRole("button", { name: /Fix the login form/ }),
+		).toBeTruthy();
+	});
+
+	it("announces searching, no results and errors", async () => {
+		render(<FocusTaskPicker />);
+		await screen.findByRole("button", { name: /Fix the login form/ });
+
+		mockUseSearchResults.mockReturnValue({
+			rows: [],
+			loading: true,
+			error: false,
+		});
+		searchFor("zz");
+		expect(screen.getByRole("status").textContent).toBe("Searching…");
+
+		mockUseSearchResults.mockReturnValue({
+			rows: [project],
+			loading: false,
+			error: false,
+		});
+		searchFor("zzz");
+		expect(screen.getByRole("status").textContent).toBe(
+			"No tasks match. Try another search.",
+		);
+
+		mockUseSearchResults.mockReturnValue({
+			rows: [],
+			loading: false,
+			error: true,
+		});
+		searchFor("zzzz");
+		expect(screen.getByRole("status").textContent).toBe(
+			"Couldn't search tasks. Check your connection and try again.",
+		);
+	});
+
+	it("moves between the box and the rows with the arrow keys", async () => {
+		render(<FocusTaskPicker />);
+		const first = await screen.findByRole("button", {
+			name: /Fix the login form/,
+		});
+		const second = screen.getByRole("button", {
+			name: /Write the release notes/,
+		});
+		const box = screen.getByRole("searchbox", { name: "Search tasks" });
+
+		box.focus();
+		fireEvent.keyDown(box, { key: "ArrowDown" });
+		expect(document.activeElement).toBe(first);
+		fireEvent.keyDown(first, { key: "ArrowDown" });
+		expect(document.activeElement).toBe(second);
+		fireEvent.keyDown(second, { key: "ArrowDown" });
+		expect(document.activeElement).toBe(second);
+		fireEvent.keyDown(second, { key: "ArrowUp" });
+		expect(document.activeElement).toBe(first);
+		fireEvent.keyDown(first, { key: "ArrowUp" });
+		expect(document.activeElement).toBe(box);
 	});
 });
