@@ -2,11 +2,9 @@ import { type ExpressionBuilder, sql } from "kysely";
 import { formatCardKey } from "../../core/tracker-key.js";
 import type { DBExecutor } from "../../db/kysely.js";
 import type { DB } from "../../db/types.js";
+import { COMMENT_NOTIFICATION_TYPES } from "../notifications/index.js";
 import { threadExcerpt } from "./threads-format.js";
 import type { ThreadsQuery } from "./threads-schemas.js";
-
-/** Notification types written for card comments (see notifications/comment-notifications.ts). */
-const COMMENT_NOTIFICATION_TYPES = ["mentioned", "replied", "commented"];
 
 export type ThreadAuthor = {
 	id: number;
@@ -76,7 +74,7 @@ export async function listThreads(
 
 	const notificationFor = (
 		eb: ExpressionBuilder<DB & { c: DB["cards"] }, "c">,
-		types: string[],
+		types: readonly string[],
 		unreadOnly: boolean,
 	) => {
 		let q = eb
