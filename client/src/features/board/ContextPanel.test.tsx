@@ -586,3 +586,37 @@ describe("ContextPanel — Report issue gated on active workspace (Story 9)", ()
 		expect(screen.queryByRole("button", { name: /report issue/i })).toBeNull();
 	});
 });
+
+import { SettingsModalProvider, useCompactLevel } from "../settings";
+
+function LevelProbe() {
+	return <output aria-label="Compact level">{useCompactLevel().level}</output>;
+}
+it("edits a hidden empty label through details at High", async () => {
+	const save = vi.fn().mockResolvedValue("saved");
+	setBoard(makeCard({ labels: [] }), save);
+	mockUseWorkspace.mockReturnValue({ ...mockUseWorkspace(), user: { id: 42 } });
+	localStorage.setItem("camel:compact:42:1", "High");
+	try {
+		render(
+			<SettingsModalProvider>
+				<LevelProbe />
+				<ContextPanel />
+			</SettingsModalProvider>,
+		);
+		expect(
+			screen.getByRole("status", { name: "Compact level" }).textContent,
+		).toBe("High");
+		fireEvent.click(await screen.findByRole("button", { name: /add label/i }));
+		fireEvent.click(await screen.findByRole("option", { name: "Bug" }));
+		fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+		await waitFor(() =>
+			expect(save.mock.calls[0]?.[1]).toMatchObject({
+				labelIds: [3],
+				version: 1,
+			}),
+		);
+	} finally {
+		localStorage.removeItem("camel:compact:42:1");
+	}
+});

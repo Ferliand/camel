@@ -702,3 +702,47 @@ const level = vi.hoisted(() => ({ value: "Low" }));
 vi.mock("../settings", () => ({
 	useCompactLevel: () => ({ level: level.value }),
 }));
+
+describe("Compact rows", () => {
+	afterEach(() => {
+		cleanup();
+		level.value = "Low";
+	});
+	it("collapses all three empty rows without mutating the card", () => {
+		const subject = card({ key: undefined });
+		const before = structuredClone(subject);
+		const save = vi.fn();
+		const tree = () => (
+			<CardView card={subject} onOpen={vi.fn()} onSaveCard={save} />
+		);
+		const view = render(tree());
+		const title = screen.getByText(subject.title).parentElement!;
+		const rows = [
+			title.previousElementSibling,
+			title.nextElementSibling,
+			title.nextElementSibling?.nextElementSibling,
+		] as HTMLElement[];
+		expect(rows.map((row) => row.hidden)).toEqual([false, false, false]);
+		level.value = "High";
+		view.rerender(tree());
+		expect(rows.map((row) => row.hidden)).toEqual([true, true, true]);
+		for (const row of rows) expect(row.classList.contains("flex")).toBe(false);
+		level.value = "Medium";
+		view.rerender(tree());
+		expect(rows.map((row) => row.hidden)).toEqual([true, false, false]);
+		expect(subject).toEqual(before);
+		expect(save).not.toHaveBeenCalled();
+	});
+	it("keeps a lone key, project and comment count without empty chip gaps", () => {
+		level.value = "High";
+		render(
+			<CardBody card={card({ projectName: "Apollo", commentCount: 1 })} />,
+		);
+		const key = screen.getByText("CA-41");
+		const count = screen.getByLabelText("1 comment");
+		for (const node of [key, count, screen.getByText("Apollo")])
+			expect(node.closest("[hidden]")).toBeNull();
+		expect(key.previousElementSibling?.hasAttribute("hidden")).toBe(true);
+		expect(count.nextElementSibling?.hasAttribute("hidden")).toBe(true);
+	});
+});
