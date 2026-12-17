@@ -30,8 +30,8 @@
 | C3 | Route/nav rename + `/inbox` redirect + page shell & thread list | AC1 | AC3 | DONE | 3b5e1b78 |
 | C4 | Filter tabs All/Mentions/Unread + loading/empty/error | AC3 | — | DONE | f5853cef |
 | C5a | Server single-thread endpoint + card-read `markedIds`/`unreadCount` | — | AC4, AC5 | DONE | 20d0dc24 |
-| C5b | Client data: api, `markCardAsRead`, `useThread`, `useThreads.markRead` | — | AC4, AC5 | IN_PROGRESS | — |
-| C5c | Thread pane + composer + mark-read on open | AC4, AC5 | — | TODO | — |
+| C5b | Client data: api, `markCardAsRead`, `useThread`, `useThreads.markRead` | — | AC4, AC5 | DONE | b3a64653 |
+| C5c | Thread pane + composer + mark-read on open | AC4, AC5 | — | IN_PROGRESS | — |
 | C6 | Realtime via `subscribeCardEvents` `comment.created` | AC6 | — | TODO | — |
 | C7 | Mobile list/detail + remove `InboxPage` | AC7, AC8 | — | TODO | — |
 
@@ -65,6 +65,7 @@
 - Carried to C6 from the C5 review: under Unread a refetch removes the open thread, and realtime inserts must respect the active filter.
 - 2026-12-17 C5 split into C5a/C5b/C5c (same reviewed plan): the worker stopped twice without implementing the combined brief. C5a DONE (20d0dc24), third round of task `349-c5`; `make check`, `make typecheck`, `npm run test:feature-modules`, 7 focused server test files green. `router.test.ts`, `scheduler.test.ts`, `service.test.ts` in the notifications module are fully integration-gated and run in CI only.
 - 2026-12-17 C6 plan APPROVED (round 2). Key constraint: notification rows are inserted after `comment.created` is published, so unread/mention flags and the open-thread re-mark follow `notification.created`.
+- 2026-12-17 C5b DONE (b3a64653), one worker round; 16 focused client test files, `make check`, `make typecheck`, `npm run test:feature-modules` green. `api.test.ts` green again.
 
 ## Amendments
 
