@@ -1,7 +1,11 @@
 import { Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { NAV_ITEMS, SETTINGS_ITEM } from "../../layout/sidebar/navItems";
+import {
+	NAV_ITEMS,
+	SETTINGS_ITEM,
+	visibleNav,
+} from "../../layout/sidebar/navItems";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { useSettingsModal } from "../settings";
 import { useSearchResults } from "./useSearchResults";
@@ -80,12 +84,7 @@ export function GlobalSearch() {
 	const remote = useSearchResults(open, activeWorkspaceId, query);
 	const { openSettings } = useSettingsModal();
 	const term = query.trim().toLowerCase();
-	const pages = [
-		...NAV_ITEMS,
-		...(focusModeEnabled && hasActiveFocusSession
-			? [{ to: "/focus", label: "Focus" }]
-			: []),
-	]
+	const pages = visibleNav(NAV_ITEMS, focusModeEnabled, hasActiveFocusSession)
 		.filter((page) => page.label.toLowerCase().includes(term))
 		.map((page) => ({ title: page.label, href: page.to, kind: "page" }));
 	const rows: Row[] = [...pages, ...remote.rows];

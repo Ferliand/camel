@@ -145,3 +145,79 @@ describe("WorkspaceSwitcher focus guard wiring", () => {
 		expect(confirmPendingSwitch).toHaveBeenCalledOnce();
 	});
 });
+
+describe("WorkspaceSwitcher keyboard picker (#253)", () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	const trigger = () =>
+		screen.getByRole("button", { name: "Workspace: Alpha" });
+	const option = (name: RegExp) => screen.getByRole("option", { name });
+
+	it("names the trigger with the active workspace", () => {
+		setupBoard();
+		render(<WorkspaceSwitcher collapsed />);
+		expect(trigger()).toBeTruthy();
+	});
+
+	it("moves focus through the options with arrows, Home and End", () => {
+		setupBoard();
+		render(<WorkspaceSwitcher />);
+		fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+		expect(document.activeElement).toBe(option(/alpha/i));
+		fireEvent.keyDown(option(/alpha/i), { key: "ArrowDown" });
+		expect(document.activeElement).toBe(option(/beta/i));
+		fireEvent.keyDown(option(/beta/i), { key: "ArrowUp" });
+		expect(document.activeElement).toBe(option(/alpha/i));
+		fireEvent.keyDown(option(/alpha/i), { key: "End" });
+		expect(document.activeElement).toBe(option(/beta/i));
+		fireEvent.keyDown(option(/beta/i), { key: "Home" });
+		expect(document.activeElement).toBe(option(/alpha/i));
+	});
+
+	it("ArrowDown on the trigger of an open menu focuses an option", () => {
+		setupBoard();
+		render(<WorkspaceSwitcher />);
+		fireEvent.click(trigger());
+		trigger().focus();
+		fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+		expect(document.activeElement).toBe(option(/alpha/i));
+	});
+
+	it("Escape closes, stays inside the picker and restores focus", () => {
+		const cancelPendingSwitch = vi.fn();
+		setupBoard({ cancelPendingSwitch });
+		render(<WorkspaceSwitcher />);
+		fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+		const windowKeys = vi.fn();
+		window.addEventListener("keydown", windowKeys);
+		expect(fireEvent.keyDown(option(/alpha/i), { key: "Escape" })).toBe(false);
+		window.removeEventListener("keydown", windowKeys);
+		expect(windowKeys).not.toHaveBeenCalled();
+		expect(screen.queryByRole("listbox")).toBeNull();
+		expect(cancelPendingSwitch).toHaveBeenCalled();
+		expect(document.activeElement).toBe(trigger());
+	});
+
+	it("keeps Create workspace outside the listbox and wraps names", () => {
+		setupBoard();
+		render(<WorkspaceSwitcher />);
+		fireEvent.click(trigger());
+		const listbox = screen.getByRole("listbox");
+		const create = screen.getByRole("button", { name: "Create workspace" });
+		expect(listbox.contains(create)).toBe(false);
+		const name = within(option(/beta/i)).getByText("Beta");
+		expect(name.className).toContain("break-words");
+		expect(name.className).not.toContain("truncate");
+	});
+
+	it("returns focus to the trigger after a switch", () => {
+		setupBoard();
+		render(<WorkspaceSwitcher />);
+		fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+		fireEvent.click(option(/beta/i));
+		expect(document.activeElement).toBe(trigger());
+	});
+});

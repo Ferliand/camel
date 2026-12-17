@@ -1,23 +1,23 @@
 import { Plus, Tag, UserRound } from "lucide-react";
 import { useState } from "react";
-import { NO_PRIORITY, sortStatusesByPosition } from "../../shared/trackerUtils";
-import type {
-	TrackerItem,
-	TrackerVocabulary,
-	WorkspaceMember,
-} from "../../types";
 import {
 	Avatar,
 	LabelDot,
 	PriorityGlyph,
-	StatusGlyph,
 	priorityBars,
+	StatusGlyph,
 	statusGlyphSpec,
 } from "../../shared/TrackerGlyphs";
 import {
 	type PickerOption,
 	TrackerPropertyPicker,
 } from "../../shared/TrackerPropertyPicker";
+import { NO_PRIORITY, sortStatusesByPosition } from "../../shared/trackerUtils";
+import type {
+	TrackerItem,
+	TrackerVocabulary,
+	WorkspaceMember,
+} from "../../types";
 
 export interface PropertyPatch {
 	statusId?: number;
@@ -117,7 +117,7 @@ export default function TrackerProperties({
 		// order-first keeps the properties reachable on a phone, where the rail
 		// stacks — otherwise they would sit below the whole activity feed.
 		<aside className="order-first shrink-0 border-neutral-200 border-b px-4 py-4 md:px-6 lg:order-none lg:w-[264px] lg:border-b-0 lg:border-l lg:px-5 lg:py-6">
-			<h2 className="hidden font-medium text-[11px] text-neutral-500 uppercase tracking-[0.08em] lg:block">
+			<h2 className="hidden font-medium text-xs text-neutral-500 uppercase tracking-[0.08em] lg:block">
 				Properties
 			</h2>
 
@@ -189,7 +189,7 @@ export default function TrackerProperties({
 
 			{orderedLabels.length > 0 && (
 				<>
-					<h3 className="mt-6 font-medium text-[11px] text-neutral-500 uppercase tracking-[0.08em]">
+					<h3 className="mt-6 font-medium text-xs text-neutral-500 uppercase tracking-[0.08em]">
 						Labels
 					</h3>
 					<div className="mt-2.5 flex flex-wrap items-center gap-1.5">

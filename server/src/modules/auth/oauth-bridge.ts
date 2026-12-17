@@ -8,6 +8,7 @@ import { config } from "../../config.js";
 import { db } from "../../db/kysely.js";
 import { pool } from "../../db/pool.js";
 import { logger } from "../../lib/logger.js";
+import { canTransfer } from "./linking.js";
 
 // Pure: extract primary verified email from GitHub /user/emails API response.
 export function getGitHubPrimaryEmail(
@@ -94,6 +95,8 @@ export const auth = betterAuth({
 		},
 		accountLinking: {
 			enabled: true,
+			disableImplicitLinking: true,
+			allowDifferentEmails: true,
 			trustedProviders: ["google", "github"],
 		},
 	},
@@ -168,6 +171,7 @@ export function createOAuthBridgeRouter(): Router {
 			type BridgeResult =
 				| { kind: "linked"; oldUserId: number }
 				| { kind: "collision" }
+				| { kind: "rejected" }
 				| { kind: "noop" };
 
 			const result: BridgeResult = await db
@@ -182,27 +186,27 @@ export function createOAuthBridgeRouter(): Router {
 					const oldUserId = oldSession?.user_id;
 
 					if (oldUserId && oldUserId !== baUserId) {
-						// Check if the logged-in user already has a username (password-auth user
-						// linking OAuth for the first time via EmailGatePage).
-						const oldUserRow = await trx
+						// Lock in a stable order before deciding whether this is first-time email verification.
+						const users = await trx
 							.selectFrom("users")
-							.select("username")
-							.where("id", "=", oldUserId)
-							.executeTakeFirst();
-						const oldUsername = oldUserRow?.username ?? null;
-
-						if (oldUsername) {
-							// Transfer the BA OAuth account to the existing user, then delete the
-							// orphan user Better Auth created (it couldn't match by email because
-							// password-registered users have email=NULL).
-							const baUserRow = await trx
-								.selectFrom("users")
-								.select(["email", "email_verified"])
-								.where("id", "=", baUserId)
-								.executeTakeFirst();
-							const baEmail = baUserRow?.email ?? null;
-							const baEmailVerified = baUserRow?.email_verified ?? false;
-
+							.select([
+								"id",
+								"username",
+								"password_hash",
+								"email",
+								"email_verified",
+							])
+							.where("id", "in", [oldUserId, baUserId])
+							.orderBy("id")
+							.forUpdate()
+							.execute();
+						const target = users.find((u) => u.id === oldUserId);
+						const source = users.find((u) => u.id === baUserId);
+						if (!target || !source) return { kind: "rejected" };
+						if (target.username) {
+							if (!canTransfer(target, source)) return { kind: "rejected" };
+							const baEmail = source.email;
+							const baEmailVerified = source.email_verified;
 							// Move OAuth link to existing user (must happen before DELETE to
 							// avoid FK cascade destroying the ba_accounts row).
 							await trx
@@ -255,6 +259,10 @@ export function createOAuthBridgeRouter(): Router {
 					return { kind: "noop" };
 				});
 
+			if (result.kind === "rejected") {
+				res.redirect(config.CLIENT_URL + "/settings?connection=failed");
+				return;
+			}
 			if (result.kind === "linked") {
 				// Old camel session still valid; mint a fresh one to refresh TTL.
 				await mintCamelSession(res, result.oldUserId);

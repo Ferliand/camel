@@ -2,18 +2,41 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { AppearancePanel } from "./AppearancePanel";
 import { focusableIn } from "./ConfirmActionDialog";
+import { ConnectedAccounts } from "./ConnectedAccounts";
+import { SecurityPanel } from "./SecurityPanel";
 import { ProfileSettingsPanel, WorkspaceSettingsPanel } from "./SettingsPanels";
 
-export type SettingsSectionId = "profile" | "appearance" | "workspace";
+export type SettingsSectionId =
+	| "security"
+	| "connections"
+	| "profile"
+	| "appearance"
+	| "workspace"
+	| "members"
+	| "integrations";
 
-const SECTIONS: { id: SettingsSectionId; label: string }[] = [
-	{ id: "profile", label: "Profile" },
-	{ id: "appearance", label: "Appearance" },
-	{ id: "workspace", label: "Workspace" },
-];
+const GROUPS = [
+	{
+		name: "Personal",
+		items: [
+			{ id: "profile", label: "Profile" },
+			{ id: "connections", label: "Connected accounts" },
+			{ id: "security", label: "Security" },
+			{ id: "appearance", label: "Appearance" },
+		],
+	},
+	{
+		name: "Workspace",
+		items: [
+			{ id: "workspace", label: "General" },
+			{ id: "members", label: "Members" },
+			{ id: "integrations", label: "Integrations" },
+		],
+	},
+] as const;
 
 const navBase =
-	"flex flex-1 items-center justify-center md:justify-start md:flex-none md:w-full rounded-md px-1 md:px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+	"flex shrink-0 whitespace-nowrap items-center justify-center md:justify-start md:flex-none md:w-full rounded-md px-1 md:px-2.5 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const navActive = `${navBase} bg-selected font-medium text-selected-text`;
 const navIdle = `${navBase} text-label hover:bg-body/5 hover:text-body`;
 
@@ -40,6 +63,14 @@ export function SettingsModal({
 	const titleId = useId();
 	const panelRef = useRef<HTMLDivElement>(null);
 
+	const activeButton = useRef<HTMLButtonElement>(null);
+	useEffect(() => {
+		if (activeButton.current?.dataset.section === section)
+			activeButton.current.scrollIntoView?.({
+				block: "nearest",
+				inline: "nearest",
+			});
+	}, [section]);
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
 	// Set only when the press starts on the backdrop, so a text selection
@@ -133,27 +164,43 @@ export function SettingsModal({
 				<div className="flex min-h-0 flex-1 flex-col md:flex-row">
 					<nav
 						aria-label="Settings sections"
-						className="flex shrink-0 flex-wrap gap-1 border-b border-line p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
+						className="flex shrink-0 gap-2 overflow-auto md:min-h-0 border-b border-line p-2 md:w-52 md:flex-col md:border-r md:border-b-0"
 					>
-						{SECTIONS.map(({ id, label }) => (
-							<button
-								key={id}
-								type="button"
-								aria-current={section === id ? "page" : undefined}
-								className={section === id ? navActive : navIdle}
-								onClick={() => onSectionChange(id)}
-							>
-								{label}
-							</button>
+						{GROUPS.map(({ name, items }) => (
+							<fieldset key={name} className="flex shrink-0 gap-1 md:flex-col">
+								<legend className="px-2 py-1 text-xs font-medium text-muted">
+									{name}
+								</legend>
+								{items.map(({ id, label }) => (
+									<button
+										key={id}
+										data-section={id}
+										ref={section === id ? activeButton : undefined}
+										type="button"
+										aria-current={section === id ? "page" : undefined}
+										className={section === id ? navActive : navIdle}
+										onClick={() => onSectionChange(id)}
+									>
+										{label}
+									</button>
+								))}
+							</fieldset>
 						))}
 					</nav>
 					<div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
-						{section === "profile" ? (
+						{section === "security" ? (
+							<SecurityPanel />
+						) : section === "connections" ? (
+							<ConnectedAccounts />
+						) : section === "profile" ? (
 							<ProfileSettingsPanel />
 						) : section === "appearance" ? (
 							<AppearancePanel />
 						) : (
-							<WorkspaceSettingsPanel focusInvite={focusInvite} />
+							<WorkspaceSettingsPanel
+								section={section}
+								focusInvite={focusInvite}
+							/>
 						)}
 					</div>
 				</div>

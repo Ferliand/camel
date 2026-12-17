@@ -67,6 +67,22 @@ afterEach(() => {
 });
 
 describe("MyWorkRow", () => {
+	it("lets the title wrap and moves the due date below on narrow rows (#253)", () => {
+		render(
+			<ul>
+				<MyWorkRow item={makeItem("board")} compact onSelect={vi.fn()} />
+			</ul>,
+		);
+		const action = screen.getByRole("button", { name: /Open AT-17/ });
+		const title = within(action).getByText(/A title that stays readable/);
+		const classes = (el: Element) => el.className.split(/\s+/);
+		expect(classes(action)).toContain("flex-wrap");
+		expect(classes(title.parentElement!)).toContain("basis-48");
+		expect(classes(title)).toContain("line-clamp-2");
+		expect(classes(title)).not.toContain("truncate");
+		expect(classes(title)).not.toContain("block");
+	});
+
 	it.each([
 		["board", "AT-17", "A board column with long metadata", "Jan 2"],
 		["tracker", "OR-4", "In progress", "Jan 4"],

@@ -159,7 +159,7 @@ describe("Starred", () => {
 		expect(screen.queryByText("Star this board")).toBeNull();
 		const heading = screen.getByRole("heading", { name: "Starred" });
 		for (const token of [
-			"text-[10px]",
+			"text-xs",
 			"font-bold",
 			"uppercase",
 			"tracking-[0.08em]",
@@ -271,6 +271,9 @@ it("stars a project from the project row without navigating", async () => {
 	expect(button.className).toContain("group-hover:opacity-100");
 	expect(button.className).toContain("group-focus-within:opacity-100");
 	expect(button.closest("li")?.className).toContain("group");
+	const projectName = screen.getByText("Launch", { selector: "span" });
+	expect(projectName.className).toContain("break-words");
+	expect(projectName.className).not.toContain("truncate");
 	state.list.mockResolvedValue([
 		{
 			kind: "project",

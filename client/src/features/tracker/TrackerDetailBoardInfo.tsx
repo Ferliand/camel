@@ -12,7 +12,7 @@ export default function TrackerDetailBoardInfo({
 }: TrackerDetailBoardInfoProps) {
 	return (
 		<section className="mt-8 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
-			<h2 className="font-medium text-[11px] text-neutral-500 uppercase tracking-[0.08em]">
+			<h2 className="font-medium text-xs text-neutral-500 uppercase tracking-[0.08em]">
 				Board
 			</h2>
 			<dl className="mt-2 space-y-1 text-sm text-neutral-700">

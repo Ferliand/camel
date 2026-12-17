@@ -51,7 +51,7 @@ async function csrfHeaders(context, baseUrl) {
 }
 
 /** JSON API call that throws on an unexpected status, naming the step. */
-function apiFor(page, baseUrl, workspaceId) {
+export function apiFor(page, baseUrl, workspaceId) {
 	return async (
 		method,
 		path,

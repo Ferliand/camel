@@ -7,10 +7,15 @@ import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
-import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM } from "./navItems";
+import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM, visibleNav } from "./navItems";
 import { SidebarProjects } from "./SidebarProjects";
 import { SignOutPopover } from "./SignOutPopover";
-import { type Mode, navLinkClass } from "./shared";
+import {
+	FocusActiveDot,
+	focusNavLabel,
+	type Mode,
+	navLinkClass,
+} from "./shared";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 /* ------------------------------------------------------------------ */
@@ -30,7 +35,13 @@ export default function Sidebar({
 	mode,
 	onModeChange,
 }: SidebarProps) {
-	const { activeWorkspaceId, logout, settings } = useWorkspace();
+	const {
+		activeWorkspaceId,
+		logout,
+		settings,
+		focusModeEnabled = false,
+		hasActiveFocusSession = false,
+	} = useWorkspace();
 	const labelClass = collapsed
 		? "hidden"
 		: "hidden lg:inline whitespace-nowrap";
@@ -42,7 +53,11 @@ export default function Sidebar({
 		void logout();
 	}, [logout]);
 
-	const activeNav = mode === "kanban" ? KANBAN_NAV : AGENT_NAV;
+	const activeNav = visibleNav(
+		mode === "kanban" ? KANBAN_NAV : AGENT_NAV,
+		focusModeEnabled,
+		hasActiveFocusSession,
+	);
 
 	return (
 		<aside
@@ -67,11 +82,20 @@ export default function Sidebar({
 			<div className="px-2 py-2">
 				<SearchButton collapsed={collapsed} />
 			</div>
-			{/* Mode switcher — only visible when expanded */}
-			{!collapsed && (
-				<div className="hidden px-2 py-2 lg:block">
-					<ModeSwitcher mode={mode} onSwitch={onModeChange} />
+			{/* Mode switcher: segmented when wide, icon rail when compact */}
+			{collapsed ? (
+				<div className="px-1.5 py-1">
+					<ModeSwitcher variant="rail" mode={mode} onSwitch={onModeChange} />
 				</div>
+			) : (
+				<>
+					<div className="hidden px-2 py-2 lg:block">
+						<ModeSwitcher mode={mode} onSwitch={onModeChange} />
+					</div>
+					<div className="px-1.5 py-1 lg:hidden">
+						<ModeSwitcher variant="rail" mode={mode} onSwitch={onModeChange} />
+					</div>
+				</>
 			)}
 
 			{/* Nav items */}
@@ -80,15 +104,18 @@ export default function Sidebar({
 				aria-label="Main"
 			>
 				{activeNav.map(({ to, label, icon: Icon }) => {
+					const focusActive = to === "/focus" && hasActiveFocusSession;
+					const name = focusActive ? focusNavLabel(true) : label;
 					const link = (
 						<NavLink
 							key={to}
 							to={to}
-							className={navLinkClass}
-							title={label}
-							aria-label={collapsed ? label : undefined}
+							className={(state) => `${navLinkClass(state)} relative`}
+							title={name}
+							aria-label={collapsed || focusActive ? name : undefined}
 						>
 							<Icon size={18} className="shrink-0" aria-hidden />
+							{focusActive && <FocusActiveDot />}
 							<span className={labelClass}>{label}</span>
 							{to === "/my-work" && <MyWorkCountBadge />}
 						</NavLink>
@@ -104,7 +131,11 @@ export default function Sidebar({
 						link
 					);
 				})}
-				{!collapsed && <StarredSidebar />}
+				{!collapsed && (
+					<div className="hidden lg:block">
+						<StarredSidebar />
+					</div>
+				)}
 			</nav>
 
 			{/* Footer */}

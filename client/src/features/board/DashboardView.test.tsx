@@ -1,6 +1,7 @@
 // Characterization tests for DashboardView (the /dashboard page body): loading, error banner, the four
-// flow-metric tiles with week-over-week deltas, and recent activity. Charts
-// render at 0×0 in jsdom, so chart internals are not asserted.
+// flow-metric tiles with week-over-week deltas, recent activity and the charts'
+// weekly data tables. Charts render at 0×0 in jsdom, so chart internals are not
+// asserted.
 
 import {
 	act,
@@ -21,6 +22,7 @@ import {
 	vi,
 } from "vitest";
 import type { MetricsHistoryBucket } from "./boardTypes";
+import { toChartPoints } from "./dashboardMetrics";
 
 const { mockUseBoard, mockGetMetricsHistory, workspace } = vi.hoisted(() => ({
 	mockUseBoard: vi.fn(),
@@ -218,6 +220,10 @@ describe("DashboardView", () => {
 		expect(
 			screen.getByText("No cycle times were recorded in this period."),
 		).toBeTruthy();
+		const emptyChart = screen
+			.getByText("No cards were completed in this period.")
+			.closest("section");
+		expect(emptyChart?.querySelector("details")).toBeNull();
 	});
 
 	it("lists recent activity, capped at five", async () => {
@@ -269,5 +275,27 @@ describe("DashboardView", () => {
 		expect(
 			screen.getByRole("link", { name: /Go to board/ }).getAttribute("href"),
 		).toBe("/board");
+	});
+
+	it("gives the WIP chart a persistent weekly data table (#253)", async () => {
+		renderPage();
+		await screen.findByText("5 done");
+		const [, heading] = screen.getAllByRole("heading", {
+			name: "Work in progress",
+			level: 3,
+		});
+		const chart = heading.closest("section") as HTMLElement;
+		const details = chart.querySelector("details");
+		expect(details?.querySelector("summary")?.textContent).toMatch(
+			/Show weekly data/,
+		);
+		const rows = Array.from(chart.querySelectorAll("table tbody tr")).map(
+			(row) => Array.from(row.children).map((cell) => cell.textContent),
+		);
+		const weeks = toChartPoints(HISTORY).map((point) => point.week);
+		expect(rows).toEqual([
+			[weeks[0], "4 cards"],
+			[weeks[1], "2 cards"],
+		]);
 	});
 });

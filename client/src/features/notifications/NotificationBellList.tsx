@@ -104,7 +104,7 @@ export default function NotificationBellList({
 				<div className="space-y-4">
 					{Array.from(groupInboxByDay(visible), ([label, items]) => (
 						<section key={label}>
-							<h2 className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-600">
+							<h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.08em] text-neutral-600">
 								{label}
 							</h2>
 							<ul className="divide-y divide-neutral-200 overflow-hidden rounded-lg border border-neutral-200 bg-white">

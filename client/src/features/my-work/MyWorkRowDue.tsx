@@ -34,7 +34,7 @@ export function RowDueMeta({
 	return (
 		<span
 			data-testid="my-work-end"
-			className="flex shrink-0 items-center gap-3 whitespace-nowrap text-xs tabular-nums"
+			className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap text-xs tabular-nums"
 		>
 			{copy && tone ? (
 				<span className={`gap-1 ${TONE_CLASS[tone]}`} aria-label={copy.label}>

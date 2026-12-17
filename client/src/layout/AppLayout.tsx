@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { parseMyWorkDetailState } from "../features/my-work";
 import { NotificationsProvider } from "../features/notifications";
@@ -17,6 +17,13 @@ import { workspaceOverlayRequired } from "./sidebar/shared";
 import { useSidebarMode } from "./sidebar/useSidebarMode";
 
 const SIDEBAR_COLLAPSED_KEY = "camel.sidebar.collapsed";
+const MAIN_ID = "main-content";
+
+/** Focuses main without touching the URL hash, which some routes use. */
+function skipToMain(event: MouseEvent<HTMLAnchorElement>) {
+	event.preventDefault();
+	document.getElementById(MAIN_ID)?.focus();
+}
 
 function ToastHost() {
 	const toast = useToastState();
@@ -109,6 +116,13 @@ function AppLayoutInner() {
 	return (
 		<NotificationsProvider>
 			<div data-app-ui className="flex h-dvh min-h-0 overflow-hidden bg-canvas">
+				<a
+					href={`#${MAIN_ID}`}
+					onClick={skipToMain}
+					className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:font-medium focus:text-ink focus:text-sm focus:shadow-md focus:outline-2 focus:outline-offset-2 focus:outline-focus"
+				>
+					Skip to main content
+				</a>
 				<WorkspaceOverlays />
 				<GlobalSearch />
 				<Sidebar
@@ -129,7 +143,9 @@ function AppLayoutInner() {
 						<AppHeader onOpenMenu={() => setMobileNavOpen(true)} />
 
 						<main
-							className={`min-h-0 flex-1 ${onChat ? "flex flex-col overflow-hidden" : "overflow-auto overscroll-y-contain"}`}
+							id={MAIN_ID}
+							tabIndex={-1}
+							className={`min-h-0 flex-1 focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-focus ${onChat ? "flex flex-col overflow-hidden" : "overflow-auto overscroll-y-contain"}`}
 						>
 							<Outlet />
 						</main>

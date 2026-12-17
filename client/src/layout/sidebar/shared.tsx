@@ -34,6 +34,22 @@ export function workspaceOverlayRequired(ws: {
 	);
 }
 
+/** Accessible name of the Focus nav link; it says when a session is live. */
+export function focusNavLabel(sessionActive: boolean): string {
+	return sessionActive ? "Focus, session active" : "Focus";
+}
+
+/** Small dot on the Focus icon's corner while a focus session is live. */
+export function FocusActiveDot() {
+	return (
+		<span
+			data-focus-active-dot
+			aria-hidden
+			className="absolute top-1.5 left-6 size-2 rounded-full bg-primary-600 ring-2 ring-white"
+		/>
+	);
+}
+
 export const inputClass = `mt-1 w-full px-3 py-2 text-sm ${inputBaseClass} ${inputOkClass}`;
 
 /* ------------------------------------------------------------------ */

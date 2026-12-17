@@ -6,7 +6,15 @@ export {
 	default,
 	type FocusEntryButtonProps,
 } from "./FocusEntryButton";
+export {
+	BackBar,
+	errorScreen,
+	exitButtonClass,
+	focusLoadingScreen,
+	pickerScreen,
+} from "./FocusScreens";
 export { FocusSessionProvider, useFocusSession } from "./FocusSessionContext";
+export { default as FocusTaskPicker } from "./FocusTaskPicker";
 export { default as FocusTimer, type FocusTimerProps } from "./FocusTimer";
 export {
 	computeDisplaySeconds,
@@ -26,4 +34,5 @@ export type {
 	FocusSessionGetResponse,
 	FocusSessionState,
 } from "./focusTypes";
+export { useChooseAnotherTask } from "./useChooseAnotherTask";
 export { createFocusApi };

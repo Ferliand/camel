@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -12,6 +13,13 @@ const apiPort = Number(process.env.API_PORT ?? 3001);
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    // The browser UMD entry wraps the component in a second default export.
+    alias: [{
+      find: /^lottie-react$/,
+      replacement: createRequire(import.meta.url).resolve("lottie-react/build/index.es.js"),
+    }],
+  },
   build: {
     // Vite 7 raised the default to Baseline Widely Available (Safari 16,
     // Chrome 107). Keep the Vite 6 'modules' targets so the upgrade does not

@@ -273,7 +273,7 @@ export function LabelDotCluster({
 						</span>
 					))}
 					{overflow > 0 && (
-						<span className="text-[10px] text-neutral-500" aria-hidden>
+						<span className="text-xs text-neutral-500" aria-hidden>
 							+{overflow}
 						</span>
 					)}

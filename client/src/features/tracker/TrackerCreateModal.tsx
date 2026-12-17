@@ -137,7 +137,7 @@ export default function TrackerCreateModal(props: TrackerCreateModalProps) {
 				>
 					<div className="px-4 pt-2">
 						<div
-							className="w-full font-medium text-[20px] text-neutral-900 leading-tight"
+							className="w-full font-medium text-[1.25rem] text-neutral-900 leading-tight"
 							data-field-error={fieldErrors.title ?? undefined}
 						>
 							<TaskTitleEditor

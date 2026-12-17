@@ -148,7 +148,7 @@ export default function TrackerDetailPage() {
 								onDraftKeyDown(e);
 							}}
 							placeholder="Item title"
-							className="w-full resize-none overflow-hidden border-0 bg-transparent font-semibold text-[25px] text-neutral-900 leading-[1.25] tracking-tight placeholder:text-neutral-400 focus:outline-none"
+							className="w-full resize-none overflow-hidden border-0 bg-transparent font-semibold text-[1.5625rem] text-neutral-900 leading-[1.25] tracking-tight placeholder:text-neutral-400 focus:outline-none"
 						/>
 
 						<label htmlFor="tracker-description" className="sr-only">
@@ -162,7 +162,7 @@ export default function TrackerDetailPage() {
 							onChange={(e) => data.setDescription(e.target.value)}
 							onKeyDown={onDraftKeyDown}
 							placeholder="Add a description…"
-							className="mt-4 min-h-24 w-full resize-none overflow-hidden border-0 bg-transparent text-[15px] text-neutral-700 leading-relaxed placeholder:text-neutral-400 focus:outline-none"
+							className="mt-4 min-h-24 w-full resize-none overflow-hidden border-0 bg-transparent text-[0.9375rem] text-neutral-700 leading-relaxed placeholder:text-neutral-400 focus:outline-none"
 						/>
 
 						{editing.dirty && (
@@ -183,7 +183,7 @@ export default function TrackerDetailPage() {
 						)}
 
 						<section className="mt-10 border-neutral-200 border-t pt-6">
-							<h2 className="mb-4 font-medium text-[11px] text-neutral-500 uppercase tracking-[0.08em]">
+							<h2 className="mb-4 font-medium text-xs text-neutral-500 uppercase tracking-[0.08em]">
 								Activity
 							</h2>
 							<TrackerChangelog events={data.events} />

@@ -1,0 +1,52 @@
+name: Feature request
+description: A new capability or a change to how Camel is meant to work
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem before the solution. Clear acceptance criteria let the work start without another round of questions.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't users do today, or what is painful? Who runs into it, and how often?
+      placeholder: Team leads can't see which cards are blocked without opening each one.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Optional. How you imagine it working. Triage may suggest a different shape.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Each line should be checkable by a test, a command or a browser step.
+      value: |
+        - [ ] Given ..., when ..., then ...
+        - [ ] Given ..., when ..., then ...
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this request deliberately does not cover.
+  - type: checkboxes
+    id: touches
+    attributes:
+      label: This likely touches
+      description: Best guess is fine; triage will verify.
+      options:
+        - label: UI (follows the creative brief)
+        - label: Database schema
+        - label: Board and tracker work items
+        - label: Real-time updates (SSE)
+        - label: AI features
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Related issues, screenshots, references from other tools.

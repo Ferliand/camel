@@ -8,12 +8,20 @@ import {
 	serializeNavigationTarget,
 } from "../../lib/navigation-targets.js";
 import { buildSearchPattern } from "../../lib/search-pattern.js";
+/** Task rows also say where the task lives, so the focus picker can open it. */
+export type SearchItem = NavigationItem & { source?: "board" | "tracker" };
+function serializeSearchRow(row: RawNavigationRow): SearchItem {
+	const item = serializeNavigationTarget(row);
+	return row.kind === "task" && row.source
+		? { ...item, source: row.source }
+		: item;
+}
 export async function searchTargets(
 	q: Pick<Pool | PoolClient, "query">,
 	userId: number,
 	workspaceId: number,
 	term: string,
-): Promise<NavigationItem[]> {
+): Promise<SearchItem[]> {
 	if (!term.trim()) return [];
 	const canonical = parseKeyFromUrl(term.toUpperCase());
 	const candidate = /^\d+$/.test(term) ? Number(term) : canonical?.keyNumber;
@@ -47,5 +55,5 @@ export async function searchTargets(
  ORDER BY rank.exact_key DESC,lower(t.title),t.kind,t.target_id LIMIT 25`,
 		[userId, workspaceId, buildSearchPattern(term), keyNumber, workspaceName],
 	);
-	return rows.map(serializeNavigationTarget);
+	return rows.map(serializeSearchRow);
 }

@@ -147,6 +147,7 @@ function BellDialog({
 			ref={dialogRef}
 			role="dialog"
 			aria-label="Notifikasi"
+			lang="id"
 			tabIndex={-1}
 			style={{
 				...position,
@@ -278,7 +279,7 @@ export default function NotificationBellPopover() {
 				{hasUnread && (
 					<span
 						aria-hidden
-						className="absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-pill bg-accent-600 px-0.5 text-[10px] font-semibold text-on-action"
+						className="absolute top-0 right-0 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-pill bg-accent-600 px-1 text-xs leading-none font-semibold text-on-action"
 					>
 						{unreadCount > 9 ? "9+" : unreadCount}
 					</span>

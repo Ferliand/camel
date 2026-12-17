@@ -213,7 +213,15 @@ export default function App() {
 	return (
 		<ToastProvider>
 			<ThemeProvider key={user.id} userId={user.id}>
-				<WorkspaceProvider user={user} onSignedOut={() => setUser(null)}>
+				<WorkspaceProvider
+					user={user}
+					onDisplayNameChange={(displayName) =>
+						setUser((current) =>
+							current?.id === user.id ? { ...current, displayName } : current,
+						)
+					}
+					onSignedOut={() => setUser(null)}
+				>
 					<PresenceProvider>
 						<BoardProvider>
 							<FocusSessionProvider>
