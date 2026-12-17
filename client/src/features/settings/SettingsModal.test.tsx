@@ -390,3 +390,66 @@ it("keeps the selected Apple mode through a light-only Pastel visit", () => {
 	expect(document.documentElement.dataset.colorMode).toBe("dark");
 	expect(dialog.isConnected).toBe(true);
 });
+
+describe("Kanban compact level", () => {
+	const radio = (name: string) =>
+		screen.getByRole<HTMLInputElement>("radio", { name });
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		localStorage.removeItem("camel:compact:1:7");
+		localStorage.removeItem("camel:compact:2:7");
+	});
+	it("restores the browser preference separately for each user and workspace", () => {
+		open({ section: "appearance" });
+		expect(radio("Low").checked).toBe(true);
+		fireEvent.click(radio("Medium"));
+		expect(radio("Medium").checked).toBe(true);
+		fireEvent.click(radio("High"));
+		cleanup();
+		mockUseWorkspace.mockReturnValue({ ...workspaceState(), user: { id: 2 } });
+		open({ section: "appearance" });
+		expect(radio("Low").checked).toBe(true);
+		fireEvent.click(radio("Medium"));
+		cleanup();
+		mockUseWorkspace.mockReturnValue({
+			...workspaceState(),
+			activeWorkspaceId: 8,
+		});
+		open({ section: "appearance" });
+		expect(radio("Low").checked).toBe(true);
+		cleanup();
+		mockUseWorkspace.mockReturnValue(workspaceState());
+		open({ section: "appearance" });
+		expect(radio("High").checked).toBe(true);
+	});
+	it("handles invalid storage and keeps changes scoped during live switches when writes fail", () => {
+		localStorage.setItem("camel:compact:1:7", "bad");
+		vi.stubGlobal("localStorage", {
+			getItem: localStorage.getItem.bind(localStorage),
+			setItem() {
+				throw new Error("blocked");
+			},
+		});
+		const tree = () => (
+			<ThemeProvider userId={811}>
+				<SettingsModalProvider>
+					<Opener section="appearance" />
+				</SettingsModalProvider>
+			</ThemeProvider>
+		);
+		const view = render(tree());
+		fireEvent.click(screen.getByText("Open settings"));
+		expect(radio("Low").checked).toBe(true);
+		fireEvent.click(radio("High"));
+		expect(localStorage.getItem("camel:compact:1:7")).toBe("bad");
+		mockUseWorkspace.mockReturnValue({
+			...workspaceState(),
+			activeWorkspaceId: 8,
+		});
+		view.rerender(tree());
+		expect(radio("Low").checked).toBe(true);
+		mockUseWorkspace.mockReturnValue(workspaceState());
+		view.rerender(tree());
+		expect(radio("High").checked).toBe(true);
+	});
+});

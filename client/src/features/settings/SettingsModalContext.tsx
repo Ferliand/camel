@@ -7,6 +7,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { CompactLevelProvider } from "./CompactLevelProvider";
 import { SettingsModal, type SettingsSectionId } from "./SettingsModal";
 
 export type { SettingsSectionId };
@@ -70,19 +71,21 @@ export function SettingsModalProvider({ children }: { children: ReactNode }) {
 	);
 
 	return (
-		<SettingsModalContext.Provider value={value}>
-			{children}
-			{state && (
-				<SettingsModal
-					section={state.section}
-					focusInvite={state.focusInvite}
-					onSectionChange={(section) =>
-						setState({ section, focusInvite: false })
-					}
-					onClose={closeSettings}
-				/>
-			)}
-		</SettingsModalContext.Provider>
+		<CompactLevelProvider>
+			<SettingsModalContext.Provider value={value}>
+				{children}
+				{state && (
+					<SettingsModal
+						section={state.section}
+						focusInvite={state.focusInvite}
+						onSectionChange={(section) =>
+							setState({ section, focusInvite: false })
+						}
+						onClose={closeSettings}
+					/>
+				)}
+			</SettingsModalContext.Provider>
+		</CompactLevelProvider>
 	);
 }
 
