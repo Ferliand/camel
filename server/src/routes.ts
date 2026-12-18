@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { tokens } from "./ai-tokens.js";
 import { requireAuth } from "./auth.js";
 import { config } from "./config.js";
 import { myWorkObservability } from "./core/my-work-observability.js";
@@ -42,6 +41,7 @@ import {
 	workspacesRouter,
 } from "./modules/workspaces/index.js";
 import { presenceRouter } from "./realtime/presence-router.js";
+import { tokens } from "./routes/ai-tokens.js";
 
 // Re-export helpers for backward compatibility
 export {

@@ -1,7 +1,6 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
-import { ai } from "./ai-tokens.js";
 import { config } from "./config.js";
 import {
 	startBackgroundJobs,
@@ -42,6 +41,7 @@ import {
 } from "./modules/github/index.js";
 import { UPLOADS_DIR } from "./modules/settings/index.js";
 import { shutdownRealtime } from "./realtime.js";
+import { ai } from "./routes/ai-tokens.js";
 import { api } from "./routes.js";
 
 const app = express();

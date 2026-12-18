@@ -1,15 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Router } from "express";
+import { toUser } from "../auth.js";
+import { config } from "../config.js";
+import { pool } from "../db/pool.js";
+import { requireEmailVerified } from "../middleware/email-gate.js";
+import { requireWorkspaceMember } from "../middleware/workspace.js";
+import { boardRouter, cardsRouter } from "../modules/board/index.js";
+import { checklistRouter } from "../modules/checklist/index.js";
+import { commentsRouter } from "../modules/comments/index.js";
+import { membersRouter } from "../modules/workspaces/index.js";
+import { sendValidationError } from "../validators/http.js";
 import { grant, permission } from "./ai-policy.js";
-import { toUser } from "./auth.js";
-import { config } from "./config.js";
-import { pool } from "./db/pool.js";
-import { requireEmailVerified } from "./middleware/email-gate.js";
-import { requireWorkspaceMember } from "./middleware/workspace.js";
-import { boardRouter, cardsRouter } from "./modules/board/index.js";
-import { checklistRouter } from "./modules/checklist/index.js";
-import { commentsRouter } from "./modules/comments/index.js";
-import { membersRouter } from "./modules/workspaces/members.js";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export const tokens = Router({ mergeParams: true });
@@ -28,7 +29,7 @@ tokens.get("/", async (req, res) => {
 tokens.post("/", async (req, res) => {
 	const input = grant.safeParse(req.body);
 	if (!input.success)
-		return res.status(400).json({ error: "Invalid token settings" });
+		return sendValidationError(res, { error: "Invalid token settings" });
 	const { name, days, scopes } = input.data;
 	const token = "camel_" + randomBytes(32).toString("hex");
 	const result = await pool.query(
@@ -66,7 +67,7 @@ ai.use(async (req, res, next) => {
 		["tasks:update", "tasks:move", "tasks:delete"].includes(scope) &&
 		!Number.isSafeInteger(req.body?.version)
 	)
-		return res.status(400).json({ error: "Card version required" });
+		return sendValidationError(res, { error: "Card version required" });
 	req.user = toUser(row);
 	res.locals.scopes = row.scopes;
 	next();
