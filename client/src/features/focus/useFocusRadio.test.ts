@@ -73,6 +73,36 @@ it("stays idle until enabled, streams and loops the configured manifest and rele
 	ended?.();
 	expect(play).toHaveBeenCalledTimes(3);
 });
+it("plays the manifest without AbortSignal.throwIfAborted", async () => {
+	const prototype = AbortSignal.prototype;
+	const original = Object.getOwnPropertyDescriptor(prototype, "throwIfAborted");
+	Object.defineProperty(prototype, "throwIfAborted", {
+		configurable: true,
+		value: undefined,
+	});
+	try {
+		const h = mount();
+		await act(async () => h.result.current.toggle());
+		expect(fetchList).toHaveBeenCalledWith(url, expect.anything());
+		expect(play).toHaveBeenCalledTimes(1);
+		expect(h.result.current.failed).toBe(false);
+	} finally {
+		if (original) Object.defineProperty(prototype, "throwIfAborted", original);
+		else Reflect.deleteProperty(prototype, "throwIfAborted");
+	}
+});
+it("skips the manifest when disabled while loading config", async () => {
+	const pending = deferred<{ playlistUrl: string }>();
+	getConfig.mockReturnValueOnce(pending.promise);
+	const h = mount();
+	await act(async () => h.result.current.toggle());
+	expect(getConfig).toHaveBeenCalledOnce();
+	act(() => h.result.current.toggle());
+	await act(async () => pending.resolve({ playlistUrl: url }));
+	expect(fetchList).not.toHaveBeenCalled();
+	expect(play).not.toHaveBeenCalled();
+	expect(h.result.current.failed).toBe(false);
+});
 it("ignores a late manifest after switching off", async () => {
 	const pending = deferred<Response>();
 	fetchList.mockReturnValueOnce(pending.promise);
