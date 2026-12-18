@@ -2,7 +2,7 @@ import { config } from "../config.js";
 
 export function playlistUrl(): URL | null {
 	const raw =
-		config.LOFI_PLAYLIST_URL ?? "https://lofi.rfxlamia.xyz/playlist.json";
+		config.LOFI_PLAYLIST_URL || "https://lofi.rfxlamia.xyz/playlist.json";
 	if (!URL.canParse(raw)) return null;
 	const url = new URL(raw);
 	if (
