@@ -163,7 +163,10 @@ export function useBoardEventStream({
 				}
 				if (
 					typeof data.type === "string" &&
-					(data.type.startsWith("card.") || data.type.startsWith("attachment."))
+					(data.type.startsWith("card.") ||
+						data.type.startsWith("attachment.") ||
+						(data.type === "comment.created" &&
+							data.workspaceId === activeWorkspaceId))
 				) {
 					const event = data as Parameters<CardEventHandler>[0];
 					cardEventRegistry.current.dispatch((handler) => {

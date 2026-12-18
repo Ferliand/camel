@@ -4,7 +4,12 @@ import { db } from "../../db/kysely.js";
 import { domainBus, EVENTS } from "../../events.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
-import { trimmedRequired } from "../../validators/schemas.js";
+import { positiveIdParam, trimmedRequired } from "../../validators/schemas.js";
+import { requireBoardCard } from "../board/index.js";
+import {
+	countUnreadNotifications,
+	markCardCommentNotificationsRead,
+} from "./card-read-data.js";
 import { registerPush } from "./service.js";
 import {
 	pushNotificationToUser,
@@ -18,6 +23,32 @@ registerPush(pushNotificationToUser);
 export const notificationsRouter = Router({ mergeParams: true });
 
 notificationsRouter.use(requireWorkspaceMember);
+
+notificationsRouter.post("/cards/:cardId/read", async (req, res) => {
+	const parsed = parseWith(
+		positiveIdParam("cardId must be a valid card id").refine(
+			(value) => value <= 2147483647,
+			{ error: "cardId must be a valid card id" },
+		),
+		req.params.cardId,
+	);
+	if (!parsed.ok) return sendValidationError(res, parsed.body);
+	const workspaceId = req.workspace!.workspaceId;
+	const userId = req.user!.id;
+	// Same 404 as GET /messages/threads/:cardId, whether the card is missing,
+	// deleted or in another workspace, so the status reveals nothing (#370).
+	if (!(await requireBoardCard(db, workspaceId, parsed.data)))
+		return res.status(404).json({ error: "Not found" });
+	const ids = await markCardCommentNotificationsRead(
+		db,
+		workspaceId,
+		userId,
+		parsed.data,
+	);
+	const unreadCount = await countUnreadNotifications(db, workspaceId, userId);
+	for (const id of ids) pushReadEvent(userId, workspaceId, id);
+	res.json({ ok: true, markedCount: ids.length, markedIds: ids, unreadCount });
+});
 
 notificationsRouter.get("/", async (req, res) => {
 	const workspaceId = Number(
@@ -37,13 +68,7 @@ notificationsRouter.get("/", async (req, res) => {
 		.limit(limit)
 		.execute();
 
-	const countRow = await db
-		.selectFrom("notifications")
-		.select(sql<number>`count(*)::int`.as("count"))
-		.where("user_id", "=", userId)
-		.where("workspace_id", "=", workspaceId)
-		.where("read_at", "is", null)
-		.executeTakeFirstOrThrow();
+	const unreadCount = await countUnreadNotifications(db, workspaceId, userId);
 
 	const notifications = rows.map((r) => ({
 		id: r.id,
@@ -60,7 +85,7 @@ notificationsRouter.get("/", async (req, res) => {
 
 	res.json({
 		notifications,
-		unreadCount: Number(countRow.count ?? 0),
+		unreadCount,
 		nextCursor: rows.length === limit ? rows[rows.length - 1].id : null,
 	});
 });

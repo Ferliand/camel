@@ -6,6 +6,7 @@ export {
 	default,
 	type FocusEntryButtonProps,
 } from "./FocusEntryButton";
+export { FocusRadio, FocusRadioActions } from "./FocusRadio";
 export {
 	BackBar,
 	errorScreen,

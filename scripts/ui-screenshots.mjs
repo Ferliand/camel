@@ -38,7 +38,7 @@ const PAGES = [
 	{ name: "my-work", path: "/my-work", title: "My work" },
 	{ name: "dashboard", path: "/dashboard", title: "Dashboard" },
 	{ name: "tracker", path: "/tracker", title: "Tracker" },
-	{ name: "inbox", path: "/inbox", title: "Inbox" },
+	{ name: "messages", path: "/messages", title: "Messages" },
 	{
 		name: "settings-avatar",
 		path: "/settings",

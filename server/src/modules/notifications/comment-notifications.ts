@@ -6,6 +6,12 @@ import { logger } from "../../lib/logger.js";
 
 type NotificationRow = Record<string, unknown>;
 
+export const COMMENT_NOTIFICATION_TYPES = [
+	"mentioned",
+	"replied",
+	"commented",
+] as const;
+
 export type CommentNotificationDeps = {
 	insert: (params: {
 		userId: number;
@@ -87,14 +93,14 @@ export async function notifyCommentRecipients(
 			.execute(),
 	);
 
-	const title = {
+	const title: Record<(typeof COMMENT_NOTIFICATION_TYPES)[number], string> = {
 		mentioned: `${p.actorDisplayName} mentioned you on '${p.cardTitle}'`,
 		replied: `${p.actorDisplayName} replied on '${p.cardTitle}'`,
 		commented: `${p.actorDisplayName} commented on '${p.cardTitle}'`,
 	};
 	const body = Array.from(p.body).slice(0, 200).join("");
 	const seen = new Set<number>([event.actorId]);
-	const plan: [keyof typeof title, number[]][] = [
+	const plan: [(typeof COMMENT_NOTIFICATION_TYPES)[number], number[]][] = [
 		["mentioned", mentioned],
 		["replied", replied],
 		["commented", commented],

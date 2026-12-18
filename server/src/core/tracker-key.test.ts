@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { derivePrefix, formatKey, parseKeyFromUrl } from "./tracker-key.js";
+import {
+	derivePrefix,
+	formatCardKey,
+	formatKey,
+	parseKeyFromUrl,
+} from "./tracker-key.js";
 
 describe("tracker-key utilities", () => {
 	it("derivePrefix matches workspaceInitials rules (keep in sync with client/src/shared/workspaceSwitcher.ts)", () => {
@@ -27,5 +32,13 @@ describe("tracker-key utilities", () => {
 		expect(parseKeyFromUrl("not-a-key")).toBeNull();
 		expect(parseKeyFromUrl("T2-")).toBeNull();
 		expect(parseKeyFromUrl("ABC-1")).toBeNull();
+	});
+
+	it("formatCardKey derives the workspace prefix and tolerates missing parts", () => {
+		expect(formatCardKey("Camel", 42)).toBe("CA-42");
+		expect(formatCardKey("My Workspace", 7)).toBe("MW-7");
+		expect(formatCardKey(null, 42)).toBeNull();
+		expect(formatCardKey("Camel", null)).toBeNull();
+		expect(formatCardKey(undefined, undefined)).toBeNull();
 	});
 });

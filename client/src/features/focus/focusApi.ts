@@ -8,7 +8,10 @@ import type {
 export function createFocusApi(request: ApiRequest) {
 	return {
 		focus: {
-			getConfig: () => request<{ enabled: boolean }>("/focus/config"),
+			getConfig: () =>
+				request<{ enabled: boolean; playlistUrl?: string | null }>(
+					"/focus/config",
+				),
 			get: (workspaceId: number) =>
 				request<FocusSessionGetResponse>(
 					`/workspaces/${workspaceId}/focus-session`,

@@ -49,6 +49,10 @@ coverage/
 /.agents/skills/issue-triage/*
 !/.agents/skills/issue-triage/SKILL.md
 !/.agents/skills/issue-triage/references/
+!/.agents/skills/morning-warmup/
+/.agents/skills/morning-warmup/*
+!/.agents/skills/morning-warmup/SKILL.md
+!/.agents/skills/morning-warmup/references/
 .bob/
 .codex/
 .claude.globals/

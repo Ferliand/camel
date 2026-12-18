@@ -58,6 +58,7 @@ const envSchema = z.object({
 	CLIENT_URL: z.string().default("http://localhost:5173"),
 	OAUTH_ENABLED: z.enum(["true", "false"]).default("false"),
 	EMAIL_GATE_ENABLED: z.enum(["true", "false"]).default("false"),
+	LOFI_PLAYLIST_URL: z.string().optional(),
 	FOCUS_MODE_ENABLED: z.enum(["true", "false"]).default("false"),
 
 	// Startup-only global kill switch for agent spend.

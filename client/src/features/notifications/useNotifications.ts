@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
+import { ApiError } from "../../shared/apiRequest";
 import type { AppNotification, AppNotificationType } from "../../types";
 import {
 	emptyNotificationSnapshot,
@@ -37,7 +38,11 @@ export interface UseNotificationsResult {
 	retry: () => void;
 	loadMore: () => Promise<void>;
 	markAsRead: (id: number) => Promise<void>;
+	markCardAsRead: (cardId: number) => Promise<boolean>;
 	markAllAsRead: () => Promise<void>;
+	subscribeCreated: (
+		listener: (event: { cardId: number | null; type: string }) => void,
+	) => () => void;
 }
 
 export function useNotifications(
@@ -50,9 +55,21 @@ export function useNotifications(
 	const [loadMoreError, setLoadMoreError] = useState(false);
 	const [retryCount, setRetryCount] = useState(0);
 	const workspaceRequest = useRef<symbol | null>(null);
+	const activeWorkspace = useRef(workspaceId);
+	activeWorkspace.current = workspaceId;
 	const pageRequest = useRef<symbol | null>(null);
 	const pendingUpdates = useRef<NotificationUpdate[] | null>(null);
+	const createdListeners = useRef(
+		new Set<(event: { cardId: number | null; type: string }) => void>(),
+	);
 	const retry = useCallback(() => setRetryCount((count) => count + 1), []);
+	const subscribeCreated = useCallback(
+		(listener: (event: { cardId: number | null; type: string }) => void) => {
+			createdListeners.current.add(listener);
+			return () => createdListeners.current.delete(listener);
+		},
+		[],
+	);
 
 	const applyUpdate = useCallback((update: NotificationUpdate) => {
 		pendingUpdates.current?.push(update);
@@ -67,11 +84,48 @@ export function useNotifications(
 			applyUpdate(readNotification(id));
 			try {
 				await api.markNotificationAsRead(workspaceId, id);
-			} catch {
-				if (workspaceRequest.current === scope) retry();
+			} catch (error) {
+				if (
+					workspaceRequest.current === scope &&
+					!(error instanceof ApiError && error.status === 404)
+				)
+					retry();
 			}
 		},
 		[workspaceId, applyUpdate, retry],
+	);
+
+	const markCardAsRead = useCallback(
+		async (cardId: number) => {
+			const scope = workspaceRequest.current;
+			if (workspaceId === null || scope === null) return false;
+			try {
+				const result = await api.markCardNotificationsAsRead(
+					workspaceId,
+					cardId,
+				);
+				if (
+					workspaceRequest.current === scope &&
+					activeWorkspace.current === workspaceId
+				) {
+					const ids = new Set(result.markedIds);
+					const readAt = new Date().toISOString();
+					applyUpdate((snapshot) => ({
+						...snapshot,
+						notifications: snapshot.notifications.map((notification) =>
+							ids.has(notification.id)
+								? { ...notification, readAt }
+								: notification,
+						),
+						unreadCount: result.unreadCount,
+					}));
+				}
+				return true;
+			} catch {
+				return false;
+			}
+		},
+		[workspaceId, applyUpdate],
 	);
 
 	const markAllAsRead = useCallback(async () => {
@@ -141,7 +195,15 @@ export function useNotifications(
 		const onCreated = (event: MessageEvent) => {
 			try {
 				const raw = JSON.parse(event.data as string) as Record<string, unknown>;
-				applyUpdate(prependNotification(normalizeNotification(raw)));
+				const notification = normalizeNotification(raw);
+				applyUpdate(prependNotification(notification));
+				for (const listener of createdListeners.current) {
+					try {
+						listener({ cardId: notification.cardId, type: notification.type });
+					} catch {
+						// Listener failures must not interrupt other subscribers.
+					}
+				}
 			} catch {
 				// Ignore malformed SSE payloads.
 			}
@@ -214,6 +276,8 @@ export function useNotifications(
 		retry,
 		loadMore,
 		markAsRead,
+		markCardAsRead,
 		markAllAsRead,
+		subscribeCreated,
 	};
 }

@@ -1,4 +1,4 @@
-import { derivePrefix, formatKey } from "../core/tracker-key.js";
+import { formatCardKey } from "../core/tracker-key.js";
 import type { DBExecutor } from "../db/kysely.js";
 import {
 	type CardAttachmentResponse,
@@ -98,10 +98,7 @@ export function buildCardResponse(
 	row: CardResponseRow,
 	hydration: CardResponseHydration = { assignees: [], labels: [] },
 ) {
-	const key =
-		row.key_number == null || row.workspace_name == null
-			? null
-			: formatKey(derivePrefix(row.workspace_name), row.key_number);
+	const key = formatCardKey(row.workspace_name, row.key_number);
 	const status = vocabularyFromCard(row, "status");
 	const priority = vocabularyFromCard(row, "priority");
 	return {

@@ -1,12 +1,11 @@
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { NavLink } from "react-router";
+import { FocusRadioActions } from "../../features/focus";
 import { MyWorkCountBadge, MyWorkNudgeCard } from "../../features/my-work";
-import { useNotificationsContext } from "../../features/notifications";
 import { SearchButton } from "../../features/search";
 import { useSettingsModal } from "../../features/settings";
 import { StarredSidebar } from "../../features/starred";
-import { CountBadge } from "../../shared/CountBadge";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import { ModeSwitcher } from "./ModeSwitcher";
 import { AGENT_NAV, KANBAN_NAV, SETTINGS_ITEM, visibleNav } from "./navItems";
@@ -44,7 +43,6 @@ export default function Sidebar({
 		focusModeEnabled = false,
 		hasActiveFocusSession = false,
 	} = useWorkspace();
-	const { unreadCount } = useNotificationsContext();
 	const labelClass = collapsed
 		? "hidden"
 		: "hidden lg:inline whitespace-nowrap";
@@ -121,15 +119,15 @@ export default function Sidebar({
 							{focusActive && <FocusActiveDot />}
 							<span className={labelClass}>{label}</span>
 							{to === "/my-work" && <MyWorkCountBadge />}
-							{to === "/inbox" && (
-								<CountBadge
-									count={unreadCount}
-									max={9}
-									label={`${unreadCount} unread notifications`}
-								/>
-							)}
 						</NavLink>
 					);
+					if (focusActive)
+						return (
+							<div key={to}>
+								{link}
+								<FocusRadioActions layout={collapsed ? "rail" : "desktop"} />
+							</div>
+						);
 					// Projects carries its own project list as an accordion.
 					return to === "/projects" &&
 						!collapsed &&
