@@ -1,6 +1,8 @@
 // #349 C1 (AC2): Messages threads query against a real database.
 // Run: RUN_INTEGRATION=1 npm run test --workspace=server -- src/modules/messages
 import "dotenv/config";
+import express from "express";
+import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
 	type CollabFixture,
@@ -10,7 +12,7 @@ import {
 } from "../../db/collab-fixture.test-support.js";
 import { db } from "../../db/kysely.js";
 import { pool } from "../../db/pool.js";
-import { countUnreadNotifications } from "../notifications/index.js";
+import { notificationsRouter } from "../notifications/index.js";
 import { getThread, listThreads } from "./threads-data.js";
 
 const BASE = 2410;
@@ -240,7 +242,20 @@ describe.skipIf(!process.env.RUN_INTEGRATION)("messages threads", () => {
 		for (const filter of ["unread", "mentions"] as const) {
 			expect((await list(userId, 30, undefined, filter)).threads).toEqual([]);
 		}
-		expect(await countUnreadNotifications(db, fx.workspaceId, userId)).toBe(0);
+
+		const app = express();
+		app.use((req, _res, next) => {
+			req.user = { id: userId } as express.Request["user"];
+			next();
+		});
+		app.use("/api/workspaces/:workspaceId/notifications", notificationsRouter);
+		const { body } = await request(app)
+			.get(`/api/workspaces/${fx.workspaceId}/notifications`)
+			.expect(200);
+		expect(body.notifications).toMatchObject([
+			{ cardId, sourceDeleted: true, readAt: null },
+		]);
+		expect(body.unreadCount).toBe(0);
 	});
 
 	it("derives unread and mentioned per viewer", async () => {

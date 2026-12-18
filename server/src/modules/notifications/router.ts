@@ -68,13 +68,7 @@ notificationsRouter.get("/", async (req, res) => {
 		.limit(limit)
 		.execute();
 
-	const countRow = await db
-		.selectFrom("notifications")
-		.select(sql<number>`count(*)::int`.as("count"))
-		.where("user_id", "=", userId)
-		.where("workspace_id", "=", workspaceId)
-		.where("read_at", "is", null)
-		.executeTakeFirstOrThrow();
+	const unreadCount = await countUnreadNotifications(db, workspaceId, userId);
 
 	const notifications = rows.map((r) => ({
 		id: r.id,
@@ -91,7 +85,7 @@ notificationsRouter.get("/", async (req, res) => {
 
 	res.json({
 		notifications,
-		unreadCount: Number(countRow.count ?? 0),
+		unreadCount,
 		nextCursor: rows.length === limit ? rows[rows.length - 1].id : null,
 	});
 });
