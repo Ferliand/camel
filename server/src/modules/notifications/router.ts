@@ -5,6 +5,7 @@ import { domainBus, EVENTS } from "../../events.js";
 import { requireWorkspaceMember } from "../../middleware/workspace.js";
 import { parseWith, sendValidationError } from "../../validators/http.js";
 import { positiveIdParam, trimmedRequired } from "../../validators/schemas.js";
+import { requireBoardCard } from "../board/index.js";
 import {
 	countUnreadNotifications,
 	markCardCommentNotificationsRead,
@@ -34,6 +35,10 @@ notificationsRouter.post("/cards/:cardId/read", async (req, res) => {
 	if (!parsed.ok) return sendValidationError(res, parsed.body);
 	const workspaceId = req.workspace!.workspaceId;
 	const userId = req.user!.id;
+	// Same 404 as GET /messages/threads/:cardId, whether the card is missing,
+	// deleted or in another workspace, so the status reveals nothing (#370).
+	if (!(await requireBoardCard(db, workspaceId, parsed.data)))
+		return res.status(404).json({ error: "Not found" });
 	const ids = await markCardCommentNotificationsRead(
 		db,
 		workspaceId,

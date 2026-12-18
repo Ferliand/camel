@@ -347,6 +347,22 @@ describe("useNotifications", () => {
 		expect(mockGetNotifications).toHaveBeenCalledTimes(1);
 	});
 
+	it("markCardAsRead returns false on a 404 and leaves the snapshot alone", async () => {
+		mockMarkCardNotificationsAsRead.mockRejectedValueOnce(
+			new ApiError("Not found", 404),
+		);
+		const { useNotifications } = await import("./useNotifications");
+		const { result } = renderHook(() => useNotifications(1));
+		await waitFor(() => expect(result.current.notifications).toHaveLength(1));
+		const before = result.current.unreadCount;
+		await act(async () =>
+			expect(await result.current.markCardAsRead(42)).toBe(false),
+		);
+		expect(result.current.notifications[0]?.readAt).toBeNull();
+		expect(result.current.unreadCount).toBe(before);
+		expect(mockGetNotifications).toHaveBeenCalledTimes(1);
+	});
+
 	it("does not retry markAsRead after a 404", async () => {
 		mockMarkNotificationAsRead.mockRejectedValueOnce(
 			new ApiError("already read", 404),
