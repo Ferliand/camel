@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { playlistUrl } from "../lib/playlist-url.js";
 
 export interface SecurityHeadersOptions {
 	enableHSTS?: boolean;
@@ -46,13 +47,16 @@ export function securityHeaders(options: SecurityHeadersOptions = {}) {
 				? "script-src 'self'"
 				: "script-src 'self' 'unsafe-inline'";
 
+			const origin = playlistUrl()?.origin;
+			const sources = origin ? "'self' " + origin : "'self'";
 			const csp = [
 				"default-src 'self'",
 				scriptSrc,
 				"style-src 'self' 'unsafe-inline'",
 				"img-src 'self' data: blob:",
 				"font-src 'self'",
-				"connect-src 'self'",
+				"connect-src " + sources,
+				"media-src " + sources,
 				"frame-ancestors 'none'",
 				"base-uri 'self'",
 				"form-action 'self'",

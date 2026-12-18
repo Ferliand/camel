@@ -12,6 +12,7 @@ import { useShowToast } from "../../shared/ToastContext";
 import { useWorkspace } from "../../shared/WorkspaceContext";
 import type { FocusSession, WorkItemSource } from "../../types";
 import { useBoard } from "../board";
+import { RadioProvider } from "./FocusRadio";
 import {
 	ACCESS_REVOKED_TOAST,
 	deletionEventTargetsFocusedTask,
@@ -235,7 +236,9 @@ export function FocusSessionProvider({ children }: { children: ReactNode }) {
 				finish,
 			}}
 		>
-			{children}
+			<RadioProvider id={session?.id} state={session?.state}>
+				{children}
+			</RadioProvider>
 		</FocusSessionContext.Provider>
 	);
 }
