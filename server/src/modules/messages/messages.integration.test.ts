@@ -10,6 +10,7 @@ import {
 } from "../../db/collab-fixture.test-support.js";
 import { db } from "../../db/kysely.js";
 import { pool } from "../../db/pool.js";
+import { countUnreadNotifications } from "../notifications/index.js";
 import { getThread, listThreads } from "./threads-data.js";
 
 const BASE = 2410;
@@ -225,6 +226,21 @@ describe.skipIf(!process.env.RUN_INTEGRATION)("messages threads", () => {
 		const page = await list(fx.member.id);
 		expect(page.threads.map((t) => t.title)).toEqual(["Own"]);
 		expect(page.threads[0]).toMatchObject({ unread: false, mentioned: false });
+	});
+
+	it("excludes a deleted mention from the bell count and message filters", async () => {
+		const cardId = await insertCard(fx.workspaceId, fx.columnId, "Discussion");
+		const userId = fx.member.id;
+		await comment(cardId, LEO, "Remaining comment");
+		await notify(cardId, userId, "mentioned", { sourceDeleted: true });
+
+		expect((await list(userId)).threads).toMatchObject([
+			{ cardId, unread: false, mentioned: false },
+		]);
+		for (const filter of ["unread", "mentions"] as const) {
+			expect((await list(userId, 30, undefined, filter)).threads).toEqual([]);
+		}
+		expect(await countUnreadNotifications(db, fx.workspaceId, userId)).toBe(0);
 	});
 
 	it("derives unread and mentioned per viewer", async () => {

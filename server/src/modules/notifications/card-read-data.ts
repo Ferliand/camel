@@ -32,6 +32,7 @@ export async function countUnreadNotifications(
 		.where("user_id", "=", userId)
 		.where("workspace_id", "=", workspaceId)
 		.where("read_at", "is", null)
+		.where("source_deleted", "=", false)
 		.executeTakeFirstOrThrow();
 	return Number(row.count ?? 0);
 }
