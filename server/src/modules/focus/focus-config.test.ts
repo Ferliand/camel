@@ -48,7 +48,11 @@ describe("GET /focus/config", () => {
 		mockConfig.FOCUS_MODE_ENABLED = "false";
 	});
 
-	it("returns enabled:true when FOCUS_MODE_ENABLED=true", async () => {
+	it.each([
+		undefined,
+		"",
+	])("uses the default playlist for %j when enabled", async (value) => {
+		mockConfig.LOFI_PLAYLIST_URL = value;
 		mockConfig.FOCUS_MODE_ENABLED = "true";
 
 		const res = await request(createApp()).get("/focus/config");
