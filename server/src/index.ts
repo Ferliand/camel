@@ -1,6 +1,7 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import { ai } from "./ai-tokens.js";
 import { config } from "./config.js";
 import {
 	startBackgroundJobs,
@@ -88,6 +89,7 @@ app.use((req, res, next) => {
 registerHealthRoutes(app, { isShuttingDown: () => isShuttingDown });
 
 // Issue CSRF cookie on every response
+app.use("/api/ai/:workspaceId", ai);
 app.use(setCsrfToken);
 
 // Enforce CSRF on mutating /api requests, EXCEPT auth bootstrap

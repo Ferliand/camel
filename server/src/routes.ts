@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { tokens } from "./ai-tokens.js";
 import { requireAuth } from "./auth.js";
 import { config } from "./config.js";
 import { myWorkObservability } from "./core/my-work-observability.js";
@@ -72,6 +73,7 @@ if (config.EMAIL_GATE_ENABLED === "true") {
 	api.use(requireEmailVerified);
 }
 
+api.use("/workspaces/:workspaceId/ai-tokens", tokens);
 api.use("/avatars", createAvatarRouter());
 api.use(focusConfigRouter);
 api.use("/my-work", myWorkRouter);
