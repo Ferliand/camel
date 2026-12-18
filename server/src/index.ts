@@ -41,8 +41,8 @@ import {
 } from "./modules/github/index.js";
 import { UPLOADS_DIR } from "./modules/settings/index.js";
 import { shutdownRealtime } from "./realtime.js";
-import { ai } from "./routes/ai-tokens.js";
-import { api } from "./routes.js";
+
+import { ai, api } from "./routes.js";
 
 const app = express();
 // Trust the first proxy hop (reverse proxy / LB) so req.ip reflects the real client IP.

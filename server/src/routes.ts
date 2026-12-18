@@ -5,7 +5,7 @@ import { myWorkObservability } from "./core/my-work-observability.js";
 import { workItemsRouter } from "./lib/work-items.js";
 import { requireEmailVerified } from "./middleware/email-gate.js";
 import { activityRouter } from "./modules/activity/index.js";
-import { createAvatarRouter } from "./modules/auth/index.js";
+import { aiAccess, createAvatarRouter, tokens } from "./modules/auth/index.js";
 import {
 	boardRouter,
 	cardAttachmentsRouter,
@@ -41,7 +41,6 @@ import {
 	workspacesRouter,
 } from "./modules/workspaces/index.js";
 import { presenceRouter } from "./realtime/presence-router.js";
-import { tokens } from "./routes/ai-tokens.js";
 
 // Re-export helpers for backward compatibility
 export {
@@ -60,6 +59,19 @@ export {
 
 import { createScopedBoardService } from "./lib/helpers.js";
 import { workloadRouter } from "./modules/workload/index.js";
+
+export const ai = Router({ mergeParams: true });
+ai.use(
+	aiAccess,
+	boardRouter,
+	cardsRouter,
+	commentsRouter,
+	checklistRouter,
+	membersRouter,
+);
+ai.use((_req, res) => {
+	res.sendStatus(404);
+});
 
 export const api = Router();
 

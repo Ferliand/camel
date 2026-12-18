@@ -1,15 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Router } from "express";
-import { toUser } from "../auth.js";
-import { config } from "../config.js";
-import { pool } from "../db/pool.js";
-import { requireEmailVerified } from "../middleware/email-gate.js";
-import { requireWorkspaceMember } from "../middleware/workspace.js";
-import { boardRouter, cardsRouter } from "../modules/board/index.js";
-import { checklistRouter } from "../modules/checklist/index.js";
-import { commentsRouter } from "../modules/comments/index.js";
-import { membersRouter } from "../modules/workspaces/index.js";
-import { sendValidationError } from "../validators/http.js";
+import { toUser } from "../../auth.js";
+import { config } from "../../config.js";
+import { pool } from "../../db/pool.js";
+import { requireEmailVerified } from "../../middleware/email-gate.js";
+import { requireWorkspaceMember } from "../../middleware/workspace.js";
+import { sendValidationError } from "../../validators/http.js";
 import { grant, permission } from "./ai-policy.js";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -45,8 +41,8 @@ tokens.delete("/:id", async (req, res) => {
 	);
 	res.status(result.rowCount ? 204 : 404).end();
 });
-export const ai = Router({ mergeParams: true });
-ai.use(async (req, res, next) => {
+export const aiAccess = Router({ mergeParams: true });
+aiAccess.use(async (req, res, next) => {
 	res.set("Cache-Control", "no-store");
 	const secret = /^Bearer (camel_[a-f0-9]{64})$/.exec(
 		req.headers.authorization ?? "",
@@ -72,17 +68,7 @@ ai.use(async (req, res, next) => {
 	res.locals.scopes = row.scopes;
 	next();
 });
-if (config.EMAIL_GATE_ENABLED === "true") ai.use(requireEmailVerified);
-ai.get("/grants", (req, res) => {
+if (config.EMAIL_GATE_ENABLED === "true") aiAccess.use(requireEmailVerified);
+aiAccess.get("/grants", (req, res) => {
 	res.json({ userId: req.user!.id, scopes: res.locals.scopes });
-});
-ai.use(
-	boardRouter,
-	cardsRouter,
-	commentsRouter,
-	checklistRouter,
-	membersRouter,
-);
-ai.use((_req, res) => {
-	res.sendStatus(404);
 });
