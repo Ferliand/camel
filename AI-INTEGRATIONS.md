@@ -1,5 +1,7 @@
 # Camel AI Integrations
 
+[Panduan pengguna Codex di Windows (Bahasa Indonesia)](PANDUAN-CAMEL-MCP.md)
+
 Apply the updated server/src/db/schema.sql through the normal database migration before deploying the server and client. Keep Authorization headers out of proxy logs. Serve the API over HTTPS. The MCP process runs on the user's machine and needs Node 22 or later. Distribute scripts/camel-mcp.mjs from this release together with the optional .agents/skills/camel-ai skill.
 
 1. Open Settings → AI Integrations in the intended workspace. Note its numeric ID. Select the minimum permissions and generate a named token. Copy it once to your local secret store.

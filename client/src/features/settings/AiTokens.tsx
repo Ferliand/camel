@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createApiRequest } from "../../shared/apiRequest";
 import {
 	buttonPrimaryClass,
@@ -95,23 +95,7 @@ export function AiTokens({ workspaceId }: { workspaceId: number }) {
 	return (
 		<div className="space-y-5 text-sm">
 			{secret ? (
-				<div className="space-y-2">
-					<p>Save this token now. You won’t see it again.</p>
-					<input
-						className={inputBaseClass}
-						aria-label="New token"
-						readOnly
-						value={secret}
-						onFocus={(e) => e.target.select()}
-					/>
-					<button
-						type="button"
-						className={buttonSecondaryClass}
-						onClick={() => setSecret("")}
-					>
-						I saved it
-					</button>
-				</div>
+				<NewToken secret={secret} onDone={() => setSecret("")} />
 			) : (
 				<form
 					className="space-y-4"
@@ -120,7 +104,7 @@ export function AiTokens({ workspaceId }: { workspaceId: number }) {
 						void change(new FormData(e.currentTarget));
 					}}
 				>
-					<label className="block">
+					<label className="flex flex-col gap-2">
 						Token name
 						<input
 							name="name"
@@ -130,10 +114,10 @@ export function AiTokens({ workspaceId }: { workspaceId: number }) {
 							className={inputBaseClass + " " + inputOkClass}
 						/>
 					</label>
-					<label className="block">
-						Expires in{" "}
+					<label className="flex flex-col gap-2">
+						Expires in
 						<select
-							className="rounded-md border p-1"
+							className={inputBaseClass + " " + inputOkClass}
 							name="days"
 							defaultValue="30"
 						>
@@ -188,6 +172,47 @@ export function AiTokens({ workspaceId }: { workspaceId: number }) {
 					<p className="break-words text-xs">{item.scopes.join(", ")}</p>
 				</div>
 			))}
+		</div>
+	);
+}
+
+function NewToken({ secret, onDone }: { secret: string; onDone: () => void }) {
+	const field = useRef<HTMLInputElement>(null);
+	const [status, setStatus] = useState<"ready" | "copied" | "manual">("ready");
+	async function copy() {
+		try {
+			await navigator.clipboard.writeText(secret);
+			setStatus("copied");
+		} catch {
+			field.current?.focus();
+			field.current?.select();
+			setStatus("manual");
+		}
+	}
+	return (
+		<div className="space-y-3">
+			<p>Save this token now. You won’t see it again.</p>
+			<input
+				ref={field}
+				className={inputBaseClass + " " + inputOkClass}
+				aria-label="New token"
+				readOnly
+				value={secret}
+				onFocus={(e) => e.target.select()}
+			/>
+			<div className="flex flex-wrap gap-2">
+				<button type="button" className={buttonPrimaryClass} onClick={copy}>
+					<span aria-live="polite">
+						{status === "copied" ? "Copied" : "Copy token"}
+					</span>
+				</button>
+				<button type="button" className={buttonSecondaryClass} onClick={onDone}>
+					I saved it
+				</button>
+			</div>
+			{status === "manual" && (
+				<p role="status">Copy the selected token manually.</p>
+			)}
 		</div>
 	);
 }
