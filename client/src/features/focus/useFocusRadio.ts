@@ -18,7 +18,7 @@ function save(key: string, value: boolean | number) {
 }
 async function playlist(signal: AbortSignal) {
 	const { playlistUrl } = await api.focus.getConfig();
-	signal.throwIfAborted();
+	if (signal.aborted) throw new DOMException("Aborted", "AbortError");
 	if (!playlistUrl) throw Error("Missing playlist");
 	const base = new URL(playlistUrl);
 	if (base.protocol !== "https:" || base.origin === location.origin)
